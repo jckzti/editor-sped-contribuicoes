@@ -47,12 +47,12 @@ function camposCadastro(reg: string): string[] {
   return leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
 }
 
-export function exportarGradeExcel(nome: string, aba: string, tipo: TipoLinhaTodos, visiveis: readonly Coluna[], linhas: LinhaQualquer[]): void {
+export function exportarGradeExcel(nome: string, aba: string, tipo: TipoLinhaTodos, linhas: LinhaQualquer[]): void {
   const extras = aba === 'Documentos' ? PLANILHAS_INCLUSAO : {
     'Novos cadastros': ['CNPJ estabelecimento', 'Período', ...camposCadastro(tipo === 'participante' ? '0150' : '0200')],
   };
   const campos = colunas(tipo);
-  exportarExcel(nome, aba, [CHAVE, REVISAO, ...visiveis.map(titulo)], linhas.map((l) => [idLinha(l), revisao(l, campos), ...visiveis.map((c) => valorExibicao(l, c.id))]), extras);
+  exportarExcel(nome, aba, [CHAVE, REVISAO, ...campos.map(titulo)], linhas.map((l) => [idLinha(l), revisao(l, campos), ...campos.map((c) => valorExibicao(l, c.id))]), extras);
 }
 
 function lerAba(pasta: XLSX.WorkBook, nome: string): string[][] {

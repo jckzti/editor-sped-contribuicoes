@@ -160,7 +160,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
   const nomeAbaExcel = cadastro ? 'Cadastros' : 'Documentos';
   const aoExportarExcel = () => {
     const periodo = escrituracoes.length === 1 ? escrituracoes[0].periodo : 'multiplos-periodos';
-    exportarGradeExcel(`${nomeAbaExcel.toLowerCase()}-${tipo}-${periodo}`, nomeAbaExcel, tipo, visiveis, linhas);
+    exportarGradeExcel(`${nomeAbaExcel.toLowerCase()}-${tipo}-${periodo}`, nomeAbaExcel, tipo, linhas);
   };
   const aoImportarExcel = async (arquivo: File) => {
     try {
