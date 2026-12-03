@@ -485,10 +485,6 @@ button:focus-visible {
 
 .inclusao-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
 .inclusao-campos label { display: grid; gap: 4px; }
-.inclusao-seletor { margin: 8px 0; }
-.inclusao-opcoes { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-.inclusao-resultados { display: grid; gap: 4px; max-height: 210px; overflow: auto; margin: 8px 0; }
-.inclusao-resultados button { text-align: left; }
 
 .barra-secao {
   display: flex;
@@ -1329,3 +1325,8 @@ fieldset.criterio p {
     flex-wrap: wrap;
   }
 }
+
+.inclusao-seletor { margin: 8px 0; }
+.inclusao-opcoes { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.inclusao-resultados { display: grid; gap: 4px; max-height: 210px; overflow: auto; margin: 8px 0; }
+.inclusao-resultados button { text-align: left; }

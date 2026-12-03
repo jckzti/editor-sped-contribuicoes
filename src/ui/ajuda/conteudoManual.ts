@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 25;
+export const VERSAO_MANUAL = 26;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -514,9 +514,7 @@ export const SECOES: Secao[] = [
     conferirAoIntegrar: 'A skill (SKILL.md, formato.md, validar_pacote.py) ainda não gera os tipos serviço e imobilizado do pacote; quando gerar, tire a frase "A skill ainda não gera..." e confira o trecho.',
     blocos: [
       sub('Editar e incluir pelo Excel'),
-      p('Em **Documentos**, use **Incluir** para escolher entre **Nota fiscal com itens** (nota de mercadorias) e **Itens em nota existente**. Escolha o período e o estabelecimento. Abra o seletor para buscar por código ou nome (ou CPF/CNPJ no participante). Escolha um cadastro da lista ou use **Criar novo cadastro**. Revise e confirme para gravar os registros juntos. Use **Desfazer** para reverter a inclusão.'),
-      p('O botão **Incluir** abre o formulário do tipo da grade. Em **O que incluir**, você pode trocar para **Nota fiscal de serviço (A100/A170)**, **Aquisição de frete (D100/D101/D105)**, **Energia, água ou gás (C500/C501/C505)**, **Outra operação (F100)**, **Depreciação ou amortização (F120)** ou **Aquisição de imobilizado (F130)**.'),
-      p('Nas notas de serviço regulares, informe os itens A170. Ao lançar frete ou energia, acrescente as linhas de PIS e Cofins no próprio formulário. No F120 e no F130, o editor calcula a base conforme os valores do bem e a apropriação informados. Revise os avisos antes de confirmar.'),
+      p('Em **Documentos**, use **Incluir** para escolher entre **Nota fiscal com itens** (nota de mercadorias) e **Itens em nota existente**. Escolha o período e o estabelecimento. Use **Participante: Selecionar** para buscar um participante existente por código, nome, CPF ou CNPJ. Os seletores também permitem criar novos cadastros. Revise e confirme para gravar os registros juntos. Use **Desfazer** para reverter a inclusão.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),

@@ -434,9 +434,9 @@ function chaveF100(r: Registro): string {
 }
 
 /** Chave de duplicata de um F100 do pacote, sem criar nada (null se o participante ainda não existe: não há como ser duplicata). */
-function chaveF100Import(e: Escrituracao, cnpj: string, d: OutraOperacaoImport, codigoParticipante?: string): string | null {
-  let codPart = codigoParticipante ?? '';
-  if (codigoParticipante === undefined && d.participante) {
+function chaveF100Import(e: Escrituracao, cnpj: string, d: OutraOperacaoImport): string | null {
+  let codPart = '';
+  if (d.participante) {
     const doc = soDigitos(d.participante.cnpjCpf);
     const p = doc ? cadastrosDe(e, cnpj).partDoc.get(doc) : undefined;
     if (!p) return null;
@@ -624,9 +624,9 @@ function complementos(e: Escrituracao, doc: Registro, cr: CreditoImport[], regPi
   }
 }
 
-function criarFrete(e: Escrituracao, cnpj: string, d: FreteImport, avisos: string[], codigoParticipante?: string): Registro {
+function criarFrete(e: Escrituracao, cnpj: string, d: FreteImport, avisos: string[]): Registro {
   const est = estabNoBloco(e, 'D001', 'D010', cnpj);
-  const codPart = codigoParticipante ?? garantirParticipante(e, cnpj, d.participante, avisos);
+  const codPart = garantirParticipante(e, cnpj, d.participante, avisos);
   const mod = d.modelo ?? '57';
   const icms = d.icms ?? {};
   const d100 = novoRegistro('D100', {
@@ -658,9 +658,9 @@ function criarFrete(e: Escrituracao, cnpj: string, d: FreteImport, avisos: strin
   return d100;
 }
 
-function criarEnergia(e: Escrituracao, cnpj: string, d: EnergiaImport, avisos: string[], codigoParticipante?: string): Registro {
+function criarEnergia(e: Escrituracao, cnpj: string, d: EnergiaImport, avisos: string[]): Registro {
   const est = estabNoBloco(e, 'C001', 'C010', cnpj);
-  const codPart = codigoParticipante ?? garantirParticipante(e, cnpj, d.participante, avisos);
+  const codPart = garantirParticipante(e, cnpj, d.participante, avisos);
   const c500 = novoRegistro('C500', {
     COD_PART: codPart,
     COD_MOD: d.modelo ?? '06',
@@ -683,9 +683,9 @@ function criarEnergia(e: Escrituracao, cnpj: string, d: EnergiaImport, avisos: s
   return c500;
 }
 
-function criarF100(e: Escrituracao, cnpj: string, d: OutraOperacaoImport, avisos: string[], codigoParticipante?: string): Registro {
+function criarF100(e: Escrituracao, cnpj: string, d: OutraOperacaoImport, avisos: string[]): Registro {
   const est = estabNoBloco(e, 'F001', 'F010', cnpj);
-  const codPart = codigoParticipante ?? (d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '');
+  const codPart = d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '';
   const valor = cent(d.valor, 'Valor da operação');
   const pis = camposTributo(d.pis, valor, 0, 'PIS');
   const cofins = camposTributo(d.cofins, valor, 0, 'COFINS');
@@ -714,7 +714,7 @@ function criarF100(e: Escrituracao, cnpj: string, d: OutraOperacaoImport, avisos
   return f100;
 }
 
-function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: string[], codigoParticipante?: string): Registro {
+function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: string[]): Registro {
   const est = estabNoBloco(e, 'A001', 'A010', cnpj);
   const sit = d.situacao ?? '00';
   const base: Record<string, string> = {
@@ -728,12 +728,12 @@ function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: s
   if (sit === '02') {
     // guia: documento cancelado só leva situação, operação, emitente, número, série, subsérie e participante
     if (d.itens?.length) avisos.push(`Nota de serviço cancelada é escriturada sem itens; ${d.itens.length} item(ns) ignorado(s).`);
-    const cod = codigoParticipante ?? (d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '');
+    const cod = d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '';
     const a100 = novoRegistro('A100', { ...base, COD_PART: cod });
     inserir(e, est, a100);
     return a100;
   }
-  const codPart = codigoParticipante ?? (d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '');
+  const codPart = d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '';
   const a100 = novoRegistro('A100', {
     ...base,
     COD_PART: codPart,
@@ -943,9 +943,6 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
         const esc = escolher(cands, d);
         if (typeof esc === 'string') return ignorar(i, d, esc);
         e = esc;
-        if (selecao?.codigoParticipante !== undefined && !cadastrosDe(e, cnpj).part.has(selecao.codigoParticipante)) {
-          return ignorar(i, d, 'O participante selecionado não pertence ao estabelecimento desta escrituração.');
-        }
         const ix = ixDe(e);
         // duplicata
         if (d.tipo === 'servico' || d.tipo === 'imobilizado') {
@@ -959,7 +956,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
               const emit = d.emissao === 'propria' ? '0' : '1';
               const kn = chaveA100(oper, emit, d.situacao ?? '00', d.serie ?? '', d.numero, soDigitos(d.participante?.cnpjCpf));
               if (ix.numeros.has(kn)) return ignorar(i, d, `Nota de serviço já existe na escrituração ${periodoIso(e.periodo)} (série ${d.serie ?? ''}, número ${d.numero}).`);
-              criadoA = criarServico(e, cnpj, d, avisos, selecao?.codigoParticipante);
+              criadoA = criarServico(e, cnpj, d, avisos);
               if (chave) ix.chaves.add(`A100|${chave}`);
               ix.numeros.add(kn);
               for (const it of d.itens ?? []) if (d.operacao === 'contratado' && it.pis?.cst === '98' && !centavosRapido(num(it.pis.base, 2, 'base'))) res.pendentesTributacao++;
@@ -992,7 +989,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
             return ignorar(i, d, `Documento já existe na escrituração ${periodoIso(e.periodo)} (modelo ${mod}, série ${d.serie ?? ''}, número ${d.numero}, participante ${partDoc}).`);
         }
         if (d.tipo === 'f100') {
-          const kf = chaveF100Import(e, cnpj, d, selecao?.codigoParticipante);
+          const kf = chaveF100Import(e, cnpj, d);
           if (kf && ix.f100.has(kf)) return ignorar(i, d, `Operação F100 idêntica já existe na escrituração ${periodoIso(e.periodo)}.`);
         }
         let criado: Registro;
@@ -1002,10 +999,10 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
             criado = criarNota(e, cnpj, d, avisos, selecao?.codigoParticipante);
             contarPendentes(d.itens ?? [], d.operacao, res);
           } else if (d.tipo === 'frete') {
-            criado = criarFrete(e, cnpj, d, avisos, selecao?.codigoParticipante);
+            criado = criarFrete(e, cnpj, d, avisos);
             for (const c of d.creditos) if (c.cst === '98' && !centavosRapido(num(c.base, 2, 'base'))) res.pendentesTributacao++;
-          } else if (d.tipo === 'energia') criado = criarEnergia(e, cnpj, d, avisos, selecao?.codigoParticipante);
-          else criado = criarF100(e, cnpj, d, avisos, selecao?.codigoParticipante);
+          } else if (d.tipo === 'energia') criado = criarEnergia(e, cnpj, d, avisos);
+          else criado = criarF100(e, cnpj, d, avisos);
         } catch (err) {
           voltarAte(ponto);
           return ignorar(i, d, (err as Error).message);

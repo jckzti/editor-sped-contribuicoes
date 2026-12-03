@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { montarForma, type FormaInclusao } from './formasInclusao';
 import { participanteDoCadastro, prepararInclusao, type NovoCadastro } from './inclusaoManual';
 
 const cnpj = '12345678000195';
@@ -10,7 +9,7 @@ function arquivo() {
   return lerSped(new TextEncoder().encode([
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
-    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|A001|1|', '|A990|2|', '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|F001|1|', '|F990|2|', '|9001|0|', '|9990|2|', '|9999|15|', '',
+    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|C001|1|', '|C990|2|', '|9001|0|', '|9990|2|', '|9999|9|', '',
   ].join('\n')), 'sintetica.txt');
 }
 
@@ -44,33 +43,6 @@ it('simula sem gravar, inclui nota com o participante escolhido e desfaz cadastr
   expect(listar(e, 'C100')).toHaveLength(0);
   expect(listar(e, '0200')).toHaveLength(0);
   expect(listar(e, '0150')).toHaveLength(1);
-});
-
-const identificacao = { numero: '10', dataDocumento: '2025-01-10', valorDocumento: '100' };
-const tributacao = { PISCst: '70', COFINSCst: '70' };
-const credito = { valores: { cst: '70', valorItem: '100' } };
-const bem = { ...tributacao, identificacaoBem: '04', utilizacao: '1' };
-const casos = [
-  ['servico', { ...identificacao, operacao: 'contratado' }, [{ valores: { ...tributacao, valorItem: '100' }, produto: { codigo: 'S1', descricao: 'Serviço' } }], ['A100', 'A170']],
-  ['frete', { ...identificacao, natFrete: '1' }, [credito], ['D100', 'D101', 'D105']],
-  ['energia', { ...identificacao, dataEntrada: '2025-01-10' }, [credito], ['C500', 'C501', 'C505']],
-  ['f100', { PISCst: '08', COFINSCst: '08', indOper: '2', data: '2025-01-10', valor: '100' }, [], ['F100']],
-  ['f120', { ...bem, valorEncargo: '100' }, [], ['F120']],
-  ['f130', { ...bem, valorAquisicao: '100', parcelas: '1' }, [], ['F130']],
-] satisfies [FormaInclusao, Record<string, string>, Parameters<typeof montarForma>[3], string[]][];
-
-it.each(casos)('valida e grava o formulário %s pelos registros esperados', (modo, valores, complementos, registros) => {
-  const e = arquivo();
-  const usaParticipante = modo !== 'f120' && modo !== 'f130';
-  const participante = usaParticipante ? participanteDoCadastro(listar(e, '0150')[0]) : undefined;
-  const documento = montarForma(modo, valores, '2025-01', complementos, participante);
-  const previa = prepararInclusao(e, cnpj, [], documento, usaParticipante ? { codigoParticipante: 'P1' } : undefined);
-  for (const reg of registros) expect(listar(e, reg)).toHaveLength(0);
-  previa.confirmar();
-  for (const reg of registros) expect(listar(e, reg)).toHaveLength(1);
-  if (usaParticipante) expect(get(listar(e, registros[0])[0], 'COD_PART')).toBe('P1');
-  desfazer();
-  for (const reg of registros) expect(listar(e, reg)).toHaveLength(0);
 });
 
 it('preserva a escrituração se um cadastro solicitado já existe', () => {
