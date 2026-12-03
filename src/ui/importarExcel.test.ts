@@ -27,8 +27,9 @@ function escrituracao() {
 
 function planilha(e: ReturnType<typeof escrituracao>, aba: string, tipo: TipoLinhaTodos) {
   const linhas = linhasDe(e, tipo);
-  exportarGradeExcel('teste', aba, tipo, colunas(tipo), linhas);
+  exportarGradeExcel('teste', aba, tipo, linhas);
   const [, , titulos, dados, extras] = vi.mocked(exportarExcel).mock.lastCall!;
+  expect(titulos.slice(2)).toHaveLength(colunas(tipo).length);
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...titulos], ...dados.map((l) => [...l])]), aba);
   for (const [nome, cabecalho] of Object.entries(extras ?? {})) XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...cabecalho]]), nome);

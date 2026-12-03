@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 15;
+export const VERSAO_TOUR = 16;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Participantes (0150) e produtos (0200) ficam na aba **Cadastros**. Em Documentos e Cadastros, use **Exportar Excel** para baixar as linhas filtradas. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Participantes (0150) e produtos (0200) ficam na aba **Cadastros**. Em Documentos e Cadastros, use **Exportar Excel** para baixar as linhas filtradas com todas as colunas do tipo. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  16: { resumo: 'A exportação para Excel inclui todas as colunas de Documentos e Cadastros.', passos: ['cadastros'] },
   2: {
     resumo: 'A aba Documentos ganhou serviços (NFS-e) e bens do imobilizado (F120/F130), e há uma aba nova, Cadastros, para participantes e produtos.',
     passos: ['tipo-linha', 'cadastros'],
