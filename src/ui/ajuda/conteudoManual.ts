@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 29;
+export const VERSAO_MANUAL = 30;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -516,6 +516,7 @@ export const SECOES: Secao[] = [
       sub('Editar e incluir pelo Excel'),
       p('Em **Documentos**, use **Incluir** para escolher entre **Nota fiscal com itens** (nota de mercadorias) e **Itens em nota existente**. Escolha o período e o estabelecimento. Use **Participante: Selecionar** para abrir a lista de participantes das escriturações abertas. Pesquise por código, nome, CPF ou CNPJ. Se o participante estiver cadastrado em outro estabelecimento ou mês, o formulário permite revisar a cópia para a nota atual. Use **Criar novo cadastro** na mesma subtela para cadastrar um participante. Revise e confirme para gravar os registros juntos. Use **Desfazer** para reverter a inclusão.'),
       p('No formulário **Nota fiscal com itens**, escolha a **Situação** pelo código e descrição da Tabela 4.1.2. O padrão é 00 (documento regular). Ao escolher os códigos 02 a 05, o formulário exibe os campos de identificação e inclui somente o registro C100.'),
+      p('Em **Indicador de pagamento** e **Indicador de frete**, escolha pelo código e descrição do C100. Os padrões são pagamento a prazo (1) e sem ocorrência de transporte (9). Esses campos aparecem nas notas com itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),

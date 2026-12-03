@@ -9,13 +9,18 @@ import { codigoCadastro, copiarParticipante, listarParticipantes, nomeCadastro, 
 type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
 const NOVO = '__novo__';
 const VAZIA: Referencia = { codigo: '' };
-const SITUACOES_C100 = Object.entries(leiaute.registros.C100.campos.find((campo) => campo.nome === 'COD_SIT')!.valores!);
+const valoresC100 = (nome: string) => leiaute.registros.C100.campos.find((campo) => campo.nome === nome)!.valores!;
+const SITUACOES_C100 = Object.entries(valoresC100('COD_SIT'));
+const INDICADORES_C100 = [
+  { campo: 'indPagamento', rotulo: 'Indicador de pagamento', valores: { ...valoresC100('IND_PGTO'), '9': 'Sem pagamento' } },
+  { campo: 'indFrete', rotulo: 'Indicador de frete', valores: valoresC100('IND_FRT') },
+] as const;
 const SITUACOES_SEM_ITENS = ['02', '03', '04', '05'];
 const IDENTIFICACAO_NOTA = [
   ['modelo', 'Modelo'], ['serie', 'Série'], ['numero', 'Número'], ['chave', 'Chave de acesso'],
 ];
 const CAMPOS_NOTA = [ ['dataDocumento', 'Data do documento', 'date'], ['dataEntradaSaida', 'Data de entrada ou saída', 'date'],
-  ['indPagamento', 'Indicador de pagamento'], ['indFrete', 'Indicador de frete'], ['valorDocumento', 'Valor do documento'],
+  ['valorDocumento', 'Valor do documento'],
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
 ];
 const CAMPOS_ITEM = [
@@ -120,7 +125,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const destinos = useMemo(() => escrituracoes.flatMap((e) => [...indices(e).estabs].map(([cnpj]) => ({ e, cnpj }))), [escrituracoes]);
   const [destino, setDestino] = useState(0);
   const [modo, setModo] = useState('nota');
-  const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55', situacao: '00' });
+  const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55', situacao: '00', indPagamento: '1', indFrete: '9' });
   const notaSemItens = modo === 'nota' && SITUACOES_SEM_ITENS.includes(nota.situacao);
   const [notaExistente, setNotaExistente] = useState('');
   const [participante, setParticipante] = useState<Referencia>(VAZIA);
@@ -198,8 +203,10 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
       const pessoa = participante.novo ?? opcoesCadastro(e, cnpj, '0150')?.get(codigoParticipante);
       if (!pessoa || !codigoParticipante) throw new Error('Selecione ou crie o participante.');
       const v = (campo: string) => nota[campo]?.trim() || undefined;
-      if (v('indPagamento') && !/^[019]$/.test(v('indPagamento')!)) throw new Error('Indicador de pagamento deve ser 0, 1 ou 9.');
-      if (v('indFrete') && !/^[0-49]$/.test(v('indFrete')!)) throw new Error('Indicador de frete deve ser 0, 1, 2, 3, 4 ou 9.');
+      for (const { campo, rotulo, valores } of INDICADORES_C100) {
+        const codigo = v(campo);
+        if (codigo && !Object.hasOwn(valores, codigo)) throw new Error(`${rotulo} inválido.`);
+      }
       const documento: NotaImport = {
         tipo: 'nota', periodo, participante: participanteDoCadastro(pessoa), itens: linhas,
         operacao: nota.operacao === 'saida' ? 'saida' : 'entrada', emissao: nota.emissao === 'propria' ? 'propria' : 'terceiros',
@@ -271,7 +278,16 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
             </select>
           </label>
           <Campos campos={IDENTIFICACAO_NOTA} valores={nota} mudar={setNota} />
-          {!notaSemItens && <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />}
+          {!notaSemItens && <>
+            <div className="inclusao-campos">
+              {INDICADORES_C100.map(({ campo, rotulo, valores }) => <label key={campo}>{rotulo}
+                <select value={nota[campo]} onChange={(ev) => setNota({ ...nota, [campo]: ev.target.value })}>
+                  {Object.entries(valores).map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
+                </select>
+              </label>)}
+            </div>
+            <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />
+          </>}
         </fieldset> : <label>Nota existente
           <select value={notaExistente} onChange={(ev) => setNotaExistente(ev.target.value)}>
             <option value="">Selecione</option>
