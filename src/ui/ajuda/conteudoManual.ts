@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 21;
+export const VERSAO_MANUAL = 22;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -663,7 +663,7 @@ export const SECOES: Secao[] = [
       ),
       sub('Quando a rotina aparece'),
       lista(
-        'Enquanto faltar escolha, **Recalcular apuração** e **Recalcular e baixar** abrem a rotina no lugar de recalcular. Mês não alterado baixa como veio, sem precisar dos critérios.',
+        'Enquanto faltar escolha, **Recalcular apuração** e **Gerar SPED** abrem a rotina no lugar de recalcular. Mês não alterado baixa como veio, sem precisar dos critérios.',
         'O selo **critérios da apuração pendentes** na barra superior e o botão **Responder os critérios** em **Mensagens** levam à subaba **Critérios da apuração**. Confirme as escolhas nessa subaba para continuar o recálculo ou download que ficou pendente.',
         'Critério que não se aplica à empresa aparece como "não se aplica", com o motivo: o do 0111 quando nenhum mês tem o registro 0111; o do crédito guardado quando o arquivo original não guardou crédito havendo contribuição a recolher.',
         '**Confirmar critérios** só fica ativo com todas as perguntas que se aplicam respondidas; só ele grava as escolhas.',
@@ -813,10 +813,10 @@ export const SECOES: Secao[] = [
     id: 'baixar-pva',
     titulo: 'Baixar e levar ao PVA',
     grupo: 'entregar',
-    resumo: 'Baixar arquivos recalcula se preciso e gera .txt (um mês) ou .zip; depois importar, validar e transmitir no PVA.',
+    resumo: 'Gerar SPED recalcula se preciso e gera .txt (um mês) ou .zip; depois importar, validar e transmitir no PVA.',
     blocos: [
       passos(
-        'Clique em **Baixar arquivos** (canto superior direito). Se houve edição depois do último recálculo, o botão se chama **Recalcular e baixar**: ele recalcula a apuração antes de gerar. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
+        'Clique em **Gerar SPED** na barra superior. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
         'Um mês sai como `EFD_CONTRIB_<CNPJ>_<período>_ajustado.txt`; dois ou mais saem juntos num .zip.',
         'Leia o aviso do topo: quantos arquivos, se a apuração foi recalculada, se algum mês saiu com o bloco M sem recalcular e se algum caractere fora do padrão do arquivo (ISO-8859-1) virou "?" (confira descrições e nomes com acento ou símbolo estranho).',
         'No PVA da EFD-Contribuições, importe cada arquivo.',

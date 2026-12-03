@@ -172,7 +172,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
             Recalcular apuração
           </button>
           <span className="fraco">
-            O bloco M (apuração) só muda quando você recalcula; o botão Baixar recalcula sozinho se precisar.
+            O bloco M (apuração) só muda quando você recalcula; o botão Gerar SPED recalcula sozinho se precisar.
             {alteradas > 0 && ` ${plural(alteradas, 'mês alterado', 'meses alterados')} desde a carga.`}
           </span>
         </div>

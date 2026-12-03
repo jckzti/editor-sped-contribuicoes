@@ -326,7 +326,7 @@ export function App() {
           <button
             className="etiqueta desatualizada"
             onClick={() => { setSubabaApuracao('bloco-m'); mudarPrefs({ aba: 'apuracao' }); }}
-            title="Houve edição depois do último recálculo: o bloco M ainda não reflete as edições. O botão Baixar recalcula antes de gerar o arquivo."
+            title="Houve edição depois do último recálculo: o bloco M ainda não reflete as edições. O botão Gerar SPED recalcula antes de gerar o arquivo."
           >
             apuração desatualizada
           </button>
@@ -369,7 +369,7 @@ export function App() {
           disabled={!escrituracoes.length}
           title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
         >
-          {s.apuracaoDesatualizada ? 'Recalcular e baixar' : 'Baixar arquivos'}
+          Gerar SPED
         </button>
       </div>
 
