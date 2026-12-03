@@ -9,8 +9,10 @@ import { codigoCadastro, copiarParticipante, listarParticipantes, nomeCadastro, 
 type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
 const NOVO = '__novo__';
 const VAZIA: Referencia = { codigo: '' };
+const SITUACOES_C100 = Object.entries(leiaute.registros.C100.campos.find((campo) => campo.nome === 'COD_SIT')!.valores!);
+const SITUACOES_SEM_ITENS = ['02', '03', '04', '05'];
 const CAMPOS_NOTA = [
-  ['modelo', 'Modelo'], ['situacao', 'Situação'], ['serie', 'Série'], ['numero', 'Número'],
+  ['modelo', 'Modelo'], ['serie', 'Série'], ['numero', 'Número'],
   ['chave', 'Chave de acesso'], ['dataDocumento', 'Data do documento', 'date'], ['dataEntradaSaida', 'Data de entrada ou saída', 'date'],
   ['indPagamento', 'Indicador de pagamento'], ['indFrete', 'Indicador de frete'], ['valorDocumento', 'Valor do documento'],
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
@@ -117,7 +119,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const destinos = useMemo(() => escrituracoes.flatMap((e) => [...indices(e).estabs].map(([cnpj]) => ({ e, cnpj }))), [escrituracoes]);
   const [destino, setDestino] = useState(0);
   const [modo, setModo] = useState('nota');
-  const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55' });
+  const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55', situacao: '00' });
   const [notaExistente, setNotaExistente] = useState('');
   const [participante, setParticipante] = useState<Referencia>(VAZIA);
   const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
@@ -183,7 +185,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
       const pessoa = participante.novo ?? opcoesCadastro(e, cnpj, '0150')?.get(codigoParticipante);
       if (!pessoa || !codigoParticipante) throw new Error('Selecione ou crie o participante.');
       const v = (campo: string) => nota[campo]?.trim() || undefined;
-      if (['02', '03', '04', '05'].includes(v('situacao') ?? '')) {
+      if (SITUACOES_SEM_ITENS.includes(v('situacao') ?? '')) {
         throw new Error('Esta situação fiscal não permite incluir uma nota com itens.');
       }
       if (v('indPagamento') && !/^[019]$/.test(v('indPagamento')!)) throw new Error('Indicador de pagamento deve ser 0, 1 ou 9.');
@@ -251,6 +253,14 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
           <button type="button" onClick={() => setSelecionandoParticipante(true)}>
             Participante: {participante.novo?.NOME || (registroParticipante ? participante.codigo + ' · ' + get(registroParticipante, 'NOME') : 'Selecionar')}
           </button>
+          <label>Situação
+            <select value={nota.situacao} onChange={(ev) => setNota({ ...nota, situacao: ev.target.value })}>
+              {SITUACOES_C100.map(([codigo, descricao]) => (
+                <option key={codigo} value={codigo} disabled={SITUACOES_SEM_ITENS.includes(codigo)}>{codigo} · {descricao}</option>
+              ))}
+            </select>
+          </label>
+          <p className="fraco">As situações 02 a 05 não aceitam itens e ficam indisponíveis neste formulário.</p>
           <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />
         </fieldset> : <label>Nota existente
           <select value={notaExistente} onChange={(ev) => setNotaExistente(ev.target.value)}>
