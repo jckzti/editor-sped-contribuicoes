@@ -248,6 +248,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
       </div>
 
       {incluir && <IncluirRegistro escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+        tipoInicial={({ item: 'itens', servico: 'servico', frete: 'frete', energia: 'energia', f100: 'f100', imobDepreciacao: 'f120', imobAquisicao: 'f130' } as Record<string, string>)[tipo] ?? 'nota'}
         versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={
