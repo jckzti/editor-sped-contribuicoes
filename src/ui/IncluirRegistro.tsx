@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { indices } from '../core/cadastros';
 import type { DocumentoImport, ItemImport, NotaImport } from '../core/importacao.tipos';
 import { get, leiaute, listar, type Escrituracao } from '../core/modelo';
@@ -7,7 +7,6 @@ import { Dialogo } from './Dialogo';
 import { codigoCadastro, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, type NovoCadastro, type TipoCadastro, type Valores } from './inclusaoManual';
 
 type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
-const NOVO = '__novo__';
 const VAZIA: Referencia = { codigo: '' };
 const CAMPOS_NOTA = [
   ['modelo', 'Modelo'], ['situacao', 'Situação'], ['serie', 'Série'], ['numero', 'Número'],
@@ -38,17 +37,42 @@ function SeletorCadastro({ e, cnpj, tipo, valor, mudar, rotulo = nomeCadastro[ti
   e: Escrituracao; cnpj: string; tipo: TipoCadastro; valor: Referencia;
   mudar: (v: Referencia) => void; rotulo?: string;
 }) {
+  const id = useId();
+  const [aberto, setAberto] = useState(false);
+  const [busca, setBusca] = useState('');
   const existentes = opcoesCadastro(e, cnpj, tipo);
   const desc = { '0150': 'NOME', '0190': 'DESCR', '0200': 'DESCR_ITEM', '0400': 'DESCR_NAT', '0500': 'NOME_CTA' }[tipo];
+  const atual = existentes?.get(valor.codigo);
+  const termo = busca.trim().toLocaleLowerCase('pt-BR');
+  const encontrados = aberto ? [...existentes ?? []].filter(([codigo, reg]) => {
+    const descricao = get(reg, desc);
+    const documento = tipo === '0150' ? get(reg, 'CNPJ') || get(reg, 'CPF') : '';
+    return `${codigo} ${descricao} ${documento}`.toLocaleLowerCase('pt-BR').includes(termo);
+  }) : [];
+  const escolher = (novo: Referencia) => {
+    mudar(novo);
+    setAberto(false);
+    setBusca('');
+  };
   return <>
-    <label>{rotulo}
-      <select value={valor.novo ? NOVO : valor.codigo} onChange={(ev) =>
-        mudar(ev.target.value === NOVO ? { codigo: '', novo: {} } : { codigo: ev.target.value })}>
-        <option value="">Selecione</option>
-        <option value={NOVO}>Criar novo cadastro</option>
-        {[...existentes ?? []].map(([codigo, reg]) => <option key={codigo} value={codigo}>{codigo} · {get(reg, desc)}</option>)}
-      </select>
-    </label>
+    <div className="inclusao-seletor">
+      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(!aberto)}>
+        {rotulo}: {valor.novo ? 'Novo cadastro' : atual ? `${valor.codigo} · ${get(atual, desc)}` : 'Selecionar'}
+      </button>
+      {aberto && <div id={id} className="inclusao-opcoes">
+        <label>Buscar por código ou nome{tipo === '0150' ? ', CPF ou CNPJ' : ''}
+          <input autoFocus type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+        </label>
+        <div className="inclusao-resultados" aria-label={`Cadastros de ${rotulo.toLowerCase()}`}>
+          {encontrados.length === 0 && <p>Nenhum cadastro encontrado neste estabelecimento e período.</p>}
+          {encontrados.slice(0, 100).map(([codigo, reg]) =>
+            <button type="button" key={codigo} onClick={() => escolher({ codigo })}>{codigo} · {get(reg, desc)}</button>)}
+        </div>
+        {encontrados.length > 100 && <p>Mostrando 100 de {encontrados.length}. Refine a busca para encontrar outros cadastros.</p>}
+        <button type="button" onClick={() => escolher({ codigo: '', novo: valor.novo ?? {}, unidade: valor.unidade })}>Criar novo cadastro</button>
+        {(valor.codigo || valor.novo) && <button type="button" onClick={() => escolher(VAZIA)}>Limpar seleção</button>}
+      </div>}
+    </div>
     {valor.novo && <fieldset><legend>Novo cadastro de {nomeCadastro[tipo].toLowerCase()}</legend>
       <Campos campos={camposCadastro(tipo)} valores={valor.novo} mudar={(novo) => mudar({ ...valor, novo })} />
       {tipo === '0200' && <SeletorCadastro e={e} cnpj={cnpj} tipo="0190" rotulo="Unidade de inventário"
@@ -150,7 +174,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     } catch (e) { setErro((e as Error).message); }
   };
 
-  return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
+  return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()} (${cadastro})` : modo === 'nota' ? 'Incluir nota fiscal (C100)' : 'Incluir itens em nota existente (C170)'}
     tamanho="largo" aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
       <button className="primario" disabled={!alvo} onClick={() => {
@@ -187,7 +211,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
             <option value="nota">Nota fiscal com itens</option><option value="itens">Itens em nota existente</option>
           </select>
         </label>
-        {modo === 'nota' ? <fieldset><legend>Dados da nota fiscal</legend>
+        {modo === 'nota' ? <fieldset><legend>Dados da nota fiscal (C100)</legend>
           <label>Operação<select value={nota.operacao} onChange={(ev) => setNota({ ...nota, operacao: ev.target.value })}>
             <option value="entrada">Entrada</option><option value="saida">Saída</option>
           </select></label>
@@ -202,7 +226,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
             {notas.map((r, i) => <option key={i} value={i}>{get(r, 'NUM_DOC')} · Série {get(r, 'SER')} · {get(r, 'COD_PART')} · {get(r, 'CHV_NFE') || get(r, 'DT_DOC')}</option>)}
           </select>
         </label>}
-        {itens.map((item, i) => <fieldset key={i}><legend>Item {i + 1}</legend>
+        {itens.map((item, i) => <fieldset key={i}><legend>Item {i + 1} (C170)</legend>
           {([
             ['produto', '0200'], ['unidade', '0190'], ['natureza', '0400'], ['conta', '0500'],
           ] as const).map(([chave, tipo]) => <SeletorCadastro key={chave} e={alvo.e} cnpj={alvo.cnpj} tipo={tipo}
