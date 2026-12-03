@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 16;
+export const VERSAO_TOUR = 17;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -182,7 +182,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'baixar',
     titulo: '12. Baixar e levar ao PVA',
     texto:
-      '**Baixar arquivos** gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
+      '**Gerar SPED** gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
     tela: null,
     ancoras: ['baixar-arquivos'],
     secaoManual: 'baixar-pva',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  17: { resumo: 'O botão Gerar SPED gera os arquivos para o PVA.', passos: ['baixar'] },
   16: { resumo: 'A exportação para Excel inclui todas as colunas de Documentos e Cadastros.', passos: ['cadastros'] },
   2: {
     resumo: 'A aba Documentos ganhou serviços (NFS-e) e bens do imobilizado (F120/F130), e há uma aba nova, Cadastros, para participantes e produtos.',

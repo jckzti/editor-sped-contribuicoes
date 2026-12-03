@@ -30,7 +30,7 @@ Estado, junto dos outros `useState` do `App`:
 
 - `<label className="botao-arquivo" data-tour="acrescentar-arquivos">` (Acrescentar arquivos)
 - no `map` de `ABAS`: `<button key={a.id} data-tour={`aba-${a.id}`} role="tab" ...>` (cobre `aba-regras` e `aba-manual`)
-- `<button className="primario" data-tour="baixar-arquivos" ...>` (Baixar arquivos)
+- `<button className="primario" data-tour="baixar-arquivos" ...>` (Gerar SPED)
 
 Botão do tour e convite de novidades, logo antes de `<div className="abas" role="tablist">`:
 
