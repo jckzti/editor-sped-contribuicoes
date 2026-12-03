@@ -11,9 +11,10 @@ const NOVO = '__novo__';
 const VAZIA: Referencia = { codigo: '' };
 const SITUACOES_C100 = Object.entries(leiaute.registros.C100.campos.find((campo) => campo.nome === 'COD_SIT')!.valores!);
 const SITUACOES_SEM_ITENS = ['02', '03', '04', '05'];
-const CAMPOS_NOTA = [
-  ['modelo', 'Modelo'], ['serie', 'Série'], ['numero', 'Número'],
-  ['chave', 'Chave de acesso'], ['dataDocumento', 'Data do documento', 'date'], ['dataEntradaSaida', 'Data de entrada ou saída', 'date'],
+const IDENTIFICACAO_NOTA = [
+  ['modelo', 'Modelo'], ['serie', 'Série'], ['numero', 'Número'], ['chave', 'Chave de acesso'],
+];
+const CAMPOS_NOTA = [ ['dataDocumento', 'Data do documento', 'date'], ['dataEntradaSaida', 'Data de entrada ou saída', 'date'],
   ['indPagamento', 'Indicador de pagamento'], ['indFrete', 'Indicador de frete'], ['valorDocumento', 'Valor do documento'],
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
 ];
@@ -120,6 +121,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const [destino, setDestino] = useState(0);
   const [modo, setModo] = useState('nota');
   const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55', situacao: '00' });
+  const notaSemItens = modo === 'nota' && SITUACOES_SEM_ITENS.includes(nota.situacao);
   const [notaExistente, setNotaExistente] = useState('');
   const [participante, setParticipante] = useState<Referencia>(VAZIA);
   const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
@@ -136,7 +138,9 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     try {
       if (!alvo) throw new Error('Selecione uma escrituração.');
       const { e, cnpj } = alvo;
-      if ([...Object.values(nota), ...itens.flatMap((item) => Object.values(item.valores))].some((texto) => /[|\r\n]/.test(texto))) {
+      const camposPreenchidos = notaSemItens ? IDENTIFICACAO_NOTA.map(([campo]) => nota[campo] ?? '')
+        : [...Object.values(nota), ...itens.flatMap((item) => Object.values(item.valores))];
+      if (camposPreenchidos.some((texto) => /[|\r\n]/.test(texto))) {
         throw new Error('Os campos da nota e dos itens não podem conter barras verticais nem quebras de linha.');
       }
       const novos: NovoCadastro[] = [];
@@ -155,6 +159,15 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
       if (cadastro) {
         resolver(cadastro, dadosCadastro);
         preparar();
+        return;
+      }
+      if (notaSemItens) {
+        preparar({
+          tipo: 'nota', periodo: periodoIso(e.periodo), situacao: nota.situacao,
+          operacao: nota.operacao === 'saida' ? 'saida' : 'entrada', emissao: nota.emissao === 'propria' ? 'propria' : 'terceiros',
+          modelo: nota.modelo?.trim() || undefined, serie: nota.serie?.trim(), numero: nota.numero?.trim() ?? '',
+          chave: nota.chave?.trim() || undefined, dataDocumento: '', participante: { nome: '' }, itens: [],
+        });
         return;
       }
       const linhas: ItemImport[] = itens.map((item) => {
@@ -185,9 +198,6 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
       const pessoa = participante.novo ?? opcoesCadastro(e, cnpj, '0150')?.get(codigoParticipante);
       if (!pessoa || !codigoParticipante) throw new Error('Selecione ou crie o participante.');
       const v = (campo: string) => nota[campo]?.trim() || undefined;
-      if (SITUACOES_SEM_ITENS.includes(v('situacao') ?? '')) {
-        throw new Error('Esta situação fiscal não permite incluir uma nota com itens.');
-      }
       if (v('indPagamento') && !/^[019]$/.test(v('indPagamento')!)) throw new Error('Indicador de pagamento deve ser 0, 1 ou 9.');
       if (v('indFrete') && !/^[0-49]$/.test(v('indFrete')!)) throw new Error('Indicador de frete deve ser 0, 1, 2, 3, 4 ou 9.');
       const documento: NotaImport = {
@@ -220,7 +230,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     </>}>
     {erro && <p role="alert" className="aviso erro" style={{ whiteSpace: 'pre-line' }}>{erro}</p>}
     {previa ? <>
-      <p>{cadastro ? 'O cadastro será incluído no estabelecimento e período selecionados.' : `Serão incluídos ${itens.length} item(ns)${modo === 'nota' ? ' em uma nota nova' : ' na nota selecionada'}.`}</p>
+      <p>{cadastro ? 'O cadastro será incluído no estabelecimento e período selecionados.' : notaSemItens ? 'Será incluída uma nota sem itens.' : `Serão incluídos ${itens.length} item(ns)${modo === 'nota' ? ' em uma nota nova' : ' na nota selecionada'}.`}</p>
       {previa.avisos.length > 0 && <ul>{previa.avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}
     </> : <>
       <label>Estabelecimento e período
@@ -250,24 +260,25 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
           <label>Emissão<select value={nota.emissao} onChange={(ev) => setNota({ ...nota, emissao: ev.target.value })}>
             <option value="terceiros">Terceiros</option><option value="propria">Própria</option>
           </select></label>
-          <button type="button" onClick={() => setSelecionandoParticipante(true)}>
+          {!notaSemItens && <button type="button" onClick={() => setSelecionandoParticipante(true)}>
             Participante: {participante.novo?.NOME || (registroParticipante ? participante.codigo + ' · ' + get(registroParticipante, 'NOME') : 'Selecionar')}
-          </button>
+          </button>}
           <label>Situação
             <select value={nota.situacao} onChange={(ev) => setNota({ ...nota, situacao: ev.target.value })}>
               {SITUACOES_C100.map(([codigo, descricao]) => (
-                <option key={codigo} value={codigo} disabled={SITUACOES_SEM_ITENS.includes(codigo)}>{codigo} · {descricao}</option>
+                <option key={codigo} value={codigo}>{codigo} · {descricao}</option>
               ))}
             </select>
           </label>
-          <p className="fraco">As situações 02 a 05 não aceitam itens e ficam indisponíveis neste formulário.</p>
-          <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />
+          <Campos campos={IDENTIFICACAO_NOTA} valores={nota} mudar={setNota} />
+          {!notaSemItens && <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />}
         </fieldset> : <label>Nota existente
           <select value={notaExistente} onChange={(ev) => setNotaExistente(ev.target.value)}>
             <option value="">Selecione</option>
             {notas.map((r, i) => <option key={i} value={i}>{get(r, 'NUM_DOC')} · Série {get(r, 'SER')} · {get(r, 'COD_PART')} · {get(r, 'CHV_NFE') || get(r, 'DT_DOC')}</option>)}
           </select>
         </label>}
+        {!notaSemItens && <>
         {itens.map((item, i) => <fieldset key={i}><legend>Item {i + 1}</legend>
           {([
             ['produto', '0200'], ['unidade', '0190'], ['natureza', '0400'], ['conta', '0500'],
@@ -277,6 +288,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
           {itens.length > 1 && <button onClick={() => setItens(itens.filter((_, j) => j !== i))}>Remover item</button>}
         </fieldset>)}
         <button onClick={() => setItens([...itens, itemInicial()])}>Acrescentar item</button>
+        </>}
       </>)}
     </>}
   </Dialogo>;
