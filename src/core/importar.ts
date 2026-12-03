@@ -524,7 +524,7 @@ function faltaAliquota(cst: string | undefined, aliquota: unknown): boolean {
   return n !== null && Number(n) === 0;
 }
 
-function criarNota(e: Escrituracao, cnpj: string, d: NotaImport, avisos: string[]): Registro {
+function criarNota(e: Escrituracao, cnpj: string, d: NotaImport, avisos: string[], codigoParticipante?: string): Registro {
   const est = estabNoBloco(e, 'C001', 'C010', cnpj);
   const sit = d.situacao ?? '00';
   const semItens = SIT_SEM_ITENS.has(sit);
@@ -543,7 +543,7 @@ function criarNota(e: Escrituracao, cnpj: string, d: NotaImport, avisos: string[
     inserir(e, est, c100);
     return c100;
   }
-  const codPart = garantirParticipante(e, cnpj, d.participante, avisos);
+  const codPart = codigoParticipante ?? garantirParticipante(e, cnpj, d.participante, avisos);
   const t = d.totais ?? {};
   const c100 = novoRegistro('C100', {
     ...base,
@@ -867,7 +867,7 @@ function montarImobilizado(d: ImobilizadoImport, avisos: string[] = []): Registr
 // Importação
 // ---------------------------------------------------------------------------
 
-function acharNota(cands: Escrituracao[], d: ItensEmNotaImport): { e: Escrituracao; c100: Registro } | string {
+function acharNota(cands: Escrituracao[], d: ItensEmNotaImport, selecionada?: Registro): { e: Escrituracao; c100: Registro } | string {
   const lista = d.periodo ? cands.filter((x) => periodoIso(x.periodo) === d.periodo) : cands;
   if (d.periodo && !lista.length) return `Nenhuma escrituração carregada do período ${d.periodo} para este CNPJ.`;
   const chave = soDigitos(d.nota.chave);
@@ -880,7 +880,7 @@ function acharNota(cands: Escrituracao[], d: ItensEmNotaImport): { e: Escriturac
       if (b.reg !== 'C001') continue;
       for (const est of b.filhos)
         for (const c100 of est.filhos) {
-          if (c100.reg !== 'C100') continue;
+          if (c100.reg !== 'C100' || (selecionada && c100 !== selecionada)) continue;
           const g = (c: string) => c100.campos[idx('C100', c)] ?? '';
           if (chave) {
             if (g('CHV_NFE') === chave) achadas.push({ e, c100 });
@@ -902,7 +902,7 @@ function acharNota(cands: Escrituracao[], d: ItensEmNotaImport): { e: Escriturac
  * desfazível. Lança erro só se o pacote em si for inválido (formato, versão, CNPJ);
  * problemas de cada documento vão para `ignorados`.
  */
-export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao): ResultadoImportacaoDetalhado {
+export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao, selecao?: { nota?: Registro; codigoParticipante?: string }): ResultadoImportacaoDetalhado {
   const { gerais, porDocumento } = validarPacote(pacote);
   if (gerais.length) throw new Error(gerais.join(' '));
   const cnpj = soDigitos(pacote.cnpj);
@@ -924,7 +924,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
       const avisos: string[] = [];
       let e: Escrituracao;
       if (d.tipo === 'itens') {
-        const achada = acharNota(cands, d);
+        const achada = acharNota(cands, d, selecao?.nota);
         if (typeof achada === 'string') return ignorar(i, d, achada);
         e = achada.e;
         const oper = achada.c100.campos[idx('C100', 'IND_OPER')] === '0' ? 'entrada' : 'saida';
@@ -996,7 +996,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
         const ponto = pontoDeSalvamento();
         try {
           if (d.tipo === 'nota') {
-            criado = criarNota(e, cnpj, d, avisos);
+            criado = criarNota(e, cnpj, d, avisos, selecao?.codigoParticipante);
             contarPendentes(d.itens ?? [], d.operacao, res);
           } else if (d.tipo === 'frete') {
             criado = criarFrete(e, cnpj, d, avisos);

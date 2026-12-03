@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 17;
+export const VERSAO_TOUR = 18;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Participantes (0150) e produtos (0200) ficam na aba **Cadastros**. Em Documentos e Cadastros, use **Exportar Excel** para baixar as linhas filtradas com todas as colunas do tipo. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas e itens em Documentos. **Exportar Excel** baixa as linhas filtradas com todas as colunas do tipo. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  18: { resumo: 'Documentos e Cadastros permitem incluir registros manualmente.', passos: ['cadastros'] },
   17: { resumo: 'O botão Gerar SPED gera os arquivos para o PVA.', passos: ['baixar'] },
   16: { resumo: 'A exportação para Excel inclui todas as colunas de Documentos e Cadastros.', passos: ['cadastros'] },
   2: {

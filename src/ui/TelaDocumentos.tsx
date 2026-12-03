@@ -19,6 +19,7 @@ import { ConstrutorFiltros } from './ConstrutorFiltros';
 import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './formato';
 import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
+import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
 import { Dialogo } from './Dialogo';
 import { indicesSelecionados, mesmoConjunto, selecaoVazia, tamanhoSelecao, type SelecaoLinhas } from './selecao';
@@ -156,6 +157,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
 
   const quantidadeSelecionada = tamanhoSelecao(selecao, linhas.length);
   const entradaExcel = useRef<HTMLInputElement>(null);
+  const [incluir, setIncluir] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
   const nomeAbaExcel = cadastro ? 'Cadastros' : 'Documentos';
   const aoExportarExcel = () => {
@@ -233,6 +235,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
             </button>
           </div>
         </details>
+        <button disabled={!escrituracoes.length} onClick={() => setIncluir(true)}>Incluir</button>
         <button onClick={aoExportarExcel}>
           Exportar Excel ({inteiro(linhas.length)})
         </button>
@@ -244,6 +247,8 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
         }} />
       </div>
 
+      {incluir && <IncluirRegistro escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+        versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={
           <button className="primario" disabled={!previaExcel.previa?.mudancas.length || !!previaExcel.previa.erros.length} onClick={() => {

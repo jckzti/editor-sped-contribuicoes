@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v17, manual v22.
+// Revisão: tour v18, manual v23.
 export const CARIMBO = {
-  versaoTour: 17,
-  versaoManual: 22,
-  roteiro: '7cc566e9',
+  versaoTour: 18,
+  versaoManual: 23,
+  roteiro: '40ac64ac',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -129,6 +129,12 @@ export const CARIMBO = {
     "opcao:FormulariosAcao.tsx:sempre=recalcular sempre (base × alíquota)",
     "opcao:ImportarDocumentos.tsx:insumo=insumo (industrialização ou prestação de serviço)",
     "opcao:ImportarDocumentos.tsx:revenda=revenda (comercialização)",
+    "opcao:IncluirRegistro.tsx:entrada=Entrada",
+    "opcao:IncluirRegistro.tsx:itens=Itens em nota existente",
+    "opcao:IncluirRegistro.tsx:nota=Nota fiscal com itens",
+    "opcao:IncluirRegistro.tsx:propria=Própria",
+    "opcao:IncluirRegistro.tsx:saida=Saída",
+    "opcao:IncluirRegistro.tsx:terceiros=Terceiros",
     "opcao:TelaCreditosNatureza.tsx:cofins=Cofins",
     "opcao:TelaCreditosNatureza.tsx:pis=PIS/Pasep",
     "opcao:TelaSaldosCredores.tsx:1100=PIS/Pasep (1100)",
