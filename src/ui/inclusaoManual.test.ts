@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
-import { get, listar } from '../core/modelo';
+import { get, listar, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { participanteDoCadastro, prepararInclusao, type NovoCadastro } from './inclusaoManual';
+import { copiarParticipante, listarParticipantes, participanteDoCadastro, prepararInclusao, type NovoCadastro } from './inclusaoManual';
 
 const cnpj = '12345678000195';
 function arquivo() {
@@ -49,4 +49,19 @@ it('preserva a escrituração se um cadastro solicitado já existe', () => {
   const e = arquivo();
   expect(() => prepararInclusao(e, cnpj, [novos[1], { ...novos[0], valores: { ...novos[0].valores, COD_PART: 'P1' } }])).toThrow('já está cadastrado');
   expect(listar(e, '0190')).toHaveLength(0);
+});
+
+it('lista participante de outra escrituração e evita substituir um código do destino', () => {
+  const destino = arquivo();
+  const outro = arquivo();
+  outro.periodo = '202502';
+  const local = listar(destino, '0150')[0];
+  const externo = listar(outro, '0150')[0];
+  set(externo, 'NOME', 'Fornecedor de outro mês');
+  set(externo, 'CNPJ', '');
+  const lista = listarParticipantes([destino, outro], destino, cnpj);
+  expect(lista.map(({ codigo, local }) => [codigo, local])).toEqual([['P1', true], ['P1', false]]);
+  const locais = new Map([['P1', local]]);
+  expect(copiarParticipante(externo, locais)).toMatchObject({ COD_PART: 'P1-2', NOME: 'Fornecedor de outro mês' });
+  expect(copiarParticipante(local, locais)).toBe('P1');
 });

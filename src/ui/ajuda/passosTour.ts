@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 21;
+export const VERSAO_TOUR = 22;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas e itens em Documentos, com busca de participante. **Exportar Excel** baixa as linhas filtradas com todas as colunas do tipo. Para aplicar a planilha, use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas e itens em Documentos, com lista e busca de participantes. **Exportar Excel** baixa as linhas filtradas com todas as colunas do tipo. Para aplicar a planilha, use **Importar de Excel** para revisar e aplicar as mudanças.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  22: { resumo: "A seleção de participante abre uma subtela com lista, busca e criação de cadastro.", passos: ["cadastros"] },
   21: { resumo: 'A inclusão de notas tem busca de participantes.', passos: ['cadastros'] },
   20: { resumo: 'A inclusão manual volta ao formulário de notas e itens.', passos: ['cadastros'] },
   19: { resumo: 'A inclusão manual permite selecionar cadastros.', passos: ['cadastros'] },

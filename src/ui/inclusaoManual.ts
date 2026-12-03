@@ -5,7 +5,7 @@ import type { DocumentoImport } from '../core/importacao.tipos';
 import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { inserir } from '../core/mutacao';
 import { executar, simular } from '../core/operacao';
-import { cnpjValido, cpfValido } from '../core/util';
+import { cnpjValido, cpfValido, periodoIso } from '../core/util';
 
 export type Valores = Record<string, string>;
 export type TipoCadastro = '0150' | '0190' | '0200' | '0400' | '0500';
@@ -81,4 +81,36 @@ export function participanteDoCadastro(r: Registro | Valores) {
     cnpjCpf: valor('CNPJ') || valor('CPF'), nome: valor('NOME'), codPais: valor('COD_PAIS'),
     codMunicipio: valor('COD_MUN'), ie: valor('IE'),
   };
+}
+
+export function listarParticipantes(escrituracoes: Escrituracao[], destino: Escrituracao, cnpj: string) {
+  const grupos = [{ e: destino, cnpj }, ...escrituracoes.flatMap((e) =>
+    [...indices(e).estabs.keys()].filter((est) => e !== destino || est !== cnpj).map((cnpj) => ({ e, cnpj })))];
+  const vistos = new Set<string>();
+  return grupos.flatMap(({ e, cnpj: est }, i) => {
+    const origem = periodoIso(e.periodo) + ' · ' + est;
+    return [...opcoesCadastro(e, est, '0150') ?? []].flatMap(([codigo, registro]) => {
+      const chave = JSON.stringify(registro.campos);
+      if (vistos.has(chave)) return [];
+      vistos.add(chave);
+      return [{ codigo, registro, local: i === 0, origem }];
+    });
+  });
+}
+
+export function copiarParticipante(registro: Registro, locais: ReadonlyMap<string, Registro>): Valores | string {
+  const doc = get(registro, 'CNPJ') || get(registro, 'CPF');
+  if (doc) {
+    for (const [codigo, local] of locais) {
+      if ((get(local, 'CNPJ') || get(local, 'CPF')) === doc) return codigo;
+    }
+  }
+  const valores = Object.fromEntries(leiaute.registros['0150'].campos.slice(1).map((campo) => [campo.nome, get(registro, campo.nome)]));
+  const original = valores.COD_PART;
+  const max = leiaute.registros['0150'].campos.find((campo) => campo.nome === 'COD_PART')?.tam ?? 60;
+  for (let i = 2; locais.has(valores.COD_PART); i++) {
+    const sufixo = '-' + i;
+    valores.COD_PART = original.slice(0, max - sufixo.length) + sufixo;
+  }
+  return valores;
 }

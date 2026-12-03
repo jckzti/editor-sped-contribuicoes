@@ -1326,7 +1326,8 @@ fieldset.criterio p {
   }
 }
 
-.inclusao-seletor { margin: 8px 0; }
-.inclusao-opcoes { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-.inclusao-resultados { display: grid; gap: 4px; max-height: 210px; overflow: auto; margin: 8px 0; }
-.inclusao-resultados button { text-align: left; }
+
+.participantes-busca { display: grid; gap: 4px; }
+.participantes-lista { max-height: 52vh; overflow: auto; }
+.participantes-lista th { position: sticky; top: 0; background: #eef1f5; }
+.participantes-lista table { width: 100%; }

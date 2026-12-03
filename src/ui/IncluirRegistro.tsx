@@ -1,10 +1,10 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { indices } from '../core/cadastros';
 import type { DocumentoImport, ItemImport, NotaImport } from '../core/importacao.tipos';
-import { get, leiaute, listar, type Escrituracao } from '../core/modelo';
+import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { codigoCadastro, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, type NovoCadastro, type TipoCadastro, type Valores } from './inclusaoManual';
+import { codigoCadastro, copiarParticipante, listarParticipantes, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, type NovoCadastro, type TipoCadastro, type Valores } from './inclusaoManual';
 
 type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
 const NOVO = '__novo__';
@@ -35,48 +35,54 @@ function Campos({ campos, valores, mudar }: {
 }
 
 
-function SeletorParticipante({ e, cnpj, valor, mudar }: {
-  e: Escrituracao; cnpj: string; valor: Referencia; mudar: (v: Referencia) => void;
+function SubtelaParticipantes({ escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
+  escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
+  aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
 }) {
-  const id = useId();
-  const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState('');
-  const existentes = opcoesCadastro(e, cnpj, '0150');
-  const atual = existentes?.get(valor.codigo);
-  const termo = busca.trim().toLocaleLowerCase('pt-BR');
-  const encontrados = aberto ? [...existentes ?? []].filter(([codigo, reg]) =>
-    [codigo, get(reg, 'NOME'), get(reg, 'CPF'), get(reg, 'CNPJ')]
-      .some((campo) => campo.toLocaleLowerCase('pt-BR').includes(termo))) : [];
-  const escolher = (novo: Referencia) => {
-    mudar(novo);
-    setAberto(false);
-    setBusca('');
-  };
-  return <>
-    <div className="inclusao-seletor">
-      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(!aberto)}>
-        Participante: {valor.novo ? 'Novo cadastro' : atual ? valor.codigo + ' · ' + get(atual, 'NOME') : 'Selecionar'}
-      </button>
-      {aberto && <div id={id} className="inclusao-opcoes">
-        <label>Buscar participante por código, nome, CPF ou CNPJ
-          <input autoFocus type="search" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
-        </label>
-        <div className="inclusao-resultados" aria-label="Participantes existentes">
-          {encontrados.length === 0 && <p>Nenhum participante encontrado neste estabelecimento e período.</p>}
-          {encontrados.slice(0, 100).map(([codigo, reg]) =>
-            <button type="button" key={codigo} onClick={() => escolher({ codigo })}>{codigo} · {get(reg, 'NOME')}</button>)}
-        </div>
-        {encontrados.length > 100 && <p>Mostrando 100 de {encontrados.length}. Refine a busca para encontrar outros participantes.</p>}
-        <button type="button" onClick={() => escolher({ codigo: '', novo: valor.novo ?? {} })}>Criar novo cadastro</button>
-        {(valor.codigo || valor.novo) && <button type="button" onClick={() => escolher(VAZIA)}>Limpar seleção</button>}
+  const [novo, setNovo] = useState<Valores | null>(null);
+  const locais = opcoesCadastro(destino.e, destino.cnpj, '0150') ?? new Map<string, Registro>();
+  const participantes = useMemo(() => listarParticipantes(escrituracoes, destino.e, destino.cnpj), [escrituracoes, destino]);
+  const encontrados = participantes.filter(({ registro, codigo }) => {
+    const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+    const termo = normalizar(busca.trim());
+    const doc = get(registro, 'CNPJ') || get(registro, 'CPF');
+    return normalizar(codigo).includes(termo) || normalizar(get(registro, 'NOME')).includes(termo)
+      || (/^[\d./-]+$/.test(termo) && doc.includes(termo.replace(/\D/g, '')));
+  });
+  return <Dialogo key={novo ? 'novo' : 'lista'} titulo={novo ? 'Novo participante (0150)' : 'Selecionar participante'}
+    tamanho="largo" aoFechar={aoVoltar} rodape={<>
+      <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
+      {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo })}>Usar cadastro na nota</button>
+        : <button className="primario" onClick={() => setNovo(atual.novo ?? {})}>Criar novo cadastro</button>}
+    </>}>
+    {novo ? <>
+      <p>O cadastro será gravado junto com a nota ao confirmar a inclusão.</p>
+      <Campos campos={camposCadastro('0150')} valores={novo} mudar={setNovo} />
+    </> : <>
+      <label className="participantes-busca">Buscar por nome, CNPJ, CPF ou código
+        <input type="search" autoFocus value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+      </label>
+      <p role="status">{encontrados.length} de {participantes.length} participantes nas escriturações abertas.</p>
+      {encontrados.length === 0 ? <p>Nenhum participante encontrado.</p> : <div className="participantes-lista">
+        <table><thead><tr><th>Código</th><th>Nome</th><th>CNPJ ou CPF</th><th>Cadastro</th><th>Ação</th></tr></thead>
+          <tbody>{encontrados.map(({ codigo, registro, local, origem }, i) => <tr key={i}>
+            <td>{codigo}</td><td>{get(registro, 'NOME')}</td><td>{get(registro, 'CNPJ') || get(registro, 'CPF') || '—'}</td>
+            <td>{local ? 'Neste estabelecimento e período' : origem}</td>
+            <td><button type="button" onClick={() => {
+              if (local) aoEscolher({ codigo });
+              else {
+                const copia = copiarParticipante(registro, locais);
+                if (typeof copia === 'string') aoEscolher({ codigo: copia });
+                else setNovo(copia);
+              }
+            }}>{local ? 'Selecionar' : 'Usar participante'}</button></td>
+          </tr>)}</tbody>
+        </table>
       </div>}
-    </div>
-    {valor.novo && <fieldset><legend>Novo cadastro de participante</legend>
-      <Campos campos={camposCadastro('0150')} valores={valor.novo} mudar={(novo) => mudar({ ...valor, novo })} />
-    </fieldset>}
-  </>;
+    </>}
+  </Dialogo>;
 }
-
 function SeletorCadastro({ e, cnpj, tipo, valor, mudar, rotulo = nomeCadastro[tipo] }: {
   e: Escrituracao; cnpj: string; tipo: TipoCadastro; valor: Referencia;
   mudar: (v: Referencia) => void; rotulo?: string;
@@ -114,6 +120,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const [nota, setNota] = useState<Valores>({ operacao: 'entrada', emissao: 'terceiros', modelo: '55' });
   const [notaExistente, setNotaExistente] = useState('');
   const [participante, setParticipante] = useState<Referencia>(VAZIA);
+  const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
   const [itens, setItens] = useState<ItemForm[]>([itemInicial()]);
   const [dadosCadastro, setDadosCadastro] = useState<Referencia>({ codigo: '', novo: {} });
   const [erro, setErro] = useState('');
@@ -193,6 +200,10 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     } catch (e) { setErro((e as Error).message); }
   };
 
+  const registroParticipante = alvo && opcoesCadastro(alvo.e, alvo.cnpj, '0150')?.get(participante.codigo);
+  if (selecionandoParticipante && alvo) return <SubtelaParticipantes escrituracoes={escrituracoes} destino={alvo} atual={participante}
+    aoEscolher={(v) => { setParticipante(v); setSelecionandoParticipante(false); }} aoVoltar={() => setSelecionandoParticipante(false)} />;
+
   return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
     tamanho="largo" aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
@@ -237,7 +248,9 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
           <label>Emissão<select value={nota.emissao} onChange={(ev) => setNota({ ...nota, emissao: ev.target.value })}>
             <option value="terceiros">Terceiros</option><option value="propria">Própria</option>
           </select></label>
-          <SeletorParticipante e={alvo.e} cnpj={alvo.cnpj} valor={participante} mudar={setParticipante} />
+          <button type="button" onClick={() => setSelecionandoParticipante(true)}>
+            Participante: {participante.novo?.NOME || (registroParticipante ? participante.codigo + ' · ' + get(registroParticipante, 'NOME') : 'Selecionar')}
+          </button>
           <Campos campos={CAMPOS_NOTA} valores={nota} mudar={setNota} />
         </fieldset> : <label>Nota existente
           <select value={notaExistente} onChange={(ev) => setNotaExistente(ev.target.value)}>
