@@ -19,6 +19,7 @@ import { ConstrutorFiltros } from './ConstrutorFiltros';
 import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './formato';
 import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
+import { IncluirServico } from './IncluirServico';
 import { IncluirF100 } from './IncluirF100';
 import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
@@ -250,7 +251,9 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
 
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
-      {incluir && tipo !== 'f100' && <IncluirRegistro escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+      {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}
+        aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
+      {incluir && tipo !== 'f100' && tipo !== 'servico' && <IncluirRegistro escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
         versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={

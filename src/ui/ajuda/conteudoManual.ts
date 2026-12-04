@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 35;
+export const VERSAO_MANUAL = 36;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -521,6 +521,7 @@ export const SECOES: Secao[] = [
       p('Use **Unidade de medida: Selecionar** no item ou **Unidade de inventário: Selecionar** no produto para abrir a lista de unidades das escriturações abertas. Busque por código ou descrição. Para cadastrar uma unidade (0190), use **Criar nova unidade** e preencha o código e a descrição. A unidade é gravada ao confirmar a inclusão.'),
       p('No item, use **Natureza da operação** ou **Conta contábil** para abrir a lista e buscar por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
       p('Na grade **Outras operações (F100)**, clique em **Incluir** para abrir o formulário do F100. Use as subtelas de **Tipo de operação**, **Participante** e **Código do item** para selecionar os dados. Preencha a data, o valor e a tributação de PIS e Cofins. A natureza da base e a origem do crédito aparecem nas operações com crédito. Revise e confirme para gravar.'),
+      p('Na grade **Serviços (NFS-e)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Cada seletor abre uma subtela para escolher participante, código do item, tipo de operação, indicador de emitente, situação, pagamento, natureza da base de cálculo, origem do crédito ou conta contábil. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),

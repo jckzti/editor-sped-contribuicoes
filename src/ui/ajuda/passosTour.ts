@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 30;
+export const VERSAO_TOUR = 31;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas, itens e operações F100 em Documentos, com seletores para os cadastros do item. **Exportar Excel** baixa as linhas filtradas e todas as colunas. Use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas, itens, serviços e F100 em Documentos, com seletores para os cadastros do item. **Exportar Excel** baixa as linhas filtradas e todas as colunas. Use **Importar de Excel** para revisar e aplicar as mudanças.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  31: { resumo: 'A grade Serviços (NFS-e) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
   30: { resumo: 'A grade F100 tem um formulário próprio de inclusão.', passos: ['cadastros'] },
   29: { resumo: 'O item da nota tem subtelas para selecionar ou cadastrar natureza da operação e conta contábil.', passos: ['cadastros'] },
   28: { resumo: 'A unidade de medida e de inventário pode ser escolhida ou cadastrada em uma subtela.', passos: ['cadastros'] },

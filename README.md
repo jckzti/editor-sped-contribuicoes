@@ -31,7 +31,7 @@ O `npm test` falha quando eles ficam para trás. Detalhes e checklist em [`AGENT
 
 ### Incluir documentos que não estão no arquivo
 
-Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens e operações F100, ou em Cadastros para incluir participantes e produtos. O formulário permite selecionar cadastros existentes ou criar os necessários antes de confirmar.
+Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens, notas de serviço e operações F100, ou em Cadastros para incluir participantes e produtos. O formulário permite selecionar cadastros existentes ou criar os necessários antes de confirmar.
 
 Nas abas **Documentos** e **Cadastros**, use **Exportar Excel** e **Importar de Excel** para editar a planilha e aplicar as mudanças com prévia. A planilha inclui todas as colunas do tipo selecionado, inclusive as ocultas na tela. O arquivo de Documentos traz abas para incluir notas e itens. O de Cadastros traz uma aba para novos participantes ou produtos, conforme o tipo selecionado. Para editar linhas existentes, mantenha a sessão aberta entre a exportação e a importação.
 

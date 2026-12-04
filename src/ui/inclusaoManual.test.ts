@@ -9,7 +9,7 @@ function arquivo() {
   return lerSped(new TextEncoder().encode([
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
-    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|C001|1|', '|C990|2|', '|F001|1|', '|F990|2|', '|9001|0|', '|9990|2|', '|9999|11|', '',
+    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|A001|1|', '|A990|2|', '|C001|1|', '|C990|2|', '|F001|1|', '|F990|2|', '|9001|0|', '|9990|2|', '|9999|13|', '',
   ].join('\n')), 'sintetica.txt');
 }
 
@@ -69,6 +69,31 @@ it('vincula F100 ao código selecionado e rejeita a mesma operação após a inc
   expect(() => prepararInclusao(e, cnpj, [], dados, { codigoParticipante: 'P2' })).toThrow('idêntica já existe');
   desfazer();
   expect(listar(e, 'F100')).toHaveLength(0);
+});
+
+it('vincula a NFS-e ao participante escolhido e grava os itens A170 e os totais do A100', () => {
+  const e = arquivo();
+  const dados = {
+    tipo: 'servico', periodo: '2025-01', operacao: 'contratado', emissao: 'terceiros',
+    numero: '12', situacao: '00', dataDocumento: '2025-01-10', indPagamento: '0',
+    participante: participanteDoCadastro(novos[0].valores), valorIss: '5,00',
+    itens: [{
+      codigo: 'I2', descricao: 'Serviço de teste', natBcCred: '03', indOrigCred: '0',
+      valorItem: '100', pis: { cst: '50', aliquota: '1,65' }, cofins: { cst: '50', aliquota: '7,60' },
+    }],
+  } as const;
+  const previa = prepararInclusao(e, cnpj, novos, { ...dados, itens: [...dados.itens] }, { codigoParticipante: 'P2' });
+  expect(listar(e, 'A100')).toHaveLength(0);
+  previa.confirmar();
+  const [nota] = listar(e, 'A100');
+  const [item] = listar(e, 'A170');
+  expect(get(nota, 'COD_PART')).toBe('P2');
+  expect(get(nota, 'VL_BC_PIS')).toBe('100');
+  expect(get(nota, 'VL_PIS')).toBe('1,65');
+  expect(get(item, 'NAT_BC_CRED')).toBe('03');
+  expect(get(item, 'COD_ITEM')).toBe('I2');
+  desfazer();
+  expect(listar(e, 'A100')).toHaveLength(0);
 });
 
 it('preserva a escrituração se um cadastro solicitado já existe', () => {

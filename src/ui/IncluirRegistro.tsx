@@ -135,7 +135,7 @@ export function SubtelaCadastroItem({ tipo, escrituracoes, destino, atual, aoEsc
 }
 
 export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar, contexto }: {
-  tipo: '0150' | '0200'; contexto?: 'operação'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
+  tipo: '0150' | '0200'; contexto?: 'operação' | 'serviço'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
   aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
 }) {
   const [busca, setBusca] = useState('');
@@ -161,7 +161,7 @@ export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolhe
     tamanho={novo && !pessoa ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
       <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
       {contexto && !novo && (atual.codigo || atual.novo) && <button onClick={() => aoEscolher(VAZIA)}>Limpar seleção</button>}
-      {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{contexto ? 'Usar cadastro na operação' : pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
+      {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{contexto === 'operação' ? 'Usar cadastro na operação' : pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
         : <button className="primario" onClick={() => { setNovo(atual.novo ?? {}); setUnidade(atual.unidade ?? VAZIA); }}>Criar novo cadastro</button>}
     </>}>
     {novo ? <>

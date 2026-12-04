@@ -714,7 +714,7 @@ function criarF100(e: Escrituracao, cnpj: string, d: OutraOperacaoImport, avisos
   return f100;
 }
 
-function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: string[]): Registro {
+function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: string[], codigoParticipante?: string): Registro {
   const est = estabNoBloco(e, 'A001', 'A010', cnpj);
   const sit = d.situacao ?? '00';
   const base: Record<string, string> = {
@@ -728,12 +728,12 @@ function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: s
   if (sit === '02') {
     // guia: documento cancelado só leva situação, operação, emitente, número, série, subsérie e participante
     if (d.itens?.length) avisos.push(`Nota de serviço cancelada é escriturada sem itens; ${d.itens.length} item(ns) ignorado(s).`);
-    const cod = d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '';
+    const cod = codigoParticipante ?? (d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '');
     const a100 = novoRegistro('A100', { ...base, COD_PART: cod });
     inserir(e, est, a100);
     return a100;
   }
-  const codPart = d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '';
+  const codPart = codigoParticipante ?? (d.participante ? garantirParticipante(e, cnpj, d.participante, avisos) : '');
   const a100 = novoRegistro('A100', {
     ...base,
     COD_PART: codPart,
@@ -956,7 +956,9 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
               const emit = d.emissao === 'propria' ? '0' : '1';
               const kn = chaveA100(oper, emit, d.situacao ?? '00', d.serie ?? '', d.numero, soDigitos(d.participante?.cnpjCpf));
               if (ix.numeros.has(kn)) return ignorar(i, d, `Nota de serviço já existe na escrituração ${periodoIso(e.periodo)} (série ${d.serie ?? ''}, número ${d.numero}).`);
-              criadoA = criarServico(e, cnpj, d, avisos);
+              const codigo = selecao?.codigoParticipante;
+              if (codigo !== undefined && !cadastrosDe(e, cnpj).part.has(codigo)) return ignorar(i, d, 'Participante não cadastrado no estabelecimento.');
+              criadoA = criarServico(e, cnpj, d, avisos, codigo);
               if (chave) ix.chaves.add(`A100|${chave}`);
               ix.numeros.add(kn);
               for (const it of d.itens ?? []) if (d.operacao === 'contratado' && it.pis?.cst === '98' && !centavosRapido(num(it.pis.base, 2, 'base'))) res.pendentesTributacao++;
