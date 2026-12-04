@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 41;
+export const VERSAO_TOUR = 42;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. A busca livre procura qualquer texto ou código.',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas.',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  42: { resumo: 'Ao alterar o filtro ou a busca, a grade limpa a seleção e mostra o resultado sem travar.', passos: ['filtrar'] },
   41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
   40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
   39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },

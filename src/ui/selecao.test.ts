@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternarSelecao, alternarTudo, indicesSelecionados, mesmoConjunto, selecaoTudo, selecaoVazia, selecionada, tamanhoSelecao } from './selecao';
+import { alternarSelecao, alternarTudo, indicesSelecionados, mesmoConjunto, selecaoDaGrade, selecaoTudo, selecaoVazia, selecionada, tamanhoSelecao } from './selecao';
 
 const TOTAL = 10;
 const clicar = (s = selecaoVazia(), i = 0, shift = false, total = TOTAL) => alternarSelecao(s, i, { shift, total });
@@ -161,4 +161,15 @@ describe('mesmoConjunto', () => {
     expect(mesmoConjunto(antes, depois)).toBe(false);
     expect(mesmoConjunto(antes, depois, (x, y) => x.reg === y.reg)).toBe(true);
   });
+});
+
+it('descarta a seleção antes de usar índices de uma grade filtrada ou reordenada', () => {
+  const anteriores = [{ id: 1 }, { id: 2 }];
+  const igual = (a: { id: number }, b: { id: number }) => a.id === b.id;
+  const marcada = clicar(selecaoVazia(), 1, false, anteriores.length);
+  expect(selecaoDaGrade(marcada, anteriores, [{ id: 1 }, { id: 2 }], igual)).toBe(marcada);
+  for (const atuais of [[], [{ id: 1 }], [{ id: 2 }, { id: 1 }]]) {
+    expect(indicesSelecionados(selecaoDaGrade(marcada, anteriores, atuais, igual), atuais.length)).toEqual([]);
+    expect(tamanhoSelecao(selecaoDaGrade(selecaoTudo(), anteriores, atuais, igual), atuais.length)).toBe(0);
+  }
 });

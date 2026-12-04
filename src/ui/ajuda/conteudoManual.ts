@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 46;
+export const VERSAO_MANUAL = 47;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -226,7 +226,7 @@ export const SECOES: Secao[] = [
       ),
       sub('Filtros e busca'),
       p(
-        '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos.',
+        '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos. Ao adicionar ou alterar um filtro, ou mudar a busca, as linhas marcadas são desmarcadas antes de atualizar a grade.',
       ),
       tabela(
         ['Operador', 'Como usar'],

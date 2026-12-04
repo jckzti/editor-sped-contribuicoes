@@ -27,7 +27,7 @@ import { IncluirF100 } from './IncluirF100';
 import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
 import { Dialogo } from './Dialogo';
-import { indicesSelecionados, mesmoConjunto, selecaoVazia, tamanhoSelecao, type SelecaoLinhas } from './selecao';
+import { indicesSelecionados, selecaoDaGrade, selecaoVazia, tamanhoSelecao, type SelecaoLinhas } from './selecao';
 import { ImportarDocumentos } from './ImportarDocumentos';
 import { PainelLote } from './PainelLote';
 import { textoAviso } from './apuracaoUi';
@@ -92,11 +92,17 @@ export interface TelaDocumentosProps {
 
 export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
   const { filtros, busca, ordem, aplicado } = estado;
-  const setFiltros = (f: FormFiltro[]) => aoMudarEstado({ filtros: f });
-  const setBusca = (b: string) => aoMudarEstado({ busca: b });
+  const setFiltros = (f: FormFiltro[]) => {
+    setSelecao(selecaoVazia());
+    aoMudarEstado({ filtros: f });
+  };
+  const setBusca = (b: string) => {
+    setSelecao(selecaoVazia());
+    aoMudarEstado({ busca: b });
+  };
   const setOrdem = (o: EstadoDocumentos['ordem']) => aoMudarEstado({ ordem: o });
   const setAplicado = (a: AplicadoLote | null) => aoMudarEstado({ aplicado: a });
-  const [selecao, setSelecao] = useState<SelecaoLinhas>(selecaoVazia);
+  const [selecaoSalva, setSelecao] = useState<SelecaoLinhas>(selecaoVazia);
   const [importando, setImportando] = useState(false);
 
   // contagem de cada tipo de linha (para o seletor): soma os tamanhos, sem juntar arrays
@@ -137,11 +143,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   // `versao`) mantém a seleção. Como cada alteração refaz os objetos de linha, compara-se
   // o registro do arquivo que cada linha aponta (milissegundos, mesmo com centenas de milhares).
   const linhasAnteriores = useRef(linhas);
+  const selecao = selecaoDaGrade(selecaoSalva, linhasAnteriores.current, linhas, mesmaLinha);
   useEffect(() => {
-    if (mesmoConjunto(linhasAnteriores.current, linhas, mesmaLinha)) return;
     linhasAnteriores.current = linhas;
-    setSelecao(selecaoVazia());
-  }, [linhas]);
+    if (selecao !== selecaoSalva) setSelecao(selecao);
+  }, [linhas, selecao, selecaoSalva]);
 
   const todasColunas = useMemo(() => colunas(tipo), [tipo]);
   const visiveis = useMemo(() => {
