@@ -65,6 +65,53 @@ function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valore
   </div>;
 }
 
+function BotaoUnidade({ rotulo, valor, abrir }: { rotulo: string; valor: Referencia; abrir: () => void }) {
+  return <button type="button" onClick={abrir}>{rotulo}: {valor.novo?.UNID || valor.codigo || 'Selecionar'}</button>;
+}
+
+function SubtelaUnidades({ escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
+  escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
+  aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
+}) {
+  const [busca, setBusca] = useState('');
+  const [novo, setNovo] = useState<Valores | null>(null);
+  const locais = opcoesCadastro(destino.e, destino.cnpj, '0190') ?? new Map<string, Registro>();
+  const unidades = useMemo(() => listarCadastros(escrituracoes, destino.e, destino.cnpj, '0190'), [escrituracoes, destino]);
+  const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+  const termo = normalizar(busca.trim());
+  const resultados = unidades.filter(({ codigo, registro }) => normalizar(codigo).includes(termo) || normalizar(get(registro, 'DESCR')).includes(termo));
+
+  return <Dialogo key={novo ? 'nova' : 'lista'} titulo={novo ? 'Nova unidade de medida (0190)' : 'Selecionar unidade de medida'}
+    aoFechar={aoVoltar} rodape={<>
+      <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
+      {novo ? <button className="primario" disabled={!novo.UNID?.trim() || !novo.DESCR?.trim()}
+        onClick={() => aoEscolher({ codigo: '', novo })}>Usar unidade</button>
+        : <>
+          {(atual.codigo || atual.novo) && <button onClick={() => aoEscolher(VAZIA)}>Limpar seleção</button>}
+          <button className="primario" onClick={() => setNovo(atual.novo ?? {})}>Criar nova unidade</button>
+        </>}
+    </>}>
+    {novo ? <Campos campos={[['UNID', 'Código da unidade *'], ['DESCR', 'Descrição *']]} valores={novo} mudar={setNovo} /> : <>
+      <label className="participantes-busca">Buscar por código ou descrição
+        <input type="search" autoFocus value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+      </label>
+      <p role="status">{resultados.length} de {unidades.length} unidades nas escriturações abertas.</p>
+      {resultados.length === 0 ? <p>Nenhuma unidade encontrada.</p> : <div className="participantes-lista">
+        <table>
+          <thead><tr><th>Código</th><th>Descrição</th><th>Cadastro</th><th>Ação</th></tr></thead>
+          <tbody>{resultados.map(({ codigo, registro, local, origem }, i) => <tr key={i}>
+            <td>{codigo}</td><td>{get(registro, 'DESCR')}</td><td>{local ? 'Neste estabelecimento e período' : origem}</td>
+            <td><button onClick={() => {
+              if (local) aoEscolher({ codigo });
+              else setNovo(copiarCadastro('0190', registro, locais));
+            }}>{local ? 'Selecionar' : 'Copiar unidade'}</button></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </>}
+  </Dialogo>;
+}
+
 function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
   tipo: '0150' | '0200'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
   aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
@@ -72,6 +119,7 @@ function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVo
   const [busca, setBusca] = useState('');
   const [novo, setNovo] = useState<Valores | null>(null);
   const [unidade, setUnidade] = useState<Referencia>(VAZIA);
+  const [escolhendoUnidade, setEscolhendoUnidade] = useState(false);
   const pessoa = tipo === '0150';
   const descricao = pessoa ? 'NOME' : 'DESCR_ITEM';
   const detalhe = (reg: Registro) => pessoa ? get(reg, 'CNPJ') || get(reg, 'CPF') : get(reg, 'COD_NCM');
@@ -84,6 +132,9 @@ function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVo
     return normalizar(codigo).includes(termo) || normalizar(get(registro, descricao)).includes(termo)
       || (/^[\d./-]+$/.test(termo) && doc.includes(termo.replace(/\D/g, '')));
   });
+  if (escolhendoUnidade) return <SubtelaUnidades escrituracoes={escrituracoes} destino={destino} atual={unidade}
+    aoVoltar={() => setEscolhendoUnidade(false)} aoEscolher={(v) => { setUnidade(v); setEscolhendoUnidade(false); }} />;
+
   return <Dialogo key={novo ? 'novo' : 'lista'} titulo={pessoa ? (novo ? 'Novo participante (0150)' : 'Selecionar participante') : (novo ? 'Novo produto ou serviço (0200)' : 'Selecionar produto ou serviço')}
     tamanho={novo && !pessoa ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
       <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
@@ -94,7 +145,7 @@ function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVo
       <p>O cadastro será gravado junto com a nota ao confirmar a inclusão.</p>
       {pessoa ? <Campos campos={camposCadastro('0150')} valores={novo} mudar={setNovo} />
         : <CamposProduto valores={novo} mudar={setNovo} />}
-      {!pessoa && <SeletorCadastro e={destino.e} cnpj={destino.cnpj} tipo="0190" rotulo="Unidade de inventário" valor={unidade} mudar={setUnidade} />}
+      {!pessoa && <BotaoUnidade rotulo="Unidade de inventário" valor={unidade} abrir={() => setEscolhendoUnidade(true)} />}
     </> : <>
       <label className="participantes-busca">{pessoa ? 'Buscar por nome, CNPJ, CPF ou código' : 'Buscar por código, descrição ou NCM'}
         <input type="search" autoFocus value={busca} onChange={(ev) => setBusca(ev.target.value)} />
@@ -167,6 +218,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const [participante, setParticipante] = useState<Referencia>(VAZIA);
   const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
   const [selecionandoProduto, setSelecionandoProduto] = useState<number | null>(null);
+  const [selecionandoUnidade, setSelecionandoUnidade] = useState<number | 'inventario' | null>(null);
   const [itens, setItens] = useState<ItemForm[]>([itemInicial()]);
   const [dadosCadastro, setDadosCadastro] = useState<Referencia>({ codigo: '', novo: {} });
   const [erro, setErro] = useState('');
@@ -265,6 +317,15 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     aoEscolher={(produto) => { atualizarItem(selecionandoProduto, { produto }); setSelecionandoProduto(null); }}
     aoVoltar={() => setSelecionandoProduto(null)} />;
 
+  if (selecionandoUnidade !== null && alvo) return <SubtelaUnidades escrituracoes={escrituracoes} destino={alvo}
+    atual={(selecionandoUnidade === 'inventario' ? dadosCadastro.unidade : itens[selecionandoUnidade].unidade) ?? VAZIA}
+    aoVoltar={() => setSelecionandoUnidade(null)}
+    aoEscolher={(unidade) => {
+      if (selecionandoUnidade === 'inventario') setDadosCadastro({ ...dadosCadastro, unidade });
+      else atualizarItem(selecionandoUnidade, { unidade });
+      setSelecionandoUnidade(null);
+    }} />;
+
   return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
     tamanho={cadastro === '0200' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
@@ -296,8 +357,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
         {cadastro === '0200'
           ? <CamposProduto valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
           : <Campos campos={camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
-        {cadastro === '0200' && <SeletorCadastro e={alvo.e} cnpj={alvo.cnpj} tipo="0190" rotulo="Unidade de inventário"
-          valor={dadosCadastro.unidade ?? VAZIA} mudar={(unidade) => setDadosCadastro({ ...dadosCadastro, unidade })} />}
+        {cadastro === '0200' && <BotaoUnidade rotulo="Unidade de inventário" valor={dadosCadastro.unidade ?? VAZIA} abrir={() => setSelecionandoUnidade('inventario')} />}
       </> : <>
         <label>O que incluir
           <select value={modo} onChange={(ev) => setModo(ev.target.value)}>
@@ -343,8 +403,9 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
           <button type="button" onClick={() => setSelecionandoProduto(i)}>
             Produto ou serviço: {item.produto.novo?.DESCR_ITEM || item.produto.codigo || 'Selecionar'}
           </button>
+          <BotaoUnidade rotulo="Unidade de medida" valor={item.unidade} abrir={() => setSelecionandoUnidade(i)} />
           {([
-            ['unidade', '0190'], ['natureza', '0400'], ['conta', '0500'],
+            ['natureza', '0400'], ['conta', '0500'],
           ] as const).map(([chave, tipo]) => <SeletorCadastro key={chave} e={alvo.e} cnpj={alvo.cnpj} tipo={tipo}
             valor={item[chave]} mudar={(valor) => atualizarItem(i, { [chave]: valor })} />)}
           <Campos campos={CAMPOS_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />

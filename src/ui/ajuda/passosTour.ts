@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 27;
+export const VERSAO_TOUR = 28;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas e itens em Documentos, com seletores de participantes e produtos. No produto novo, escolha o tipo de item. **Exportar Excel** baixa as linhas filtradas e todas as colunas. Use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas e itens em Documentos, com seletores de participantes, produtos e unidades. **Exportar Excel** baixa as linhas filtradas e todas as colunas. Use **Importar de Excel** para revisar e aplicar as mudanças.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  28: { resumo: 'A unidade de medida e de inventário pode ser escolhida ou cadastrada em uma subtela.', passos: ['cadastros'] },
   27: { resumo: 'O cadastro de produto tem campos compactos e seletor de tipo de item.', passos: ['cadastros'] },
   26: { resumo: 'Os itens da nota têm uma subtela para buscar e cadastrar produtos ou serviços.', passos: ['cadastros'] },
   25: { resumo: 'Os indicadores de pagamento e frete da nota têm seletores por código e descrição.', passos: ['cadastros'] },
