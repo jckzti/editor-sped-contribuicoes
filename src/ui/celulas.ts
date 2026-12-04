@@ -10,6 +10,7 @@ import { coluna, colunas, valorExibicao, type Coluna, type LinhaQualquer, type T
 import { campoAlterado, idx, leiaute, valorOriginal, type Registro } from '../core/modelo';
 import { spedParaBr } from '../core/util';
 import { numeroLegivel, periodoLegivel } from './formato';
+import { temPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import type { EstadoCelula } from './Grade';
 
 /** Colunas mostradas quando o usuário ainda não escolheu (as que o contador olha). */
@@ -185,7 +186,8 @@ export function dicaDaCelula(l: LinhaQualquer, col: Coluna | undefined, alvo: Al
 }
 
 /** Destaque da linha inteira. */
-export function estadoDaLinha(l: LinhaQualquer): 'normal' | 'nova' | 'editada' {
+export function estadoDaLinha(l: LinhaQualquer): 'normal' | 'nova' | 'editada' | 'pendente' {
+  if (temPendenciaSpedFiscal(l.reg) || (l.tipo === 'nota' && l.reg.filhos.some(temPendenciaSpedFiscal))) return 'pendente';
   const regs = [l.reg, l.pis, l.cofins];
   if (regs.some((r) => r?.estado === 'novo')) return 'nova';
   if (regs.some((r) => r?.estado === 'editado')) return 'editada';

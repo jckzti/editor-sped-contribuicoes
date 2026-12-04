@@ -4,9 +4,11 @@ import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tribu
 import { Dialogo } from './Dialogo';
 import { exportarExcel } from './exportarExcel';
 import { carregarArquivosSalvos, listarArquivosSalvos } from './persistencia';
-import { prepararSpedFiscal, type NotaIncluidaFiscal, type TipoSpedFiscal } from './spedFiscal';
+import { prepararSpedFiscal, type NotaIncluidaFiscal, type RegistroFiscalRecusado, type TipoSpedFiscal } from './spedFiscal';
 
-function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo: string, tipo: TipoSpedFiscal) {
+function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo: string, tipo: TipoSpedFiscal, recusados: RegistroFiscalRecusado[]) {
+  const naoIncluidos = { titulos: ['Estabelecimento', 'Período', 'Linha no TXT', 'Registro', 'Número', 'Item', 'Motivo'],
+    linhas: recusados.map((r) => [cnpj, periodo, r.linha, r.registro, r.numero, r.item ?? '', r.motivo]) };
   const campos = (reg: 'C100' | 'C170') => leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
   if (tipo !== 'nota') {
     const frete = tipo === 'frete';
@@ -24,7 +26,7 @@ function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo:
         titulos: [...comum, 'Número', frete ? 'Chave CT-e' : 'Chave do documento', 'Registro', 'Pendência'],
         linhas: incluidas.flatMap((i) => (['PIS', 'COFINS'] as const).filter((t) => pendenciaDocumentoSpedFiscal(i.nota, t)).map((t) =>
           [...prefixo(i), get(i.nota, 'NUM_DOC'), get(i.nota, frete ? 'CHV_CTE' : 'CHV_DOCe'), t === 'PIS' ? regPis : regCofins, 'Tributação a preencher'])),
-      } });
+      }, 'Não incluídos': naoIncluidos });
     return;
   }
   const notas = campos('C100');
@@ -42,6 +44,7 @@ function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo:
           [...prefixo(i), ...valores(i.nota, ['NUM_DOC', 'SER', 'CHV_NFE']), ...valores(r, itens),
             pendenciaSpedFiscal(r, 'PIS') ? 'Sim' : 'Não', pendenciaSpedFiscal(r, 'COFINS') ? 'Sim' : 'Não'])),
       },
+      'Não incluídos': naoIncluidos,
     },
   );
 }
@@ -74,8 +77,8 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
 
   const baixar = (registros: NotaIncluidaFiscal[]) => {
     if (!previa) return;
-    try { baixarRelatorio(registros, previa.cnpj, previa.periodo, tipo); }
-    catch (e) { setErro('Os registros foram incluídos. Não foi possível baixar o Excel: ' + (e as Error).message); }
+    try { baixarRelatorio(registros, previa.cnpj, previa.periodo, tipo, previa.recusados); }
+    catch (e) { setErro('Não foi possível baixar o relatório Excel: ' + (e as Error).message); }
   };
   const confirmar = () => {
     if (!previa || incluidas) return;
@@ -96,6 +99,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       <button disabled={ocupado} onClick={aoFechar}>{incluidas ? 'Fechar' : 'Cancelar'}</button>
       {incluidas ? <button onClick={() => baixar(incluidas)}>Baixar relatório Excel</button>
         : <button className="primario" disabled={ocupado || !previa?.prontas || previa.versao !== versao} onClick={confirmar}>Confirmar importação</button>}
+      {!incluidas && !!previa?.recusados.length && !previa.prontas && <button onClick={() => baixar([])}>Baixar relatório Excel</button>}
     </>}>
     {!incluidas && <label className="participantes-busca">TXT do SPED Fiscal (EFD ICMS/IPI)
       <input type="file" accept=".txt,text/plain" disabled={ocupado} onChange={(ev) => {

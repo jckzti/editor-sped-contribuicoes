@@ -35,7 +35,7 @@ export interface GradeProps {
   /** Destaque da célula (campo alterado, registro novo, erro de validação). */
   estadoCelula?: (linha: number, colunaId: string) => EstadoCelula;
   /** Destaque da linha inteira (ex.: registro novo ou excluído). */
-  estadoLinha?: (linha: number) => 'normal' | 'nova' | 'editada';
+  estadoLinha?: (linha: number) => 'normal' | 'nova' | 'editada' | 'pendente';
   selecao: SelecaoLinhas;
   aoMudarSelecao: (s: SelecaoLinhas) => void;
   /** Chamado ao confirmar a edição de uma célula. Devolva uma mensagem de erro para recusar. */
@@ -171,6 +171,7 @@ export function Grade({
         key={i}
         className={`grade-linha${sel ? ' sel' : ''}${est !== 'normal' ? ' l-' + est : ''}`}
         style={{ top: i * alturaLinha, height: alturaLinha }}
+        title={est === 'pendente' ? 'PIS ou Cofins pendentes no registro importado do SPED Fiscal' : undefined}
         onClick={(ev) => clicarLinha(i, ev)}
         // Shift + clique não pode também selecionar o texto entre as duas linhas
         onMouseDown={(ev) => {

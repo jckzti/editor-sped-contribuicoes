@@ -212,6 +212,20 @@ button:focus-visible {
   box-shadow: inset 0 -2px 0 var(--erro-borda);
 }
 
+.grade-linha.l-pendente .grade-celula {
+  background: var(--erro);
+  color: #891c1c;
+  box-shadow: none;
+}
+
+.grade-linha.l-pendente.sel .grade-celula {
+  background: #f9d1d1;
+}
+
+.grade-linha.l-pendente .marcador {
+  box-shadow: inset 3px 0 0 var(--erro-borda);
+}
+
 .grade-celula input {
   width: 100%;
   border: 1px solid var(--destaque);

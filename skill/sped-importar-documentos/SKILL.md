@@ -211,7 +211,7 @@ Namespace `http://www.portalfiscal.inf.br/cte`. Pule os não autorizados (`cStat
 
 ### Energia, água e gás
 
-Se a fonte é o TXT do SPED Fiscal, use **Importar do SPED Fiscal** em **Energia, água e gás** para importar as contas de entrada C500 sem duplicar registros. O Excel lista as contas incluídas e as pendências de PIS/Cofins em C501/C505.
+Se a fonte é o TXT do SPED Fiscal, use **Importar do SPED Fiscal** em **Energia, água e gás** para importar as contas de entrada C500 sem duplicar registros. O editor inclui os 0150 faltantes pelo código do estabelecimento e período. O Excel lista as contas incluídas, as pendências de PIS/Cofins em C501/C505 e os registros recusados com motivo, excluindo duplicatas.
 
 Em geral vêm em PDF. Extraia: concessionária (CNPJ, nome), número da conta, data de emissão, data de entrada (se não houver, pergunte), valor total, ICMS destacado. Modelo: `06` conta de energia em papel, `55`/`66` eletrônica, `28` gás, `29` água. Monte `creditos` com o CST, `natBcCred` e alíquotas confirmados no passo 2. **O editor não assume alíquota padrão**: crédito de frete ou energia sem `aliquotaPis`/`aliquotaCofins` entra com valor zero. Por isso pergunte as alíquotas; nunca as omita. Se a fatura destaca PIS e COFINS, mostre à pessoa e pergunte se usa esses percentuais ou os do regime.
 

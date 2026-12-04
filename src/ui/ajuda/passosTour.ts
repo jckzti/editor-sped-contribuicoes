@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 39;
+export const VERSAO_TOUR = 40;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. A coluna Origem identifica como o registro entrou.',
+      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. O editor copia os cadastros que faltam, marca pendências em vermelho e mostra as recusas no relatório Excel.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
   39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
   38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   37: { resumo: 'Fretes (CT-e) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },

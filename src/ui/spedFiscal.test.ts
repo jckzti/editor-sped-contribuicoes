@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { configPadrao, recalcularApuracao, registrarOriginal } from '../core/apuracao';
+import { indices } from '../core/cadastros';
+import { estadoDaLinha } from './celulas';
 import { editarCampos } from '../core/edicao';
 import { verificarPerfil } from '../core/apuracao/perfil';
 import { colunas, linhasDe, valor } from '../core/linhas';
@@ -65,10 +67,12 @@ it('importa CT-e contratado uma vez e deixa D101/D105 disponíveis para completa
   expect(previa.pendentes[0].motivo).toMatch(/Frete prestado/);
   const [incluida] = previa.aplicar();
   expect(get(incluida.nota, 'CHV_CTE')).toBe(chave);
+  expect(get(incluida.nota, 'COD_PART')).toBe('F1');
   expect(get(incluida.nota, 'VL_ICMS')).toBe('12');
   const [linha] = linhasDe(e, 'frete');
   expect(valor(linha, 'origemInclusao')).toBe('SPED Fiscal');
   expect(get(linha.pis!, 'CST_PIS')).toBe('');
+  expect(estadoDaLinha(linha)).toBe('pendente');
   expect(get(linha.cofins!, 'CST_COFINS')).toBe('');
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(true);
   for (const [r, s] of [[linha.pis!, 'PIS'], [linha.cofins!, 'COFINS']] as const) {
@@ -77,6 +81,7 @@ it('importa CT-e contratado uma vez e deixa D101/D105 disponíveis para completa
     set(r, 'CST_' + s, '70');
   }
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
+  expect(estadoDaLinha(linha)).not.toBe('pendente');
   expect(prepararSpedFiscal(txt, [e], [], 'frete').prontas).toBe(0);
   desfazer();
   expect(listar(e, 'D100')).toHaveLength(0);
@@ -122,6 +127,7 @@ it('importa contas C500 usando as posições do SPED Fiscal, preservando a apura
   const camposEsperados = { NUM_DOC: '72', SUB: '2', DT_ENT: '11012025', VL_DOC: '300,50', VL_ICMS: '50,11', CHV_DOCe: chave };
   for (const [campo, valorEsperado] of Object.entries(camposEsperados)) expect(get(incluida.nota, campo)).toBe(valorEsperado);
   const linhas = linhasDe(e, 'energia');
+  expect(linhas.every((l) => get(l.doc, 'COD_PART') === 'F1' && estadoDaLinha(l) === 'pendente')).toBe(true);
   expect(linhas.map((l) => valor(l, 'origemInclusao'))).toEqual(['SPED Fiscal', 'SPED Fiscal', 'SPED Fiscal']);
   expect(prepararSpedFiscal(txt, [e], [], 'energia')).toMatchObject({ prontas: 0, duplicadas: 4 });
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(true);
@@ -132,6 +138,40 @@ it('importa contas C500 usando as posições do SPED Fiscal, preservando a apura
     expect(editarCampos(linha, { 'C501.VL_ITEM': '300,50', 'C501.CST_PIS': '70', 'C505.VL_ITEM': '300,50', 'C505.CST_COFINS': '70' }).ok).toBe(true);
   }
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
+  expect(linhas.every((l) => estadoDaLinha(l) !== 'pendente')).toBe(true);
   const resultado = recalcularApuracao([e], cfg)[0];
   expect(resultado, JSON.stringify(resultado.avisos)).toMatchObject({ recalculada: true });
+});
+
+it('copia apenas cadastros referenciados pelo código e relaciona recusas sem duplicatas', () => {
+  const e = destino();
+  const participanteNovo = pessoa.replace('|F1|', '|F2|').replace('|Fornecedor|', '|Fornecedor no Fiscal|');
+  const participanteRecusado = pessoa.replace('|F1|', '|F3|');
+  const itemNovo = item.replace('|I1|', '|I2|');
+  const produtoNovo = registro('0200', { COD_ITEM: 'I2', DESCR_ITEM: 'Produto Fiscal', COD_BARRA: '12345678',
+    UNID_INV: 'CX', TIPO_ITEM: '01', COD_NCM: '48211000', ALIQ_ICMS: '12,00' });
+  const notaCom = (num: string, participante: string) => nota(num).replace('|F1|', '|' + participante + '|');
+  const txt = utf8([`|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', participanteNovo, participanteRecusado, '|0190|CX|Caixa no Fiscal|', produtoNovo, '|0990|6|', '|C001|0|',
+    notaCom('11', 'F2'), itemNovo, notaCom('12', 'F2'), itemNovo, notaCom('11', 'F2'), itemNovo,
+    notaCom('13', 'F3'), itemNovo.replace('|I2|', '|SEM-CAD|'), '|C990|10|', '|9999|19|', '']);
+  const previa = prepararSpedFiscal(txt, [e]);
+  expect(previa).toMatchObject({ prontas: 2, duplicadas: 1, tributacaoPendente: 2 });
+  expect(previa.recusados).toMatchObject([
+    { registro: 'C100', numero: '13', motivo: 'Item SEM-CAD ausente no cadastro 0200.' },
+    { registro: 'C170', numero: '13', item: '3', motivo: 'Item SEM-CAD ausente no cadastro 0200.' },
+  ]);
+  expect(indices(e).estabs.get(cnpj)?.part.has('F2')).toBe(false);
+  const incluidas = previa.aplicar();
+  expect(incluidas.map((i) => get(i.nota, 'COD_PART'))).toEqual(['F2', 'F2']);
+  const cadastro = indices(e).estabs.get(cnpj)!;
+  expect([...cadastro.part.keys()]).toEqual(['F1', 'F2']);
+  expect([...cadastro.item.keys()]).toEqual(['I2']);
+  expect(get(cadastro.item.get('I2')!, 'COD_BARRA')).toBe('12345678');
+  expect(get(cadastro.item.get('I2')!, 'UNID_INV')).toBe('CX');
+  expect(get(cadastro.unid.get('CX')!, 'DESCR')).toBe('Caixa no Fiscal');
+  expect(linhasDe(e, 'item').filter((l) => estadoDaLinha(l) === 'pendente')).toHaveLength(2);
+  desfazer();
+  expect(indices(e).estabs.get(cnpj)?.part.has('F2')).toBe(false);
+  expect(indices(e).estabs.get(cnpj)?.item.has('I2')).toBe(false);
 });

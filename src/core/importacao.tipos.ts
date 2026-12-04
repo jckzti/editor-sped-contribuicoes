@@ -419,7 +419,7 @@ export type ImobilizadoImport = ImobilizadoDepreciacaoImport | ImobilizadoAquisi
 export interface ResultadoImportacao {
   incluidos: number;
   /** `indice` é a posição do documento em `documentos`, começando em 0. */
-  ignorados: { indice: number; referencia?: string; motivo: string }[];
+  ignorados: { indice: number; referencia?: string; motivo: string; duplicado?: true }[];
   /** Quantos documentos foram para cada escrituração (id → quantidade). */
   porEscrituracao: Record<string, number>;
 }
