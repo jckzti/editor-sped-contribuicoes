@@ -460,7 +460,7 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_DOCUMENTOS}
             tipo={TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item'}
-            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined }); mudarPrefs({ tipoLinha: t }); }}
+            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
@@ -496,8 +496,12 @@ export function App() {
             relatorios={s.relatorios}
             desatualizada={s.apuracaoDesatualizada}
             aoRecalcular={recalcularOuPedirCriterios}
+            aoRevisarErroApuracao={(revisao) => {
+              mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined });
+              mudarPrefs({ aba: 'documentos', tipoLinha: revisao.tipo });
+            }}
             aoRevisarSpedFiscal={(tipo) => {
-              mudarEstadoDocs({ filtros: [], busca: '', revisarSpedFiscal: tipo });
+              mudarEstadoDocs({ filtros: [], busca: '', revisarErroApuracao: undefined, revisarSpedFiscal: tipo });
               mudarPrefs({ aba: 'documentos', tipoLinha: tipo });
             }}
             pendencias={pendencias}

@@ -64,6 +64,21 @@ export interface Fontes {
   origens: Set<string>;
 }
 
+export const ERROS_COM_OPERACOES = new Set([
+  'APURACAO_CFOP_SEM_NAT_BC', 'APURACAO_SEM_NAT_BC', 'APURACAO_QUANTIDADE', 'APURACAO_CST_03', 'APURACAO_CST_05',
+]);
+
+export function operacoesComErro(f: Fontes, codigo: string): readonly (OpCredito | OpReceita)[] {
+  switch (codigo) {
+    case 'APURACAO_CFOP_SEM_NAT_BC': return f.creditos.filter((c) => c.origem === 'C170' && !c.natBc);
+    case 'APURACAO_SEM_NAT_BC': return f.creditos.filter((c) => c.origem !== 'C170' && !c.natBc);
+    case 'APURACAO_QUANTIDADE': return [...f.creditos, ...f.receitas].filter((c) => c.quantidade);
+    case 'APURACAO_CST_03': return f.receitas.filter((r) => r.cst === '03');
+    case 'APURACAO_CST_05': return f.receitas.filter((r) => r.cst === '05' && r.aliq !== 0n);
+    default: return [];
+  }
+}
+
 export const CST_CREDITO = new Set([
   '50', '51', '52', '53', '54', '55', '56', '60', '61', '62', '63', '64', '65', '66',
 ]);

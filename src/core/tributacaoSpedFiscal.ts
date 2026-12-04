@@ -1,4 +1,3 @@
-import { centavos } from './dec';
 import tabelas from './tabelas.json';
 import { normalizarNumero } from './util';
 import { get, leiaute, type Registro } from './modelo';
@@ -16,6 +15,12 @@ export function temPendenciaSpedFiscal(r: Registro): boolean {
     && (pendenciaDocumentoSpedFiscal(r, 'PIS') || pendenciaDocumentoSpedFiscal(r, 'COFINS'));
 }
 
+function cst98Zerado(r: Registro, tributo: 'PIS' | 'COFINS'): boolean {
+  const zero = (campo: string) => /^-?0+(?:\.0+)?$/.test(normalizarNumero(get(r, campo)) ?? '');
+  if (![`VL_BC_${tributo}`, `ALIQ_${tributo}`, `VL_${tributo}`].every(zero)) return false;
+  return r.reg !== 'C170' || [`QUANT_BC_${tributo}`, `ALIQ_${tributo}_QUANT`].every((campo) => !get(r, campo).trim() || zero(campo));
+}
+
 export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'COFINS'): boolean {
   if (['02', '03', '04', '05'].includes(get(doc, 'COD_SIT'))) return false;
   const frete = doc.reg === 'D100';
@@ -25,7 +30,8 @@ export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'CO
   return !parcelas.length || parcelas.some((r) => {
     const cst = get(r, `CST_${tributo}`);
     if (!Object.hasOwn(tabelas.cst, cst) || (frete && !Object.hasOwn(naturezas, get(r, 'IND_NAT_FRT'))) || !get(r, 'VL_ITEM')) return true;
-    if (!/^5\d$|^6[0-6]$/.test(cst)) return cst === '98';
+    if (cst === '98') return (frete && get(doc, 'IND_OPER') !== '0') || !cst98Zerado(r, tributo);
+    if (!/^5\d$|^6[0-6]$/.test(cst)) return false;
     const naturezaBase = get(r, 'NAT_BC_CRED');
     return !Object.hasOwn(tabelas.natBcCred, naturezaBase) || !get(r, `VL_BC_${tributo}`) || !get(r, `VL_${tributo}`)
       || !(Number(normalizarNumero(get(r, `ALIQ_${tributo}`))) > 0);
@@ -35,7 +41,8 @@ export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'CO
 /** Campos em branco de uma importação fiscal não podem virar crédito ou débito implícito. */
 export function pendenciaSpedFiscal(item: Registro, tributo: 'PIS' | 'COFINS'): boolean {
   const cst = get(item, `CST_${tributo}`);
-  if (!cst || (cst === '98' && item.pai && get(item.pai, 'IND_OPER') === '0' && !centavos(get(item, `VL_BC_${tributo}`)))) return true;
+  if (!cst) return true;
+  if (cst === '98' && item.pai && get(item.pai, 'IND_OPER') === '0') return !cst98Zerado(item, tributo);
   if (!/^(01|02|03|05|5[0-9]|6[0-6])$/.test(cst)) return false;
   const quantidade = cst === '03' || !!get(item, `ALIQ_${tributo}_QUANT`);
   const base = get(item, quantidade ? `QUANT_BC_${tributo}` : `VL_BC_${tributo}`);

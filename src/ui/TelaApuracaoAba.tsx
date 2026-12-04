@@ -10,8 +10,8 @@ import { centavos } from '../core/dec';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import type { Sessao } from '../core/sessao';
 import { REGISTROS_FISCAIS_REVISAVEIS, temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
-import { linhasDe } from '../core/linhas';
-import { agruparAvisos, AVISOS_DE_CRITERIO, mesesNaoRecalculados } from './apuracaoUi';
+import { linhasDe, ROTULO_TIPO_LINHA, TIPOS_LINHA, TIPOS_LINHA_DOCUMENTO } from '../core/linhas';
+import { agruparAvisos, AVISOS_DE_CRITERIO, mesesNaoRecalculados, linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoErroApuracao } from './apuracaoUi';
 import { ResumoCriterios } from './CriteriosApuracao';
 import type { criteriosPendentes } from '../core/apuracao';
 import { CRITERIO_POR_ID, ROTULO_CURTO } from './criterios';
@@ -77,6 +77,7 @@ export interface TelaApuracaoAbaProps {
   /** Empresas com critério da apuração sem escolha. */
   pendencias: PendenciaCriterios[];
   aoAbrirCriterios: () => void;
+  aoRevisarErroApuracao: (revisao: RevisaoErroApuracao) => void;
   aoRevisarSpedFiscal: (tipo: TipoPendenciaSpedFiscal) => void;
   subaba: SubabaApuracao;
   aoTrocarSubaba: (subaba: SubabaApuracao) => void;
@@ -84,12 +85,24 @@ export interface TelaApuracaoAbaProps {
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarSpedFiscal, subaba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
 
   const naoRecalculados = useMemo(() => mesesNaoRecalculados(relatorios), [relatorios]);
+
+  const revisoesPorMes = useMemo(() => new Map<string, readonly { revisao: RevisaoErroApuracao; quantidade: number }[]>(naoRecalculados.map((m) => {
+    const e = escrituracoes.find((a) => a.id === m.escrituracaoId);
+    if (!e || !m.codigosEditaveis.length) return [m.escrituracaoId, []] as const;
+    const afetados = registrosPendentesDeApuracao(e, sessao.config.cfopNatBc, m.codigosEditaveis);
+    const revisoes = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO].filter((tipo) => tipo !== 'nota').flatMap((tipo) => {
+      const revisao = { escrituracaoId: e.id, codigos: m.codigosEditaveis, tipo };
+      const quantidade = linhasPendentesDeApuracao(e, tipo, afetados).length;
+      return quantidade ? [{ revisao, quantidade }] : [];
+    });
+    return [m.escrituracaoId, revisoes] as const;
+  })), [naoRecalculados, escrituracoes, sessao.config.cfopNatBc, versao]);
 
   const meses = useMemo<MesApuracao[]>(() => {
     const nao = new Set(naoRecalculados.map((m) => m.escrituracaoId));
@@ -220,6 +233,11 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
               {naoRecalculados.map((m) => (
                 <li key={m.escrituracaoId}>
                   <strong>{periodoLegivel(m.periodo)}</strong> <span className="fraco">({m.nomeArquivo})</span>: {m.motivos.join(' ')}
+                  {!!revisoesPorMes.get(m.escrituracaoId)?.length && <div className="barra-secao envolve">
+                    {revisoesPorMes.get(m.escrituracaoId)?.map(({ revisao, quantidade }) => <button key={revisao.tipo} onClick={() => aoRevisarErroApuracao(revisao)}>
+                      Ver {ROTULO_TIPO_LINHA[revisao.tipo]} ({inteiro(quantidade)})
+                    </button>)}
+                  </div>}
                 </li>
               ))}
             </ul>
@@ -228,7 +246,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
                 Rever critérios da apuração
               </button>
             ) : (
-              'Para esses meses, ajuste a apuração no PVA depois de importar o arquivo.'
+              (naoRecalculados.some((m) => !revisoesPorMes.get(m.escrituracaoId)?.length) && 'Para os meses sem atalho, confira o motivo e revise a apuração no PVA.')
             )}
           </div>
         )}

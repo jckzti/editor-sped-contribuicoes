@@ -5,7 +5,7 @@
  * recálculo é recusado (o bloco M fica como veio). Melhor recusar que gerar apuração errada.
  */
 import { filhosDe, get, listar, percorrer, type Aviso, type Escrituracao } from '../modelo';
-import type { Fontes } from './fontes';
+import { operacoesComErro, type Fontes } from './fontes';
 import { cstComum } from './rateio';
 import type { Tributo } from './tributos';
 import { aliqEsc, fmtAliq, SITUACOES_FORA } from './util';
@@ -121,17 +121,17 @@ export function verificarFontes(e: Escrituracao, t: Tributo, f: Fontes, original
   if (f.cfopsSemNatureza.size) {
     erro(
       'APURACAO_CFOP_SEM_NAT_BC',
-      `itens C170 com CST de crédito nos CFOP ${[...f.cfopsSemNatureza].sort().join(', ')}, que não estão na tabela CFOP → NAT_BC_CRED. Inclua-os em config.cfopNatBc.`,
+      `itens C170 com CST de crédito nos CFOP ${[...f.cfopsSemNatureza].sort().join(', ')}, que não estão na tabela CFOP → NAT_BC_CRED. Confira o CFOP e o CST dos itens ou a natureza de crédito vinculada ao CFOP.`,
     );
   }
-  const semNat = f.creditos.filter((c) => c.origem !== 'C170' && !c.natBc);
+  const semNat = operacoesComErro(f, 'APURACAO_SEM_NAT_BC');
   if (semNat.length) erro('APURACAO_SEM_NAT_BC', `${semNat.length} registro(s) ${[...new Set(semNat.map((c) => c.origem))].join('/')} de crédito sem NAT_BC_CRED.`);
-  if (f.creditos.some((c) => c.quantidade) || f.receitas.some((r) => r.quantidade)) {
+  if (operacoesComErro(f, 'APURACAO_QUANTIDADE').length) {
     erro('APURACAO_QUANTIDADE', 'há operações com base em quantidade (alíquota em reais), que o motor não apura.');
   }
-  const cst03 = f.receitas.filter((r) => r.cst === '03');
+  const cst03 = operacoesComErro(f, 'APURACAO_CST_03');
   if (cst03.length) erro('APURACAO_CST_03', `${cst03.length} operação(ões) com CST 03 (alíquota por unidade de medida), que o motor não apura.`);
-  const cst05 = f.receitas.filter((r) => r.cst === '05' && r.aliq !== 0n);
+  const cst05 = operacoesComErro(f, 'APURACAO_CST_05');
   if (cst05.length) erro('APURACAO_CST_05', `${cst05.length} operação(ões) com CST 05 (substituição tributária) com alíquota, que o motor não apura.`);
   const r0110 = listar(e, '0110')[0];
   const misto = regimeMisto(e);

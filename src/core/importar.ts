@@ -1013,7 +1013,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
               for (const item of criado.filhos) if (item.reg === 'C170') item.origemInclusao = selecao.origemInclusao;
             }
             selecao?.aoIncluirDocumento?.(criado, d);
-            contarPendentes(d.itens ?? [], d.operacao, res);
+            if (selecao?.origemInclusao !== 'sped-fiscal') contarPendentes(d.itens ?? [], d.operacao, res);
           } else if (d.tipo === 'frete') {
             criado = criarFrete(e, cnpj, d, avisos, selecao?.origemInclusao === 'sped-fiscal', selecao?.prepararCadastros?.(d));
             criado.origemInclusao = selecao?.origemInclusao;

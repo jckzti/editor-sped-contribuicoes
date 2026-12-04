@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 45;
+export const VERSAO_MANUAL = 46;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -526,7 +526,7 @@ export const SECOES: Secao[] = [
       p('Na grade **Serviços (NFS-e)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Cada seletor abre uma subtela para escolher participante, código do item, tipo de operação, indicador de emitente, situação, pagamento, natureza da base de cálculo, origem do crédito ou conta contábil. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Itens de nota** ou **Notas**, use **Importar do SPED Fiscal** e selecione o TXT da EFD ICMS/IPI. Abra antes a EFD-Contribuições do mesmo estabelecimento e período. A prévia separa notas aptas, duplicadas e com identificação ou dados do documento insuficientes. Uma nota já lançada é ignorada junto com seus itens.'),
-      p('A importação verifica o código do participante (0150) e do item (0200, quando houver) no mesmo estabelecimento e período. O editor copia do TXT os cadastros que faltam e reutiliza os já existentes. A aba **Não incluídos** do Excel mostra a linha, o registro e o motivo de cada recusa. Duplicatas ficam na contagem da prévia. As linhas com PIS ou Cofins pendentes ficam vermelhas até o preenchimento.'),
+      p('A importação verifica o código do participante (0150) e do item (0200, quando houver) no mesmo estabelecimento e período. O editor copia do TXT os cadastros que faltam e reutiliza os já existentes. Após a importação, clique em **Baixar relatório Excel**. A aba **Não incluídos** do Excel mostra a linha, o registro e o motivo de cada recusa. Duplicatas ficam na contagem da prévia. As linhas com PIS ou Cofins pendentes ficam vermelhas até o preenchimento. Em entradas do SPED Fiscal, CST 98 com base, alíquota e valor preenchidos com zero fica sem pendência e sem crédito para a contribuição correspondente.'),
       p('Em **Energia, água e gás**, **Importar do SPED Fiscal** traz contas de entrada (C500), conferindo duplicidade pela chave ou pelos dados da conta e do fornecedor. A grade mostra a origem. Preencha PIS (C501) e Cofins (C505) para liberar o recálculo. O Excel lista as contas incluídas e os complementos pendentes.'),
       p('Na grade **Fretes (CT-e)**, **Importar do SPED Fiscal** traz CT-e e CT-e OS contratados (D100), conferindo duplicidade pela chave. O D190 do TXT não fornece os campos de crédito do D101 e D105. As linhas de PIS e Cofins ficam disponíveis para preencher na grade, e o recálculo aguarda a classificação. O Excel lista os fretes incluídos e as pendências.'),
       p('O PIS ou a Cofins incompletos podem ser importados com os campos em branco. Complete os dados tributários antes de recalcular. Ao confirmar, o Excel lista as notas C100 e os itens C170 incluídos e suas pendências. A coluna **Origem** indica o fluxo que incluiu o registro.'),
@@ -573,7 +573,7 @@ export const SECOES: Secao[] = [
     resumo: 'Recalcular apuração refaz o bloco M e o bloco 1; quadro do antes e depois por mês, PIS e COFINS.',
     blocos: [
       p('**Exportar Excel** baixa o resumo mensal de PIS/Pasep ou COFINS, conforme o tributo selecionado. A planilha inclui os valores originais e atuais, as variações, o saldo credor e os avisos sobre valores desatualizados ou meses não recalculados.'),
-      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Bloco M** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule.'),
+      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Bloco M** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule. Quando um erro indicar operações editáveis, como itens de crédito com CFOP sem natureza, o botão **Ver Itens de nota** ou o botão da grade correspondente mostra os registros atingidos naquele mês.'),
       p(
         'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Bloco M**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),
@@ -887,7 +887,7 @@ export const SECOES: Secao[] = [
         ['APURACAO_REGIME_NAO_SUPORTADO', 'Regime cumulativo ou misto; bloco M mantido.'],
         ['APURACAO_SEM_0110', 'Sem 0110; bloco M mantido.'],
         ['APURACAO_SEM_0111', 'Rateio proporcional sem 0111; bloco M mantido.'],
-        ['APURACAO_CFOP_SEM_NAT_BC', 'Item com CST de crédito em CFOP fora da tabela de base do crédito; bloco M mantido.'],
+        ['APURACAO_CFOP_SEM_NAT_BC', 'Item com CST de crédito em CFOP sem natureza vinculada. Use **Ver Itens de nota** para localizar os registros e revisar a classificação.'],
         ['APURACAO_SEM_NAT_BC', 'Crédito de frete, energia ou F100 sem natureza da base do crédito; bloco M mantido.'],
         ['APURACAO_QUANTIDADE', 'Operação por quantidade (alíquota em reais); bloco M mantido.'],
         ['APURACAO_CST_03', 'Operação com CST 03; bloco M mantido.'],

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 40;
+export const VERSAO_TOUR = 41;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. O editor copia os cadastros que faltam, marca pendências em vermelho e mostra as recusas no relatório Excel.',
+      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. O editor copia os cadastros que faltam e marca pendências em vermelho. Use **Baixar relatório Excel** para ver as recusas.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. Os motivos de recusa ficam em **Mensagens**.',
+      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
   40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
   39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
   38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },

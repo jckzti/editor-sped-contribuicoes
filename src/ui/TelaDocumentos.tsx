@@ -8,6 +8,7 @@
  * em uma ação.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoErroApuracao } from './apuracaoUi';
 import { temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
@@ -64,13 +65,14 @@ export interface EstadoDocumentos {
   busca: string;
   ordem: { coluna: string; desc: boolean } | null;
   aplicado: AplicadoLote | null;
+  revisarErroApuracao?: RevisaoErroApuracao;
   revisarSpedFiscal?: TipoPendenciaSpedFiscal;
 }
 
 export const estadoDocumentosInicial = (): EstadoDocumentos => ({ filtros: [], busca: '', ordem: null, aplicado: null });
 
 export interface TelaDocumentosProps {
-  cfopNatBc: Readonly<Record<string, string>>;
+  cfopNatBc: Record<string, string>;
   estado: EstadoDocumentos;
   aoMudarEstado: (m: Partial<EstadoDocumentos>) => void;
   escrituracoes: Escrituracao[];
@@ -105,10 +107,15 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   }, [escrituracoes, versao, tipos]);
 
   const revisandoFiscal = estado.revisarSpedFiscal === tipo;
+  const revisaoErro = estado.revisarErroApuracao?.tipo === tipo ? estado.revisarErroApuracao : undefined;
   const linhasBase = useMemo(() => {
+    if (revisaoErro) {
+      const e = escrituracoes.find((a) => a.id === revisaoErro.escrituracaoId);
+      return e ? linhasPendentesDeApuracao(e, tipo, registrosPendentesDeApuracao(e, cfopNatBc, revisaoErro.codigos)) : [];
+    }
     const todas = linhasDeTodas(escrituracoes, tipo);
     return revisandoFiscal ? todas.filter((l) => temPendenciaSpedFiscal(l.reg)) : todas;
-  }, [escrituracoes, tipo, versao, revisandoFiscal]);
+  }, [escrituracoes, tipo, versao, revisandoFiscal, revisaoErro, cfopNatBc]);
 
   const filtrosMotor = useMemo(() => montarFiltros(filtros), [filtros]);
 
@@ -143,9 +150,9 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     const ids = escolhidas?.filter((id) => existentes.has(id));
     if (ids?.length && (tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
     const padrao = colunasPadrao(tipo);
-    const lista = (revisandoFiscal || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
+    const lista = (revisandoFiscal || revisaoErro || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
     return lista;
-  }, [tipo, prefs.colunas, todasColunas, revisandoFiscal]);
+  }, [tipo, prefs.colunas, todasColunas, revisandoFiscal, revisaoErro]);
 
   const colunasGrade = useMemo<ColunaGrade[]>(
     () =>
@@ -300,6 +307,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
       {revisandoFiscal && <div className="aviso alerta barra-secao envolve" role="status">
         <span>{linhasBase.length ? 'Somente registros importados do SPED Fiscal com tributação pendente.' : 'Tributação preenchida. Volte a Apuração para recalcular.'}</span>
         <button onClick={() => aoMudarEstado({ revisarSpedFiscal: undefined })}>Mostrar todos os registros</button>
+      </div>}
+
+      {revisaoErro && <div className="aviso alerta barra-secao envolve" role="status">
+        <span>{linhasBase.length ? 'Somente registros do período ligados ao erro de apuração selecionado.' : 'Sem registros pendentes para esse erro. Volte a Apuração para recalcular.'}</span>
+        <button onClick={() => aoMudarEstado({ revisarErroApuracao: undefined })}>Mostrar todos os registros</button>
       </div>}
 
       <ConstrutorFiltros

@@ -1,3 +1,4 @@
+import { linhasPendentesDeApuracao, registrosPendentesDeApuracao } from './apuracaoUi';
 import { expect, it } from 'vitest';
 import { configPadrao, recalcularApuracao, registrarOriginal } from '../core/apuracao';
 import { indices } from '../core/cadastros';
@@ -82,8 +83,15 @@ it('importa CT-e contratado uma vez e deixa D101/D105 disponíveis para completa
   }
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
   expect(estadoDaLinha(linha)).not.toBe('pendente');
+  for (const [reg, r, t] of [['D101', linha.pis!, 'PIS'], ['D105', linha.cofins!, 'COFINS']] as const) {
+    expect(editarCampos(linha, { [reg + '.CST_' + t]: '98', [reg + '.VL_BC_' + t]: '0', [reg + '.ALIQ_' + t]: '0', [reg + '.VL_' + t]: '0' }).ok).toBe(true);
+    expect(get(r, 'CST_' + t)).toBe('98');
+  }
+  expect(estadoDaLinha(linha)).not.toBe('pendente');
   expect(prepararSpedFiscal(txt, [e], [], 'frete').prontas).toBe(0);
-  desfazer();
+  desfazer(); // Cofins
+  desfazer(); // PIS
+  desfazer(); // Importação
   expect(listar(e, 'D100')).toHaveLength(0);
 });
 
@@ -174,4 +182,55 @@ it('copia apenas cadastros referenciados pelo código e relaciona recusas sem du
   desfazer();
   expect(indices(e).estabs.get(cnpj)?.part.has('F2')).toBe(false);
   expect(indices(e).estabs.get(cnpj)?.item.has('I2')).toBe(false);
+});
+
+it('aceita CST 98 zerado na entrada fiscal e recalcula sem gerar crédito', () => {
+  const e = destino();
+  registrarOriginal(e);
+  const cfg = { ...configPadrao(), saldoCredor: 'somente-mes', ordemUsoCredito: 'anteriores-primeiro', receitaBruta0111: 'manter', preservarRetencaoCredito: false } as const;
+  const item98 = registro('C170', { NUM_ITEM: '1', COD_ITEM: 'I1', QTD: '1', UNID: 'UN', VL_ITEM: '270', CFOP: '1949',
+    CST_PIS: '98', VL_BC_PIS: '0,00', ALIQ_PIS: '0,0000', VL_PIS: '0',
+    CST_COFINS: '98', VL_BC_COFINS: '0,00', ALIQ_COFINS: '0,0000', VL_COFINS: '0' });
+  const txt = utf8([`|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', pessoa, produto, '|0990|4|', '|C001|0|', nota('11'), item98, '|C990|4|', '|9999|10|', '']);
+  const previa = prepararSpedFiscal(txt, [e]);
+  expect(previa).toMatchObject({ prontas: 1, tributacaoPendente: 0, avisos: [] });
+  const [incluida] = previa.aplicar();
+  const [novo] = incluida.nota.filhos;
+  const linha = linhasDe(e, 'item').find((l) => l.reg === novo)!;
+  expect(estadoDaLinha(linha)).toBe('nova');
+  expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
+  expect(listar(e, 'M100')).toHaveLength(0);
+  expect(listar(e, 'M500')).toHaveLength(0);
+  for (const s of ['PIS', 'COFINS']) {
+    expect(get(novo, 'CST_' + s)).toBe('98');
+    expect(get(novo, 'VL_BC_' + s)).toBe('0,00');
+    expect(get(novo, 'ALIQ_' + s)).toBe('0,0000');
+    expect(get(novo, 'VL_' + s)).toBe('0');
+  }
+  for (const [campo, valor] of [['VL_BC_PIS', ''], ['ALIQ_PIS', '0,0001'], ['VL_PIS', '0,01'], ['QUANT_BC_PIS', '1']]) {
+    const original = get(novo, campo);
+    set(novo, campo, valor);
+    expect(estadoDaLinha(linha)).toBe('pendente');
+    set(novo, campo, original);
+  }
+});
+
+it('localiza apenas itens ligados ao erro de CFOP e deixa a grade limpa após corrigir', () => {
+  const e = destino();
+  registrarOriginal(e);
+  const cfg = { ...configPadrao(), saldoCredor: 'somente-mes', ordemUsoCredito: 'anteriores-primeiro', receitaBruta0111: 'manter', preservarRetencaoCredito: false } as const;
+  const [itemComErro] = linhasDe(e, 'item');
+  const valores = { 'C170.CFOP': '2551', 'C170.CST_PIS': '50', 'C170.VL_BC_PIS': '100', 'C170.ALIQ_PIS': '1,65', 'C170.VL_PIS': '1,65' };
+  expect(editarCampos(itemComErro, valores).ok).toBe(true);
+  const resultado = recalcularApuracao([e], cfg)[0];
+  expect(resultado.recalculada).toBe(false);
+  const codigos = resultado.avisos.filter((a) => a.codigo === 'APURACAO_CFOP_SEM_NAT_BC').map((a) => a.codigo);
+  expect(codigos).toEqual(['APURACAO_CFOP_SEM_NAT_BC']);
+  const afetados = () => registrosPendentesDeApuracao(e, cfg.cfopNatBc, codigos);
+  expect(linhasPendentesDeApuracao(e, 'item', afetados()).map((l) => l.reg)).toEqual([itemComErro.reg]);
+  expect(linhasPendentesDeApuracao(e, 'frete', afetados())).toEqual([]);
+  expect(editarCampos(itemComErro, { 'C170.CFOP': '2102' }).ok).toBe(true);
+  expect(linhasPendentesDeApuracao(e, 'item', afetados())).toEqual([]);
+  expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
 });

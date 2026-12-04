@@ -91,7 +91,6 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       const notas = previa.aplicar();
       setIncluidas(notas);
       aoIncluir();
-      baixar(notas);
     } catch (e) { setErro((e as Error).message); }
   };
   return <Dialogo titulo="Importar do SPED Fiscal" tamanho="largo" aoFechar={() => { if (!ocupado) aoFechar(); }}
