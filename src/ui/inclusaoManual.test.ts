@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { copiarParticipante, listarParticipantes, participanteDoCadastro, prepararInclusao, type NovoCadastro } from './inclusaoManual';
+import { copiarCadastro, copiarParticipante, listarCadastros, participanteDoCadastro, prepararInclusao, type NovoCadastro } from './inclusaoManual';
 
 const cnpj = '12345678000195';
 function arquivo() {
@@ -59,9 +59,23 @@ it('lista participante de outra escrituração e evita substituir um código do 
   const externo = listar(outro, '0150')[0];
   set(externo, 'NOME', 'Fornecedor de outro mês');
   set(externo, 'CNPJ', '');
-  const lista = listarParticipantes([destino, outro], destino, cnpj);
+  const lista = listarCadastros([destino, outro], destino, cnpj, '0150');
   expect(lista.map(({ codigo, local }) => [codigo, local])).toEqual([['P1', true], ['P1', false]]);
   const locais = new Map([['P1', local]]);
   expect(copiarParticipante(externo, locais)).toMatchObject({ COD_PART: 'P1-2', NOME: 'Fornecedor de outro mês' });
   expect(copiarParticipante(local, locais)).toBe('P1');
+});
+
+it('lista produtos do cadastro 0200 e mantém o produto do destino quando há conflito de código', () => {
+  const destino = arquivo();
+  const outro = arquivo();
+  outro.periodo = '202502';
+  prepararInclusao(destino, cnpj, novos.slice(1)).confirmar();
+  prepararInclusao(outro, cnpj, [novos[1], { ...novos[2], valores: { ...novos[2].valores, DESCR_ITEM: 'Produto de outro período' } }]).confirmar();
+  const linhas = listarCadastros([destino, outro], destino, cnpj, '0200');
+  expect(linhas.map(({ codigo, local }) => [codigo, local])).toEqual([['I2', true], ['I2', false]]);
+  expect(copiarCadastro('0200', linhas[1].registro, new Map([['I2', linhas[0].registro]])))
+    .toMatchObject({ COD_ITEM: 'I2-2', DESCR_ITEM: 'Produto de outro período', UNID_INV: 'UN' });
+  desfazer();
+  desfazer();
 });

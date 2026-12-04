@@ -83,17 +83,17 @@ export function participanteDoCadastro(r: Registro | Valores) {
   };
 }
 
-export function listarParticipantes(escrituracoes: Escrituracao[], destino: Escrituracao, cnpj: string) {
+export function listarCadastros(escrituracoes: Escrituracao[], destino: Escrituracao, cnpj: string, tipo: '0150' | '0200') {
   const grupos = [{ e: destino, cnpj }, ...escrituracoes.flatMap((e) =>
     [...indices(e).estabs.keys()].filter((est) => e !== destino || est !== cnpj).map((cnpj) => ({ e, cnpj })))];
   const vistos = new Set<string>();
   return grupos.flatMap(({ e, cnpj: est }, i) => {
     const origem = periodoIso(e.periodo) + ' · ' + est;
-    return [...opcoesCadastro(e, est, '0150') ?? []].flatMap(([codigo, registro]) => {
+    return [...opcoesCadastro(e, est, tipo) ?? []].flatMap(([codigo, registro]) => {
       const chave = JSON.stringify(registro.campos);
       if (vistos.has(chave)) return [];
       vistos.add(chave);
-      return [{ codigo, registro, local: i === 0, origem }];
+      return [{ codigo, registro, local: i === 0, origem, e, cnpj: est }];
     });
   });
 }
@@ -105,12 +105,17 @@ export function copiarParticipante(registro: Registro, locais: ReadonlyMap<strin
       if ((get(local, 'CNPJ') || get(local, 'CPF')) === doc) return codigo;
     }
   }
-  const valores = Object.fromEntries(leiaute.registros['0150'].campos.slice(1).map((campo) => [campo.nome, get(registro, campo.nome)]));
-  const original = valores.COD_PART;
-  const max = leiaute.registros['0150'].campos.find((campo) => campo.nome === 'COD_PART')?.tam ?? 60;
-  for (let i = 2; locais.has(valores.COD_PART); i++) {
+  return copiarCadastro('0150', registro, locais);
+}
+
+export function copiarCadastro(tipo: '0150' | '0200', registro: Registro, locais: ReadonlyMap<string, Registro>): Valores {
+  const campoCodigo = codigoCadastro[tipo];
+  const valores = Object.fromEntries(leiaute.registros[tipo].campos.slice(1).map((campo) => [campo.nome, get(registro, campo.nome)]));
+  const original = valores[campoCodigo];
+  const max = leiaute.registros[tipo].campos.find((campo) => campo.nome === campoCodigo)?.tam ?? 60;
+  for (let i = 2; locais.has(valores[campoCodigo]); i++) {
     const sufixo = '-' + i;
-    valores.COD_PART = original.slice(0, max - sufixo.length) + sufixo;
+    valores[campoCodigo] = original.slice(0, max - sufixo.length) + sufixo;
   }
   return valores;
 }
