@@ -3,6 +3,7 @@ import { indices } from '../core/cadastros';
 import type { DocumentoImport, ItemImport, NotaImport } from '../core/importacao.tipos';
 import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { periodoIso, spedParaIso } from '../core/util';
+import { naturezaDoCfop, SelecionarCfop } from './SelecionarCfop';
 import { Dialogo } from './Dialogo';
 import { codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type TipoCadastro, type Valores } from './inclusaoManual';
 
@@ -22,7 +23,7 @@ const CAMPOS_NOTA = [ ['dataDocumento', 'Data do documento', 'date'], ['dataEntr
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
 ];
 const CAMPOS_ITEM = [
-  ['quantidade', 'Quantidade'], ['valorItem', 'Valor total do item'], ['valorDesconto', 'Desconto'], ['cfop', 'CFOP'],
+  ['quantidade', 'Quantidade'], ['valorItem', 'Valor total do item'], ['valorDesconto', 'Desconto'],
   ...['PIS', 'COFINS', 'ICMS', 'IPI'].flatMap((t) => [
     [t + 'Cst', 'CST ' + t], [t + 'Base', 'Base ' + t], [t + 'Aliquota', 'Alíquota ' + t], [t + 'Valor', 'Valor ' + t],
   ]),
@@ -206,7 +207,8 @@ function camposCadastro(tipo: TipoCadastro): string[][] {
     .map((c) => [c.nome, c.descricao + (c.obrig === 'S' ? ' *' : '')]);
 }
 
-export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, versao }: {
+export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, aoIncluir, versao }: {
+  cfopNatBc: Readonly<Record<string, string>>;
   escrituracoes: Escrituracao[]; cadastro?: '0150' | '0200'; aoFechar: () => void; aoIncluir: () => void; versao: number;
 }) {
   const destinos = useMemo(() => escrituracoes.flatMap((e) => [...indices(e).estabs].map(([cnpj]) => ({ e, cnpj }))), [escrituracoes]);
@@ -219,6 +221,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
   const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
   const [selecionandoProduto, setSelecionandoProduto] = useState<number | null>(null);
   const [selecionandoCadastroItem, setSelecionandoCadastroItem] = useState<{ tipo: CadastroItem; item: number | 'inventario' } | null>(null);
+  const [selecionandoCfop, setSelecionandoCfop] = useState<number | null>(null);
   const [itens, setItens] = useState<ItemForm[]>([itemInicial()]);
   const [dadosCadastro, setDadosCadastro] = useState<Referencia>({ codigo: '', novo: {} });
   const [erro, setErro] = useState('');
@@ -308,6 +311,12 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     aoEscolher={(produto) => { atualizarItem(selecionandoProduto, { produto }); setSelecionandoProduto(null); }}
     aoVoltar={() => setSelecionandoProduto(null)} />;
 
+  if (selecionandoCfop !== null) return <SelecionarCfop cfopNatBc={cfopNatBc}
+    aoVoltar={() => setSelecionandoCfop(null)}
+    aoEscolher={(cfop) => {
+      atualizarItem(selecionandoCfop, { valores: { ...itens[selecionandoCfop].valores, cfop } });
+      setSelecionandoCfop(null);
+    }} />;
   if (selecionandoCadastroItem && alvo) {
     const { tipo, item } = selecionandoCadastroItem;
     const campo = CAMPO_ITEM[tipo];
@@ -402,6 +411,8 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
             {(Object.keys(CAMPO_ITEM) as CadastroItem[]).map((tipo) => <BotaoCadastro key={tipo} tipo={tipo} rotulo={nomeCadastro[tipo]}
               valor={item[CAMPO_ITEM[tipo]]} abrir={() => setSelecionandoCadastroItem({ tipo, item: i })} />)}
           </div>
+          <button onClick={() => setSelecionandoCfop(i)}>CFOP: {item.valores.cfop || 'Selecionar'}</button>
+          {item.valores.cfop && <p className="fraco">Natureza de crédito pelo CFOP (quando aplicável): {naturezaDoCfop(item.valores.cfop, cfopNatBc)}</p>}
           <Campos campos={CAMPOS_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />
           {itens.length > 1 && <button onClick={() => setItens(itens.filter((_, j) => j !== i))}>Remover item</button>}
         </fieldset>)}

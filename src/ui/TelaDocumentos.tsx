@@ -67,6 +67,7 @@ export interface EstadoDocumentos {
 export const estadoDocumentosInicial = (): EstadoDocumentos => ({ filtros: [], busca: '', ordem: null, aplicado: null });
 
 export interface TelaDocumentosProps {
+  cfopNatBc: Readonly<Record<string, string>>;
   estado: EstadoDocumentos;
   aoMudarEstado: (m: Partial<EstadoDocumentos>) => void;
   escrituracoes: Escrituracao[];
@@ -84,7 +85,7 @@ export interface TelaDocumentosProps {
   aoSalvarComoRegra: (tipo: TipoLinhaTodos, filtros: FormFiltro[], busca: string, acoes: Acao[]) => void;
 }
 
-export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
+export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
   const { filtros, busca, ordem, aplicado } = estado;
   const setFiltros = (f: FormFiltro[]) => aoMudarEstado({ filtros: f });
   const setBusca = (b: string) => aoMudarEstado({ busca: b });
@@ -253,7 +254,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
-      {incluir && tipo !== 'f100' && tipo !== 'servico' && <IncluirRegistro escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+      {incluir && tipo !== 'f100' && tipo !== 'servico' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
         versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={

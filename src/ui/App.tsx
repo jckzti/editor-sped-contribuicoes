@@ -444,6 +444,7 @@ export function App() {
         ) : aba === 'documentos' ? (
           <TelaDocumentos
             key="documentos"
+            cfopNatBc={config.cfopNatBc}
             estado={estadoDocs}
             aoMudarEstado={mudarEstadoDocs}
             escrituracoes={escrituracoes}
@@ -459,6 +460,7 @@ export function App() {
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
             key="cadastros"
+            cfopNatBc={config.cfopNatBc}
             cadastro
             estado={estadoCad}
             aoMudarEstado={mudarEstadoCad}
