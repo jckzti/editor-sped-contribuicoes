@@ -1,5 +1,6 @@
 /** Biblioteca local de arquivos, organizada por empresa e período no IndexedDB. */
-import type { ConfigApuracao } from '../core/apuracao';
+import { registrarOriginal, type ConfigApuracao } from '../core/apuracao';
+import { estadoDe as estadoApuracao, guardarEstado, marcarOriginalIndisponivel, type EstadoApuracao } from '../core/apuracao/estado';
 import type { Escrituracao } from '../core/modelo';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import type { Regra } from '../core/regras';
@@ -24,6 +25,7 @@ export interface ArquivoCatalogo {
 
 interface ArquivoSalvo {
   escrituracao: Escrituracao;
+  apuracaoOriginal?: EstadoApuracao;
   apuracaoDesatualizada: boolean;
   relatorio: RelatorioRecalculo | null;
 }
@@ -122,7 +124,7 @@ export async function guardarArquivo(e: Escrituracao, apuracaoDesatualizada = fa
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO], 'readwrite');
-    tx.objectStore(ARQUIVOS).put({ escrituracao: e, apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
+    tx.objectStore(ARQUIVOS).put({ escrituracao: e, apuracaoOriginal: estadoApuracao(e), apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
     tx.objectStore(CATALOGO).put(metadados(e, apuracaoDesatualizada), e.id);
     await concluir(tx);
   } finally {
@@ -130,30 +132,67 @@ export async function guardarArquivo(e: Escrituracao, apuracaoDesatualizada = fa
   }
 }
 
-export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: boolean, relatorios: RelatorioRecalculo[] | null): Promise<void> {
+export type ExclusaoBiblioteca = { cnpj: string; ids: string[]; todaEmpresa: boolean };
+
+export async function excluirArquivosSalvos({ cnpj, ids, todaEmpresa }: ExclusaoBiblioteca): Promise<void> {
+  const db = await abrirBanco();
+  try {
+    const tx = db.transaction([ARQUIVOS, CATALOGO], 'readwrite');
+    const catalogo = tx.objectStore(CATALOGO);
+    const arquivos = tx.objectStore(ARQUIVOS);
+    const pedido = catalogo.getAll();
+    const selecionados = new Set(ids);
+    let listaMudou = false;
+    pedido.onsuccess = () => {
+      const atuais = (pedido.result as ArquivoCatalogo[]).filter((m) => m.cnpj === cnpj);
+      const apagar = atuais.filter((m) => selecionados.has(m.id));
+      if (!apagar.length || apagar.length !== selecionados.size || (todaEmpresa && apagar.length !== atuais.length)) {
+        listaMudou = true;
+        tx.abort();
+        return;
+      }
+      for (const { id } of apagar) {
+        arquivos.delete(id);
+        catalogo.delete(id);
+      }
+    };
+    try { await concluir(tx); } catch (err) {
+      if (listaMudou) throw new Error('A biblioteca mudou. Confira os períodos e confirme a exclusão novamente.');
+      throw err;
+    }
+  } finally {
+    db.close();
+  }
+}
+
+export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: boolean, relatorios: RelatorioRecalculo[] | null): Promise<string[]> {
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO, ESTADO], 'readwrite');
     tx.objectStore(ESTADO).put({ config: sessao.config, regras: sessao.regras }, 'global');
     const arquivos = tx.objectStore(ARQUIVOS);
     const catalogo = tx.objectStore(CATALOGO);
+    const excluidos: string[] = [];
     const porId = new Map((relatorios ?? []).map((r) => [r.escrituracaoId, r]));
     for (const e of sessao.escrituracoes) {
       const anterior = arquivos.get(e.id);
       anterior.onsuccess = () => {
         const registro = anterior.result as ArquivoSalvo | undefined;
-        const relatorio = porId.get(e.id) ?? registro?.relatorio ?? null;
-        arquivos.put({ escrituracao: e, apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
+        // Um período excluído em outra aba só volta por uma importação explícita.
+        if (!registro) { excluidos.push(e.id); return; }
+        const relatorio = porId.get(e.id) ?? registro.relatorio;
+        arquivos.put({ escrituracao: e, apuracaoOriginal: estadoApuracao(e), apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
         catalogo.put(metadados(e, apuracaoDesatualizada), e.id);
       };
     }
     await concluir(tx);
+    return excluidos;
   } finally {
     db.close();
   }
 }
 
-export async function carregarArquivosSalvos(ids: string[], configPadrao: ConfigApuracao, regrasPadrao: Regra[]): Promise<SessaoCarregada> {
+export async function carregarArquivosSalvos(ids: string[], configPadrao: ConfigApuracao, regrasPadrao: Regra[], restaurarEstado = true): Promise<SessaoCarregada> {
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO, ESTADO], 'readonly');
@@ -189,6 +228,11 @@ export async function carregarArquivosSalvos(ids: string[], configPadrao: Config
       }
     });
     await concluir(tx);
+    if (restaurarEstado) for (const { escrituracao: e, apuracaoOriginal, relatorio } of dados.arquivos) {
+      if (apuracaoOriginal) guardarEstado(e, apuracaoOriginal);
+      else if (e.alterada || relatorio?.processada) marcarOriginalIndisponivel(e);
+      else registrarOriginal(e);
+    }
     const stale = new Set(dados.catalogo.filter((m) => m.apuracaoDesatualizada).map((m) => m.id));
     return {
       escrituracoes: dados.arquivos.map((r) => r.escrituracao).sort((a, b) => a.periodo.localeCompare(b.periodo)),

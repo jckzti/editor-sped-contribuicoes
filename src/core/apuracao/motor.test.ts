@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { centavos } from '../dec';
 import { escreverTexto } from '../escritor';
 import { filhosDe, get, inserirFilho, listar, novoRegistro, set, type Escrituracao, type Registro } from '../modelo';
-import { aprenderConfig, configPadrao, criteriosExigidos, indiciosCriterios, recalcularApuracao, registrarOriginal, type ConfigApuracao } from './index';
+import { aprenderConfig, configPadrao, criteriosExigidos, indiciosCriterios, recalcularApuracao, registrarOriginal, type ConfigApuracao, resumoOriginal } from './index';
+import { estadoDe as estadoApuracao, guardarEstado, marcarOriginalIndisponivel } from './estado';
 import { aprenderNatureza, contarParticoes, limparMemoriaNaturezas, particionar } from './natureza';
 import { gruposDoCst, ratearPorGrupos } from './rateio';
 import { COFINS, PIS, type Tributo } from './tributos';
@@ -413,6 +414,56 @@ describe('aviso de estorno ausente', () => {
     expect(res.avisos.filter((a) => a.codigo === 'ESTORNO_AUSENTE')).toEqual([]);
     expect(listar(e, 'M110').map((x) => x.campos.slice(1).join('|'))).toEqual(['0|1,65|06|555|Estorno|10012025']);
     expect(c(m100(e, PIS, '101'), 'VL_AJUS_REDUC')).toBe(165);
+  });
+});
+
+describe('conciliação após incluir crédito de serviço', () => {
+  const incluirServico = (e: Escrituracao) => {
+    const a010 = r('A010', { CNPJ: e.cnpj });
+    const doc = r('A100', { IND_OPER: '0', COD_SIT: '00', NUM_DOC: '9' });
+    inserirFilho(a010, doc);
+    inserirFilho(listar(e, 'A001')[0], a010);
+    inserirFilho(doc, novoRegistro('A170', { NUM_ITEM: '1', VL_ITEM: '100', NAT_BC_CRED: '03', IND_ORIG_CRED: '0',
+      CST_PIS: '50', VL_BC_PIS: '100', ALIQ_PIS: '1,65', CST_COFINS: '50', VL_BC_COFINS: '100', ALIQ_COFINS: '7,6' }));
+  };
+
+  it('mantém o Bloco M quando o crédito prévio refeito já diverge do original', () => {
+    const e = escrituracao({ notas: [nota('0', '1', item('50', '10000', '1102'))] });
+    inserirFilho(listar(e, 'M001')[0], r('M100', { COD_CRED: '101', ALIQ_PIS: '1,65', VL_CRED_DISP: '20', SLD_CRED: '20' }));
+    registrarOriginal(e);
+    incluirServico(e);
+    const antes = escreverTexto(e);
+    const [res] = recalcularApuracao([e], cfgP());
+    expect(res.recalculada).toBe(false);
+    expect(res.avisos.some((a) => a.codigo === 'APURACAO_CREDITO_NAO_CONCILIADO')).toBe(true);
+    expect(escreverTexto(e)).toBe(antes);
+  });
+
+  it('recalcula quando a base anterior concilia e preserva a comparação depois de reabrir', () => {
+    const e = escrituracao({ notas: [nota('0', '1', item('50', '10000', '1102'))] });
+    expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+    registrarOriginal(e);
+    const original = resumoOriginal(e)!;
+    incluirServico(e);
+    expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+    const reaberta = structuredClone(e);
+    guardarEstado(reaberta, structuredClone(estadoApuracao(e)!));
+    const [res] = recalcularApuracao([reaberta], cfgP());
+    expect(res.recalculada).toBe(true);
+    expect(res.resumo.pis.creditos[0].disponivel).toBe(original.pis.creditos[0].disponivel + 165);
+    expect(res.resumo.cofins.creditos[0].disponivel).toBe(original.cofins.creditos[0].disponivel + 760);
+    expect(resumoOriginal(reaberta)).toEqual(original);
+  });
+
+  it('recusa o recálculo de uma sessão antiga editada sem a referência original', () => {
+    const e = structuredClone(escrituracao({}));
+    marcarOriginalIndisponivel(e);
+    const antes = escreverTexto(e);
+    const [res] = recalcularApuracao([e], cfgP());
+    expect(res.recalculada).toBe(false);
+    expect(res.avisos.some((a) => a.codigo === 'APURACAO_ORIGINAL_INDISPONIVEL')).toBe(true);
+    expect(escreverTexto(e)).toBe(antes);
+    expect(resumoOriginal(e)).toBeUndefined();
   });
 });
 

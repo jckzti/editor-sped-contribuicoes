@@ -215,8 +215,12 @@ export function App() {
       return false;
     }
     const r = s.recalcularApuracao();
-    if (faltouCriterio(r)) abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
-    return true;
+    if (faltouCriterio(r)) {
+      abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
+      return false;
+    }
+    if (r.some((m) => m.apuracao?.recalculada === false)) setSubabaApuracao('mensagens');
+    return r.some((m) => m.apuracao?.recalculada);
   }, [s, abrirCriterios]);
 
   // Ação que estava esperando os critérios: roda depois da confirmação, com a sessão já atualizada.
@@ -265,6 +269,7 @@ export function App() {
           errosArquivo={s.errosArquivo}
           aoImportar={(arquivos) => void s.importarNaBiblioteca(arquivos)}
           aoAbrir={(ids) => void s.abrirPeriodos(ids)}
+          aoExcluir={s.excluirDaBiblioteca}
           aoLimparErro={s.limparErrosArquivo}
         />
       </div>
@@ -444,6 +449,7 @@ export function App() {
         ) : aba === 'documentos' ? (
           <TelaDocumentos
             key="documentos"
+            cfopNatBc={config.cfopNatBc}
             estado={estadoDocs}
             aoMudarEstado={mudarEstadoDocs}
             escrituracoes={escrituracoes}
@@ -454,11 +460,12 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_DOCUMENTOS}
             tipo={TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item'}
-            aoTrocarTipo={(t) => mudarPrefs({ tipoLinha: t })}
+            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
             key="cadastros"
+            cfopNatBc={config.cfopNatBc}
             cadastro
             estado={estadoCad}
             aoMudarEstado={mudarEstadoCad}
@@ -489,6 +496,14 @@ export function App() {
             relatorios={s.relatorios}
             desatualizada={s.apuracaoDesatualizada}
             aoRecalcular={recalcularOuPedirCriterios}
+            aoRevisarErroApuracao={(revisao) => {
+              mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined });
+              mudarPrefs({ aba: 'documentos', tipoLinha: revisao.tipo });
+            }}
+            aoRevisarSpedFiscal={(tipo) => {
+              mudarEstadoDocs({ filtros: [], busca: '', revisarErroApuracao: undefined, revisarSpedFiscal: tipo });
+              mudarPrefs({ aba: 'documentos', tipoLinha: tipo });
+            }}
             pendencias={pendencias}
             aoAbrirCriterios={() => abrirCriterios()}
             subaba={subabaApuracao}

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 17;
+export const VERSAO_TOUR = 43;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -46,7 +46,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'carregar',
     titulo: '1. Carregar os arquivos',
     texto:
-      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos** dentro da empresa.',
+      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
     textoSemDados:
       'Comece adicionando os .txt, escolhendo uma empresa e marcando os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Enquanto isso, o tour segue em modo demonstrativo.',
     tela: null,
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. A busca livre procura qualquer texto ou código.',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas.',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Participantes (0150) e produtos (0200) ficam na aba **Cadastros**. Em Documentos e Cadastros, use **Exportar Excel** para baixar as linhas filtradas com todas as colunas do tipo. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para lançar registros manualmente. Em **Cadastros**, **Importar do SPED Fiscal** traz participantes e itens do mesmo estabelecimento e período. Após confirmar, clique em **Baixar relatório Excel**. A coluna **Origem** indica como cada cadastro entrou.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Os avisos e as pendências ficam na subaba **Mensagens**.',
+      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -140,7 +140,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'antes-depois',
     titulo: '10. Ler o antes e o depois',
     texto:
-      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. **Exportar Excel** inclui todos os meses do tributo selecionado.',
+      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. Clique na variação para comparar com a apuração original, que fica salva. **Exportar Excel** inclui todos os meses.',
     tela: 'apuracao',
     ancoras: ['apuracao-quadro'],
     secaoManual: 'apuracao',
@@ -203,6 +203,32 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  43: { resumo: 'Cadastros importa participantes e itens do SPED Fiscal, mostra a origem e gera relatório Excel.', passos: ['cadastros'] },
+  42: { resumo: 'Ao alterar o filtro ou a busca, a grade limpa a seleção e mostra o resultado sem travar.', passos: ['filtrar'] },
+  41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
+  40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
+  39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
+  38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
+  37: { resumo: 'Fretes (CT-e) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
+  36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
+  35: { resumo: 'A referência original da apuração é preservada ao reabrir os períodos.', passos: ['antes-depois'] },
+  34: { resumo: 'A biblioteca permite excluir uma empresa ou períodos selecionados, com confirmação.', passos: ['carregar'] },
+  33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },
+  32: { resumo: 'A inclusão de itens tem busca de CFOP e mostra a natureza de crédito configurada.', passos: ['cadastros'] },
+  31: { resumo: 'A grade Serviços (NFS-e) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
+  30: { resumo: 'A grade F100 tem um formulário próprio de inclusão.', passos: ['cadastros'] },
+  29: { resumo: 'O item da nota tem subtelas para selecionar ou cadastrar natureza da operação e conta contábil.', passos: ['cadastros'] },
+  28: { resumo: 'A unidade de medida e de inventário pode ser escolhida ou cadastrada em uma subtela.', passos: ['cadastros'] },
+  27: { resumo: 'O cadastro de produto tem campos compactos e seletor de tipo de item.', passos: ['cadastros'] },
+  26: { resumo: 'Os itens da nota têm uma subtela para buscar e cadastrar produtos ou serviços.', passos: ['cadastros'] },
+  25: { resumo: 'Os indicadores de pagamento e frete da nota têm seletores por código e descrição.', passos: ['cadastros'] },
+  24: { resumo: 'A inclusão manual aceita notas nas situações 02 a 05 sem itens.', passos: ['cadastros'] },
+  23: { resumo: 'A situação da nota é escolhida pela tabela da EFD-Contribuições.', passos: ['cadastros'] },
+  22: { resumo: "A seleção de participante abre uma subtela com lista, busca e criação de cadastro.", passos: ["cadastros"] },
+  21: { resumo: 'A inclusão de notas tem busca de participantes.', passos: ['cadastros'] },
+  20: { resumo: 'A inclusão manual volta ao formulário de notas e itens.', passos: ['cadastros'] },
+  19: { resumo: 'A inclusão manual permite selecionar cadastros.', passos: ['cadastros'] },
+  18: { resumo: 'Documentos e Cadastros permitem incluir registros manualmente.', passos: ['cadastros'] },
   17: { resumo: 'O botão Gerar SPED gera os arquivos para o PVA.', passos: ['baixar'] },
   16: { resumo: 'A exportação para Excel inclui todas as colunas de Documentos e Cadastros.', passos: ['cadastros'] },
   2: {

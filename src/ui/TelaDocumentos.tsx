@@ -8,6 +8,8 @@
  * em uma ação.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoErroApuracao } from './apuracaoUi';
+import { temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
 import type { Escrituracao } from '../core/modelo';
@@ -19,9 +21,13 @@ import { ConstrutorFiltros } from './ConstrutorFiltros';
 import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './formato';
 import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
+import { IncluirServico } from './IncluirServico';
+import { ImportarSpedFiscal } from './ImportarSpedFiscal';
+import { IncluirF100 } from './IncluirF100';
+import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
 import { Dialogo } from './Dialogo';
-import { indicesSelecionados, mesmoConjunto, selecaoVazia, tamanhoSelecao, type SelecaoLinhas } from './selecao';
+import { indicesSelecionados, selecaoDaGrade, selecaoVazia, tamanhoSelecao, type SelecaoLinhas } from './selecao';
 import { ImportarDocumentos } from './ImportarDocumentos';
 import { PainelLote } from './PainelLote';
 import { textoAviso } from './apuracaoUi';
@@ -59,11 +65,14 @@ export interface EstadoDocumentos {
   busca: string;
   ordem: { coluna: string; desc: boolean } | null;
   aplicado: AplicadoLote | null;
+  revisarErroApuracao?: RevisaoErroApuracao;
+  revisarSpedFiscal?: TipoPendenciaSpedFiscal;
 }
 
 export const estadoDocumentosInicial = (): EstadoDocumentos => ({ filtros: [], busca: '', ordem: null, aplicado: null });
 
 export interface TelaDocumentosProps {
+  cfopNatBc: Record<string, string>;
   estado: EstadoDocumentos;
   aoMudarEstado: (m: Partial<EstadoDocumentos>) => void;
   escrituracoes: Escrituracao[];
@@ -81,13 +90,19 @@ export interface TelaDocumentosProps {
   aoSalvarComoRegra: (tipo: TipoLinhaTodos, filtros: FormFiltro[], busca: string, acoes: Acao[]) => void;
 }
 
-export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
+export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
   const { filtros, busca, ordem, aplicado } = estado;
-  const setFiltros = (f: FormFiltro[]) => aoMudarEstado({ filtros: f });
-  const setBusca = (b: string) => aoMudarEstado({ busca: b });
+  const setFiltros = (f: FormFiltro[]) => {
+    setSelecao(selecaoVazia());
+    aoMudarEstado({ filtros: f });
+  };
+  const setBusca = (b: string) => {
+    setSelecao(selecaoVazia());
+    aoMudarEstado({ busca: b });
+  };
   const setOrdem = (o: EstadoDocumentos['ordem']) => aoMudarEstado({ ordem: o });
   const setAplicado = (a: AplicadoLote | null) => aoMudarEstado({ aplicado: a });
-  const [selecao, setSelecao] = useState<SelecaoLinhas>(selecaoVazia);
+  const [selecaoSalva, setSelecao] = useState<SelecaoLinhas>(selecaoVazia);
   const [importando, setImportando] = useState(false);
 
   // contagem de cada tipo de linha (para o seletor): soma os tamanhos, sem juntar arrays
@@ -97,7 +112,16 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
     return out;
   }, [escrituracoes, versao, tipos]);
 
-  const linhasBase = useMemo(() => linhasDeTodas(escrituracoes, tipo), [escrituracoes, tipo, versao]);
+  const revisandoFiscal = estado.revisarSpedFiscal === tipo;
+  const revisaoErro = estado.revisarErroApuracao?.tipo === tipo ? estado.revisarErroApuracao : undefined;
+  const linhasBase = useMemo(() => {
+    if (revisaoErro) {
+      const e = escrituracoes.find((a) => a.id === revisaoErro.escrituracaoId);
+      return e ? linhasPendentesDeApuracao(e, tipo, registrosPendentesDeApuracao(e, cfopNatBc, revisaoErro.codigos)) : [];
+    }
+    const todas = linhasDeTodas(escrituracoes, tipo);
+    return revisandoFiscal ? todas.filter((l) => temPendenciaSpedFiscal(l.reg)) : todas;
+  }, [escrituracoes, tipo, versao, revisandoFiscal, revisaoErro, cfopNatBc]);
 
   const filtrosMotor = useMemo(() => montarFiltros(filtros), [filtros]);
 
@@ -119,20 +143,22 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
   // `versao`) mantém a seleção. Como cada alteração refaz os objetos de linha, compara-se
   // o registro do arquivo que cada linha aponta (milissegundos, mesmo com centenas de milhares).
   const linhasAnteriores = useRef(linhas);
+  const selecao = selecaoDaGrade(selecaoSalva, linhasAnteriores.current, linhas, mesmaLinha);
   useEffect(() => {
-    if (mesmoConjunto(linhasAnteriores.current, linhas, mesmaLinha)) return;
     linhasAnteriores.current = linhas;
-    setSelecao(selecaoVazia());
-  }, [linhas]);
+    if (selecao !== selecaoSalva) setSelecao(selecao);
+  }, [linhas, selecao, selecaoSalva]);
 
   const todasColunas = useMemo(() => colunas(tipo), [tipo]);
   const visiveis = useMemo(() => {
     const escolhidas = prefs.colunas[tipo];
     const existentes = new Map(todasColunas.map((c) => [c.id, c]));
     const ids = escolhidas?.filter((id) => existentes.has(id));
-    const lista = (ids?.length ? ids : colunasPadrao(tipo)).map((id) => existentes.get(id)!);
+    if (ids?.length && existentes.has('origemInclusao') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
+    const padrao = colunasPadrao(tipo);
+    const lista = (revisandoFiscal || revisaoErro || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
     return lista;
-  }, [tipo, prefs.colunas, todasColunas]);
+  }, [tipo, prefs.colunas, todasColunas, revisandoFiscal, revisaoErro]);
 
   const colunasGrade = useMemo<ColunaGrade[]>(
     () =>
@@ -156,6 +182,8 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
 
   const quantidadeSelecionada = tamanhoSelecao(selecao, linhas.length);
   const entradaExcel = useRef<HTMLInputElement>(null);
+  const [incluir, setIncluir] = useState(false);
+  const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
   const nomeAbaExcel = cadastro ? 'Cadastros' : 'Documentos';
   const aoExportarExcel = () => {
@@ -224,7 +252,7 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
           <div className="menu-colunas-lista">
             {todasColunas.map((c: Coluna) => (
               <label key={c.id}>
-                <input type="checkbox" checked={visiveis.some((v) => v.id === c.id)} onChange={() => alternarColuna(c.id)} />
+                <input type="checkbox" checked={visiveis.some((v) => v.id === c.id)} disabled={c.id === 'origemInclusao'} onChange={() => alternarColuna(c.id)} />
                 {c.rotulo} <span className="fraco">{c.id}</span>
               </label>
             ))}
@@ -233,10 +261,12 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
             </button>
           </div>
         </details>
+        <button disabled={!escrituracoes.length} onClick={() => setIncluir(true)}>Incluir</button>
         <button onClick={aoExportarExcel}>
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
+        {(cadastro || tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
           ev.currentTarget.value = '';
@@ -244,6 +274,14 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
         }} />
       </div>
 
+      {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? 'cadastros' : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
+        aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
+      {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
+        aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
+      {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}
+        aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
+      {incluir && tipo !== 'f100' && tipo !== 'servico' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+        versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={
           <button className="primario" disabled={!previaExcel.previa?.mudancas.length || !!previaExcel.previa.erros.length} onClick={() => {
@@ -271,6 +309,16 @@ export function TelaDocumentos({ estado, aoMudarEstado, escrituracoes, versao, m
           )}
         </Dialogo>
       )}
+
+      {revisandoFiscal && <div className="aviso alerta barra-secao envolve" role="status">
+        <span>{linhasBase.length ? 'Somente registros importados do SPED Fiscal com tributação pendente.' : 'Tributação preenchida. Volte a Apuração para recalcular.'}</span>
+        <button onClick={() => aoMudarEstado({ revisarSpedFiscal: undefined })}>Mostrar todos os registros</button>
+      </div>}
+
+      {revisaoErro && <div className="aviso alerta barra-secao envolve" role="status">
+        <span>{linhasBase.length ? 'Somente registros do período ligados ao erro de apuração selecionado.' : 'Sem registros pendentes para esse erro. Volte a Apuração para recalcular.'}</span>
+        <button onClick={() => aoMudarEstado({ revisarErroApuracao: undefined })}>Mostrar todos os registros</button>
+      </div>}
 
       <ConstrutorFiltros
         tipo={tipo}

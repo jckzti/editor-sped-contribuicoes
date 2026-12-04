@@ -10,29 +10,30 @@ import { coluna, colunas, valorExibicao, type Coluna, type LinhaQualquer, type T
 import { campoAlterado, idx, leiaute, valorOriginal, type Registro } from '../core/modelo';
 import { spedParaBr } from '../core/util';
 import { numeroLegivel, periodoLegivel } from './formato';
+import { temPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import type { EstadoCelula } from './Grade';
 
 /** Colunas mostradas quando o usuário ainda não escolheu (as que o contador olha). */
 const PADRAO: Partial<Record<TipoLinhaTodos, string[]>> = {
   item: [
-    'periodo', 'C100.IND_OPER', 'C100.NUM_DOC', 'C100.DT_DOC', '0150.NOME',
+    'periodo', 'origemInclusao', 'C100.IND_OPER', 'C100.NUM_DOC', 'C100.DT_DOC', '0150.NOME',
     'C170.NUM_ITEM', 'C170.COD_ITEM', '0200.DESCR_ITEM', 'C170.CFOP', 'C170.VL_ITEM', 'C170.VL_DESC',
     'C170.CST_PIS', 'C170.VL_BC_PIS', 'C170.ALIQ_PIS', 'C170.VL_PIS',
     'C170.CST_COFINS', 'C170.VL_BC_COFINS', 'C170.ALIQ_COFINS', 'C170.VL_COFINS', 'C170.COD_CTA',
   ],
   nota: [
-    'periodo', 'C100.IND_OPER', 'C100.COD_MOD', 'C100.NUM_DOC', 'C100.SER', 'C100.DT_DOC', 'C100.DT_E_S',
+    'periodo', 'origemInclusao', 'C100.IND_OPER', 'C100.COD_MOD', 'C100.NUM_DOC', 'C100.SER', 'C100.DT_DOC', 'C100.DT_E_S',
     '0150.NOME', 'C100.VL_DOC', 'C100.VL_MERC', 'C100.VL_DESC', 'C100.VL_PIS', 'C100.VL_COFINS', 'qtdItens',
   ],
   frete: [
-    'periodo', 'D100.NUM_DOC', 'D100.DT_DOC', '0150.NOME', 'D100.VL_DOC',
+    'periodo', 'origemInclusao', 'D100.NUM_DOC', 'D100.DT_DOC', '0150.NOME', 'D100.VL_DOC',
     'D101.IND_NAT_FRT', 'D101.VL_ITEM', 'D101.CST_PIS', 'D101.NAT_BC_CRED', 'D101.VL_BC_PIS', 'D101.ALIQ_PIS', 'D101.VL_PIS',
-    'D105.CST_COFINS', 'D105.VL_BC_COFINS', 'D105.ALIQ_COFINS', 'D105.VL_COFINS', 'D101.COD_CTA',
+    'D105.IND_NAT_FRT', 'D105.VL_ITEM', 'D105.CST_COFINS', 'D105.NAT_BC_CRED', 'D105.VL_BC_COFINS', 'D105.ALIQ_COFINS', 'D105.VL_COFINS', 'D101.COD_CTA',
   ],
   energia: [
-    'periodo', 'C500.NUM_DOC', 'C500.DT_DOC', '0150.NOME', 'C500.VL_DOC',
+    'periodo', 'origemInclusao', 'C500.NUM_DOC', 'C500.DT_DOC', '0150.NOME', 'C500.VL_DOC',
     'C501.VL_ITEM', 'C501.CST_PIS', 'C501.NAT_BC_CRED', 'C501.VL_BC_PIS', 'C501.ALIQ_PIS', 'C501.VL_PIS',
-    'C505.CST_COFINS', 'C505.VL_BC_COFINS', 'C505.ALIQ_COFINS', 'C505.VL_COFINS', 'C501.COD_CTA',
+    'C505.VL_ITEM', 'C505.CST_COFINS', 'C505.NAT_BC_CRED', 'C505.VL_BC_COFINS', 'C505.ALIQ_COFINS', 'C505.VL_COFINS', 'C501.COD_CTA',
   ],
   f100: [
     'periodo', 'F100.IND_OPER', 'F100.DT_OPER', '0150.NOME', 'F100.VL_OPER',
@@ -57,8 +58,8 @@ const PADRAO: Partial<Record<TipoLinhaTodos, string[]>> = {
     'F130.CST_PIS', 'F130.VL_BC_PIS', 'F130.ALIQ_PIS', 'F130.VL_PIS',
     'F130.CST_COFINS', 'F130.VL_BC_COFINS', 'F130.ALIQ_COFINS', 'F130.VL_COFINS',
   ],
-  participante: ['periodo', '0150.COD_PART', '0150.NOME', '0150.CNPJ', '0150.CPF', '0150.IE', '0150.COD_MUN', 'ufParticipante', '0150.END', '0150.NUM', '0150.BAIRRO'],
-  produto: ['periodo', '0200.COD_ITEM', '0200.DESCR_ITEM', '0200.TIPO_ITEM', '0200.COD_NCM', '0200.UNID_INV', '0200.COD_LST', '0200.EX_IPI', '0200.COD_GEN', '0200.ALIQ_ICMS', 'qtd0205', 'qtd0206', 'qtd0208'],
+  participante: ['periodo', 'origemInclusao', '0150.COD_PART', '0150.NOME', '0150.CNPJ', '0150.CPF', '0150.IE', '0150.COD_MUN', 'ufParticipante', '0150.END', '0150.NUM', '0150.BAIRRO'],
+  produto: ['periodo', 'origemInclusao', '0200.COD_ITEM', '0200.DESCR_ITEM', '0200.TIPO_ITEM', '0200.COD_NCM', '0200.UNID_INV', '0200.COD_LST', '0200.EX_IPI', '0200.COD_GEN', '0200.ALIQ_ICMS', 'qtd0205', 'qtd0206', 'qtd0208'],
 };
 
 /**
@@ -185,7 +186,8 @@ export function dicaDaCelula(l: LinhaQualquer, col: Coluna | undefined, alvo: Al
 }
 
 /** Destaque da linha inteira. */
-export function estadoDaLinha(l: LinhaQualquer): 'normal' | 'nova' | 'editada' {
+export function estadoDaLinha(l: LinhaQualquer): 'normal' | 'nova' | 'editada' | 'pendente' {
+  if (temPendenciaSpedFiscal(l.reg) || (l.tipo === 'nota' && l.reg.filhos.some(temPendenciaSpedFiscal))) return 'pendente';
   const regs = [l.reg, l.pis, l.cofins];
   if (regs.some((r) => r?.estado === 'novo')) return 'nova';
   if (regs.some((r) => r?.estado === 'editado')) return 'editada';

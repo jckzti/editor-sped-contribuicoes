@@ -212,6 +212,20 @@ button:focus-visible {
   box-shadow: inset 0 -2px 0 var(--erro-borda);
 }
 
+.grade-linha.l-pendente .grade-celula {
+  background: var(--erro);
+  color: #891c1c;
+  box-shadow: none;
+}
+
+.grade-linha.l-pendente.sel .grade-celula {
+  background: #f9d1d1;
+}
+
+.grade-linha.l-pendente .marcador {
+  box-shadow: inset 3px 0 0 var(--erro-borda);
+}
+
 .grade-celula input {
   width: 100%;
   border: 1px solid var(--destaque);
@@ -481,6 +495,28 @@ button:focus-visible {
   padding: 6px 8px;
   text-align: left;
   color: var(--texto-fraco);
+}
+
+.variacao-apuracao.ligacao { padding: 0; background: transparent; font: inherit; }
+
+.inclusao-botoes-item { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 12px; }
+.inclusao-botoes-item button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+.inclusao-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+.inclusao-campos label { display: grid; gap: 4px; }
+
+.produto-campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 12px 0;
+}
+.produto-campos label { display: grid; gap: 4px; min-width: 0; }
+.produto-campos input, .produto-campos select { width: 100%; min-width: 0; box-sizing: border-box; }
+.produto-descricao { grid-column: span 2; }
+@media (max-width: 540px) {
+  .produto-campos { grid-template-columns: minmax(0, 1fr); }
+  .produto-descricao { grid-column: auto; }
 }
 
 .barra-secao {
@@ -1322,3 +1358,9 @@ fieldset.criterio p {
     flex-wrap: wrap;
   }
 }
+
+
+.participantes-busca { display: grid; gap: 4px; }
+.participantes-lista { max-height: 52vh; overflow: auto; }
+.participantes-lista th { position: sticky; top: 0; background: #eef1f5; }
+.participantes-lista table { width: 100%; }

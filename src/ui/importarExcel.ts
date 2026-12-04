@@ -178,6 +178,7 @@ function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoe
     if (erros.length !== antes) return;
     const r = novoRegistro(reg, valores);
     r.cadastroAvulso = true;
+    r.origemInclusao = 'excel';
     codigos.add(codigo);
     vistos.set(pai, codigos);
     plano.push({ e, pai, cnpj, r, referencia });
@@ -247,7 +248,7 @@ export function prepararExcel(bytes: ArrayBuffer, arquivo: string, aba: string, 
   if (jaIncluido()) erros.push('As inclusões desta planilha já foram aplicadas nesta sessão. Exporte uma nova planilha para continuar.');
   const cadastros = aba === 'Cadastros' ? novosCadastros(pasta, tipo, escrituracoes, erros) : [];
   for (const c of cadastros) mudancas.push(`${c.referencia}: incluir cadastro ${get(c.r, c.r.reg === '0150' ? 'COD_PART' : 'COD_ITEM')}`);
-  const importar = () => pacotes.map((p) => importarPacote(escrituracoes, p));
+  const importar = () => pacotes.map((p) => importarPacote(escrituracoes, p, { origemInclusao: 'excel' }));
   if (pacotes.length && !erros.length) {
     for (const [i, res] of simular(() => { aplicarPlano(plano); return importar(); }).entries()) {
       erros.push(...res.ignorados.map((d) => `${d.referencia ?? 'Inclusão'}: ${d.motivo}`));

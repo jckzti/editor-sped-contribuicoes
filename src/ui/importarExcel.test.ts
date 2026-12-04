@@ -32,7 +32,7 @@ function planilha(e: ReturnType<typeof escrituracao>, aba: string, tipo: TipoLin
   expect(titulos.slice(2)).toHaveLength(colunas(tipo).length);
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...titulos], ...dados.map((l) => [...l])]), aba);
-  for (const [nome, cabecalho] of Object.entries(extras ?? {})) XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...cabecalho]]), nome);
+  for (const [nome, cabecalho] of Object.entries(extras ?? {})) XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet(['titulos' in cabecalho ? [...cabecalho.titulos] : [...cabecalho]]), nome);
   const acrescentar = (nome: string, valores: Record<string, string>) => {
     const folha = pasta.Sheets[nome];
     const [campos] = XLSX.utils.sheet_to_json<string[]>(folha, { header: 1 });
@@ -54,6 +54,7 @@ it('atualiza cadastros, mantém novos produtos sem uso e rejeita planilha desatu
   expect(listar(e, '0200')).toHaveLength(1);
   previa.aplicar();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['Descrição revisada', 'NOVO']);
+  expect(listar(e, '0200').map((r) => r.origemInclusao)).toEqual([undefined, 'excel']);
   expect(p.previa().erros.join(' ')).toMatch(/mudou após a exportação/);
   desfazer();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['ITEM UM']);

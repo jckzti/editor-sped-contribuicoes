@@ -11,7 +11,7 @@ não existe servidor nem upload. A sessão continua disponível ao fechar e reab
 ## Como usar
 
 1. Adicione os arquivos `.txt` da EFD-Contribuições; eles ficam separados por empresa e período neste navegador.
-2. Escolha uma empresa, marque os períodos que vai trabalhar e clique em **Abrir períodos**.
+2. Escolha uma empresa, marque os períodos que vai trabalhar e clique em **Abrir períodos**. A biblioteca também permite excluir períodos selecionados ou todos os períodos de uma empresa, após confirmação.
 3. Nas grades (itens, notas, fretes, energia, outras operações), filtre, selecione e edite.
    Uma edição aplicada vale para todos os meses carregados que atendem ao filtro.
 4. Confira a aba **Apuração**: ela mostra, mês a mês, o antes e o depois de crédito,
@@ -30,6 +30,12 @@ o tour (`passosTour.ts`, subindo a versão) e o manual (`conteudoManual.ts`) na 
 O `npm test` falha quando eles ficam para trás. Detalhes e checklist em [`AGENTS.md`](AGENTS.md).
 
 ### Incluir documentos que não estão no arquivo
+
+Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens, notas de serviço e operações F100, ou em Cadastros para incluir participantes e produtos. O formulário permite selecionar cadastros existentes ou criar os necessários antes de confirmar.
+
+Em **Cadastros**, **Importar do SPED Fiscal** inclui os códigos de participantes (0150) e itens (0200) que faltam no mesmo período e estabelecimento. A coluna **Origem** mostra como o cadastro entrou. Após confirmar, use **Baixar relatório Excel** para obter a lista de inclusões.
+
+Em **Notas** ou **Itens de nota**, use **Importar do SPED Fiscal** para trazer C100/C170 do TXT ICMS/IPI sem duplicar notas. Em **Fretes (CT-e)**, o mesmo botão importa CT-e contratados (D100) e deixa D101/D105 pendentes de preenchimento. Em **Energia, água e gás**, importa contas de entrada (C500) e deixa C501/C505 para preenchimento. O editor inclui os cadastros 0150 e 0200 faltantes por código no estabelecimento e período, e marca em vermelho as linhas com pendência. Use **Baixar relatório Excel** para obter os registros incluídos e as recusas com motivo, sem duplicatas. Dados incompletos de PIS ou Cofins impedem o recálculo até o preenchimento.
 
 Nas abas **Documentos** e **Cadastros**, use **Exportar Excel** e **Importar de Excel** para editar a planilha e aplicar as mudanças com prévia. A planilha inclui todas as colunas do tipo selecionado, inclusive as ocultas na tela. O arquivo de Documentos traz abas para incluir notas e itens. O de Cadastros traz uma aba para novos participantes ou produtos, conforme o tipo selecionado. Para editar linhas existentes, mantenha a sessão aberta entre a exportação e a importação.
 

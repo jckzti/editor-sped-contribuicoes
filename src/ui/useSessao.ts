@@ -22,11 +22,15 @@ import { criteriosDe, definirCriterio, type EscolhasCriterios, type IdCriterio }
 import { estadoDe } from '../core/estado';
 import {
   carregarArquivosSalvos,
+  excluirArquivosSalvos,
+  type ExclusaoBiblioteca,
   guardarArquivo,
   guardarSessaoAtiva,
   listarArquivosSalvos,
   type ArquivoCatalogo,
 } from './persistencia';
+
+const AVISO_EXCLUSAO_EM_OUTRA_ABA = 'Um ou mais períodos foram excluídos em outra aba. As edições desses períodos não foram salvas.';
 
 export interface ErroArquivo {
   nomeArquivo: string;
@@ -49,6 +53,7 @@ export interface EstadoSessao {
   limparErrosArquivo: () => void;
   carregarArquivos: (arquivos: File[]) => Promise<void>;
   importarNaBiblioteca: (arquivos: File[]) => Promise<void>;
+  excluirDaBiblioteca: (alvo: ExclusaoBiblioteca) => Promise<void>;
   abrirPeriodos: (ids: string[]) => Promise<void>;
   voltarParaBiblioteca: () => Promise<void>;
   fechar: (id: string) => void;
@@ -119,11 +124,11 @@ export function useSessao(): EstadoSessao {
     if (restaurando || !empresaAtiva) return;
     let ativo = true;
     const timer = window.setTimeout(() => {
-      void guardarSessaoAtiva(sessao, desatualizada, relatorios).then(async () => {
+      void guardarSessaoAtiva(sessao, desatualizada, relatorios).then(async (excluidos) => {
         const itens = await listarArquivosSalvos();
         if (ativo) {
           setCatalogo(itens);
-          setErroPersistencia(null);
+          setErroPersistencia(excluidos.length ? AVISO_EXCLUSAO_EM_OUTRA_ABA : null);
         }
       }).catch((err) => {
         if (ativo) setErroPersistencia((err as Error)?.message ?? String(err));
@@ -159,7 +164,16 @@ export function useSessao(): EstadoSessao {
           const bytes = new Uint8Array(await f.arrayBuffer());
           const lido = abrirEscrituracao(bytes, f.name);
           if (empresaAtiva && lido.cnpj !== empresaAtiva) throw new Error('Este arquivo é de outra empresa. Volte à lista e abra essa empresa antes de acrescentá-lo.');
-          adicionarArquivo(sessao, bytes, f.name);
+          const configAntes = sessao.config;
+          const e = adicionarArquivo(sessao, bytes, f.name);
+          e.id = crypto.randomUUID();
+          try {
+            await guardarArquivo(e, sessao.escrituracoes.some((m) => m.alterada));
+          } catch (err) {
+            sessao.escrituracoes = sessao.escrituracoes.filter((m) => m !== e);
+            sessao.config = configAntes;
+            throw err;
+          }
         } catch (err) {
           erros.push({ nomeArquivo: f.name, mensagem: (err as Error)?.message ?? String(err) });
         }
@@ -186,8 +200,9 @@ export function useSessao(): EstadoSessao {
         const e = temporaria.escrituracoes[0];
         const idPeriodo = `${e.cnpj}|${e.periodo}`;
         if (chaves.has(idPeriodo)) throw new Error(`Já existe um arquivo de ${e.nome} no período ${e.periodo}.`);
-        chaves.add(idPeriodo);
+        e.id = crypto.randomUUID();
         await guardarArquivo(e);
+        chaves.add(idPeriodo);
       } catch (err) {
         erros.push({ nomeArquivo: f.name, mensagem: (err as Error)?.message ?? String(err) });
       }
@@ -201,6 +216,26 @@ export function useSessao(): EstadoSessao {
     }
     if (erros.length) setErrosArquivo((e) => [...e, ...erros]);
   }, [catalogo, sessao.config]);
+
+  const excluirDaBiblioteca = useCallback(async (alvo: ExclusaoBiblioteca) => {
+    setCarregando('Excluindo arquivos salvos...');
+    setErroPersistencia(null);
+    let excluiu = false;
+    try {
+      await excluirArquivosSalvos(alvo);
+      excluiu = true;
+      setCatalogo((itens) => itens.filter((m) => !alvo.ids.includes(m.id)));
+    } catch (err) {
+      setErroPersistencia((err as Error)?.message ?? String(err));
+    }
+    try {
+      setCatalogo(await listarArquivosSalvos());
+    } catch (err) {
+      if (excluiu) setErroPersistencia((err as Error)?.message ?? String(err));
+    } finally {
+      setCarregando(null);
+    }
+  }, []);
 
   const abrirPeriodos = useCallback(async (ids: string[]) => {
     if (!ids.length) return;
@@ -236,8 +271,9 @@ export function useSessao(): EstadoSessao {
     if (empresaAtiva) {
       setCarregando('Salvando os períodos desta empresa...');
       try {
-        await guardarSessaoAtiva(sessao, desatualizada, relatorios);
+        const excluidos = await guardarSessaoAtiva(sessao, desatualizada, relatorios);
         setCatalogo(await listarArquivosSalvos());
+        if (excluidos.length) setErroPersistencia(AVISO_EXCLUSAO_EM_OUTRA_ABA);
       } catch (err) {
         setErroPersistencia((err as Error)?.message ?? String(err));
         setCarregando(null);
@@ -342,6 +378,7 @@ export function useSessao(): EstadoSessao {
     limparErrosArquivo: () => setErrosArquivo([]),
     carregarArquivos,
     importarNaBiblioteca,
+    excluirDaBiblioteca,
     abrirPeriodos,
     voltarParaBiblioteca,
     fechar,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cnpjLegivel, plural } from './formato';
-import type { ArquivoCatalogo } from './persistencia';
+import { Dialogo } from './Dialogo';
+import type { ArquivoCatalogo, ExclusaoBiblioteca } from './persistencia';
 
 interface Props {
   catalogo: ArquivoCatalogo[];
@@ -10,6 +11,7 @@ interface Props {
   errosArquivo: { nomeArquivo: string; mensagem: string }[];
   aoImportar: (arquivos: File[]) => void;
   aoAbrir: (ids: string[]) => void;
+  aoExcluir: (alvo: ExclusaoBiblioteca) => Promise<void>;
   aoLimparErro: () => void;
 }
 
@@ -23,8 +25,11 @@ function periodo(m: string): string {
   return m.length === 6 ? `${m.slice(0, 4)}-${m.slice(4)}` : m;
 }
 
-export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArquivo, aoImportar, aoAbrir, aoLimparErro }: Props) {
+export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArquivo, aoImportar, aoAbrir, aoExcluir, aoLimparErro }: Props) {
   const [selecionados, setSelecionados] = useState<Record<string, string[]>>({});
+  const [exclusao, setExclusao] = useState<{ empresa: Empresa; arquivos: ArquivoCatalogo[]; todaEmpresa: boolean } | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const ocupado = restaurando || !!carregando || excluindo;
   const [sobre, setSobre] = useState(false);
   const empresas = useMemo(() => {
     const grupos = new Map<string, Empresa>();
@@ -38,10 +43,10 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
 
   useEffect(() => {
     setSelecionados((atual) => {
-      const novo = { ...atual };
+      const novo: Record<string, string[]> = {};
       for (const e of empresas) {
         const idsAtuais = new Set(e.arquivos.map((a) => a.id));
-        novo[e.cnpj] = (novo[e.cnpj] ?? []).filter((id) => idsAtuais.has(id));
+        novo[e.cnpj] = (atual[e.cnpj] ?? []).filter((id) => idsAtuais.has(id));
       }
       return novo;
     });
@@ -54,8 +59,33 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
     });
   };
 
+  const confirmar = async () => {
+    if (!exclusao || ocupado) return;
+    const { empresa, arquivos, todaEmpresa } = exclusao;
+    setExcluindo(true);
+    try {
+      await aoExcluir({ cnpj: empresa.cnpj, ids: arquivos.map((a) => a.id), todaEmpresa });
+    } finally {
+      setExclusao(null);
+      setExcluindo(false);
+    }
+  };
+
   return (
     <main className="biblioteca">
+      {exclusao && <Dialogo titulo={exclusao.todaEmpresa ? 'Excluir empresa?' : 'Excluir períodos selecionados?'}
+        aoFechar={() => { if (!excluindo) setExclusao(null); }}
+        rodape={<>
+          <button disabled={excluindo} onClick={() => setExclusao(null)}>Cancelar</button>
+          <button className="perigo" disabled={ocupado} onClick={() => void confirmar()}>
+            {excluindo ? 'Excluindo…' : 'Confirmar exclusão'}
+          </button>
+        </>}>
+        <p><strong>{exclusao.empresa.nome || 'Empresa sem nome'}</strong> · CNPJ {cnpjLegivel(exclusao.empresa.cnpj)}</p>
+        <p>Serão excluídos deste navegador os seguintes períodos e suas edições. Esta ação não pode ser desfeita.</p>
+        <ul>{[...exclusao.arquivos].sort((a, b) => a.periodo.localeCompare(b.periodo)).map((a) =>
+          <li key={a.id}>{periodo(a.periodo)}{a.alterada && ' · editado'}</li>)}</ul>
+      </Dialogo>}
       <header className="biblioteca-topo">
         <div>
           <h1>Escolha a empresa e os períodos</h1>
@@ -70,7 +100,7 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
         onDrop={(e) => {
           e.preventDefault();
           setSobre(false);
-          if (!restaurando && !carregando) {
+          if (!ocupado && !exclusao) {
             const arquivos = [...e.dataTransfer.files].filter((f) => /\.txt$/i.test(f.name));
             if (arquivos.length) aoImportar(arquivos);
           }
@@ -83,7 +113,7 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
             type="file"
             multiple
             accept=".txt,text/plain"
-            disabled={restaurando || !!carregando}
+            disabled={ocupado || !!exclusao}
             onChange={(e) => {
               const arquivos = [...(e.target.files ?? [])];
               if (arquivos.length) aoImportar(arquivos);
@@ -124,18 +154,24 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
                     <span className="fraco">CNPJ {cnpjLegivel(e.cnpj)} · {plural(e.arquivos.length, 'período salvo', 'períodos salvos')}</span>
                   </div>
                   <div className="biblioteca-acoes">
-                    <button onClick={() => setSelecionados((atual) => ({ ...atual, [e.cnpj]: todos ? [] : ids }))}>
+                    <button disabled={ocupado} onClick={() => setSelecionados((atual) => ({ ...atual, [e.cnpj]: todos ? [] : ids }))}>
                       {todos ? 'Limpar seleção' : 'Selecionar todos'}
                     </button>
-                    <button className="primario" disabled={!marcados.length || !!carregando || restaurando} onClick={() => aoAbrir(marcados)}>
+                    <button className="primario" disabled={!marcados.length || ocupado} onClick={() => aoAbrir(marcados)}>
                       Abrir {marcados.length ? plural(marcados.length, 'período', 'períodos') : 'períodos'}
+                    </button>
+                    <button className="perigo" disabled={!marcados.length || ocupado} onClick={() => setExclusao({
+                      empresa: e, arquivos: e.arquivos.filter((a) => marcados.includes(a.id)), todaEmpresa: false,
+                    })}>Excluir períodos selecionados</button>
+                    <button className="perigo" disabled={ocupado} onClick={() => setExclusao({ empresa: e, arquivos: e.arquivos, todaEmpresa: true })}>
+                      Excluir empresa
                     </button>
                   </div>
                 </header>
                 <div className="biblioteca-periodos">
                   {[...e.arquivos].sort((a, b) => b.periodo.localeCompare(a.periodo)).map((a) => (
                     <label key={a.id} className="biblioteca-periodo">
-                      <input type="checkbox" checked={marcados.includes(a.id)} onChange={() => alternar(e.cnpj, a.id)} disabled={!!carregando || restaurando} />
+                      <input type="checkbox" checked={marcados.includes(a.id)} onChange={() => alternar(e.cnpj, a.id)} disabled={ocupado} />
                       <span>{periodo(a.periodo)}</span>
                       {a.alterada && <span className="etiqueta alerta">editado</span>}
                       {a.apuracaoDesatualizada && <span className="etiqueta desatualizada">apuração pendente</span>}

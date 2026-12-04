@@ -84,6 +84,11 @@ export function alternarTudo(s: SelecaoLinhas, total: number): SelecaoLinhas {
   return todas ? selecaoVazia() : selecaoTudo();
 }
 
+/** Os índices só podem ser usados com as mesmas linhas, na mesma ordem. */
+export function selecaoDaGrade<T>(s: SelecaoLinhas, anteriores: readonly T[], atuais: readonly T[], igual: (a: T, b: T) => boolean): SelecaoLinhas {
+  return mesmoConjunto(anteriores, atuais, igual) ? s : selecaoVazia();
+}
+
 /**
  * Duas listas de linhas são "o mesmo conjunto, na mesma ordem" quando têm o mesmo
  * tamanho e, em cada posição, a mesma linha. Só assim os índices da seleção continuam

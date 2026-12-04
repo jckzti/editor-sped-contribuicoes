@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v17, manual v22.
+// Revisão: tour v43, manual v48.
 export const CARIMBO = {
-  versaoTour: 17,
-  versaoManual: 22,
-  roteiro: '7cc566e9',
+  versaoTour: 43,
+  versaoManual: 48,
+  roteiro: 'bf19062d',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -19,6 +19,7 @@ export const CARIMBO = {
     "aviso:APURACAO_CFOP_SEM_NAT_BC",
     "aviso:APURACAO_CHAVE_REPETIDA",
     "aviso:APURACAO_COD_CONT",
+    "aviso:APURACAO_CREDITO_NAO_CONCILIADO",
     "aviso:APURACAO_CREDITO_SUCESSAO",
     "aviso:APURACAO_CST_03",
     "aviso:APURACAO_CST_05",
@@ -29,6 +30,7 @@ export const CARIMBO = {
     "aviso:APURACAO_MISTO_BASE_PRESERVADA",
     "aviso:APURACAO_NAO_CONFERIDA",
     "aviso:APURACAO_ORIGINAL",
+    "aviso:APURACAO_ORIGINAL_INDISPONIVEL",
     "aviso:APURACAO_PRESUMIDO_AMBIGUO",
     "aviso:APURACAO_QUANTIDADE",
     "aviso:APURACAO_RATEIO_SEM_RECEITA",
@@ -96,6 +98,7 @@ export const CARIMBO = {
     "aviso:SALDO_TRANSF_OUTROS",
     "aviso:SEM_0110",
     "aviso:SEM_9999",
+    "aviso:SPED_FISCAL_TRIBUTACAO_PENDENTE",
     "aviso:VALOR_TRIBUTO",
     "aviso:VERIFICACAO_FALHOU",
     "aviso:VERSAO_LEIAUTE",
@@ -129,6 +132,12 @@ export const CARIMBO = {
     "opcao:FormulariosAcao.tsx:sempre=recalcular sempre (base × alíquota)",
     "opcao:ImportarDocumentos.tsx:insumo=insumo (industrialização ou prestação de serviço)",
     "opcao:ImportarDocumentos.tsx:revenda=revenda (comercialização)",
+    "opcao:IncluirRegistro.tsx:entrada=Entrada",
+    "opcao:IncluirRegistro.tsx:itens=Itens em nota existente",
+    "opcao:IncluirRegistro.tsx:nota=Nota fiscal com itens",
+    "opcao:IncluirRegistro.tsx:propria=Própria",
+    "opcao:IncluirRegistro.tsx:saida=Saída",
+    "opcao:IncluirRegistro.tsx:terceiros=Terceiros",
     "opcao:TelaCreditosNatureza.tsx:cofins=Cofins",
     "opcao:TelaCreditosNatureza.tsx:pis=PIS/Pasep",
     "opcao:TelaSaldosCredores.tsx:1100=PIS/Pasep (1100)",
