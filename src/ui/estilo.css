@@ -483,6 +483,8 @@ button:focus-visible {
   color: var(--texto-fraco);
 }
 
+.variacao-apuracao.ligacao { padding: 0; background: transparent; font: inherit; }
+
 .inclusao-botoes-item { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 12px; }
 .inclusao-botoes-item button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 

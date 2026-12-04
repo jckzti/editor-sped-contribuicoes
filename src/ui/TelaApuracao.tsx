@@ -4,8 +4,10 @@
  * antes de levar o arquivo para o PVA.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import type { ResumoApuracao, ResumoTributo } from '../core/apuracao/contrato';
+import type { ResumoApuracao } from '../core/apuracao/contrato';
 import type { Escrituracao } from '../core/modelo';
+import { DetalheVariacaoApuracao } from './DetalheVariacaoApuracao';
+import { brl, creditoTotal, INDICADORES_VARIACAO, valorIndicador, type IndicadorVariacao } from './variacaoApuracao';
 import { exportarExcel } from './exportarExcel';
 
 export interface MesApuracao {
@@ -23,31 +25,25 @@ export interface TelaApuracaoProps {
   desatualizada: boolean;
 }
 
-const brl = (centavos: number) =>
-  (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const mesLegivel = (periodo: string) => `${periodo.slice(4)}/${periodo.slice(0, 4)}`;
 
 /** Diferença formatada com sinal e cor (crédito a mais / imposto a menos é bom). */
-function Delta({ de, para, bomQuando }: { de: number; para: number; bomQuando: 'sobe' | 'desce' }) {
+function Delta({ de, para, bomQuando, rotulo, aoAbrir }: { de: number; para: number; bomQuando: 'sobe' | 'desce'; rotulo: string; aoAbrir: () => void }) {
   const d = para - de;
   if (d === 0) return <span className="fraco">—</span>;
   const bom = bomQuando === 'sobe' ? d > 0 : d < 0;
   return (
-    <span className={`delta ${bom ? 'bom' : 'ruim'}`}>
+    <button className={`ligacao variacao-apuracao delta ${bom ? 'bom' : 'ruim'}`} aria-label={rotulo} onClick={aoAbrir}>
       {d > 0 ? '+' : '−'}
       {brl(Math.abs(d))}
-    </span>
+    </button>
   );
-}
-
-function creditoTotal(t: ResumoTributo): number {
-  return t.creditos.reduce((s, c) => s + c.disponivel, 0);
 }
 
 export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
   const [tributo, setTributo] = useState<'pis' | 'cofins'>('pis');
   const [aberto, setAberto] = useState<string | null>(null);
+  const [variacaoAberta, setVariacaoAberta] = useState<{ id: string; indicador: IndicadorVariacao } | null>(null);
   const [mesSelecionado, setMesSelecionado] = useState<string | null>(null);
   const listaMeses = useRef<HTMLDivElement>(null);
   const [rolagem, setRolagem] = useState({ disponivel: false, fim: false });
@@ -82,8 +78,17 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
   if (!selecionado) return <p className="fraco">Nenhum mês carregado.</p>;
 
   const atual = selecionado.atual[tributo];
-  const original = selecionado.original?.[tributo] ?? atual;
+
   const multiempresa = ordenados.some((m) => m.escrituracao.cnpj !== selecionado.escrituracao.cnpj);
+
+  const mesVariacao = meses.find((m) => m.escrituracao.id === variacaoAberta?.id);
+  const variacao = (m: MesApuracao, indicador: IndicadorVariacao) => {
+    if (!m.original || m.naoRecalculada) return <span className="fraco">—</span>;
+    return <Delta de={valorIndicador(m.original[tributo], indicador)} para={valorIndicador(m.atual[tributo], indicador)}
+      bomQuando={indicador === 'credito' ? 'sobe' : 'desce'}
+      rotulo={`Detalhar variação de ${INDICADORES_VARIACAO[indicador].toLowerCase()} em ${mesLegivel(m.escrituracao.periodo)}`}
+      aoAbrir={() => setVariacaoAberta({ id: m.escrituracao.id, indicador })} />;
+  };
 
   const aoExportarExcel = () => {
     const cabecalhos = [
@@ -121,6 +126,10 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
 
   return (
     <div className="apuracao">
+      {variacaoAberta && mesVariacao?.original && <DetalheVariacaoApuracao
+        original={mesVariacao.original[tributo]} atual={mesVariacao.atual[tributo]} indicador={variacaoAberta.indicador}
+        mes={mesLegivel(mesVariacao.escrituracao.periodo)} empresa={mesVariacao.escrituracao.nome} tributo={tributo}
+        desatualizada={desatualizada} aoFechar={() => setVariacaoAberta(null)} />}
       <div className="barra-secao">
         <div className="seletor">
           <button className={tributo === 'pis' ? 'ativa' : ''} onClick={() => setTributo('pis')}>
@@ -143,23 +152,22 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
           <div className="cartao">
             <span className="rotulo">Crédito disponível</span>
             <strong className="num">{brl(creditoTotal(atual))}</strong>
-            <Delta de={creditoTotal(original)} para={creditoTotal(atual)} bomQuando="sobe" />
+            {variacao(selecionado, 'credito')}
           </div>
           <div className="cartao">
             <span className="rotulo">Contribuição apurada</span>
             <strong className="num">{brl(atual.contribuicaoNaoCumulativa + atual.contribuicaoCumulativa)}</strong>
-            <Delta de={original.contribuicaoNaoCumulativa + original.contribuicaoCumulativa}
-              para={atual.contribuicaoNaoCumulativa + atual.contribuicaoCumulativa} bomQuando="desce" />
+            {variacao(selecionado, 'contribuicao')}
           </div>
           <div className="cartao destaque">
             <span className="rotulo">A recolher não cumulativo</span>
             <strong className="num">{brl(atual.aRecolherNaoCumulativo)}</strong>
-            <Delta de={original.aRecolherNaoCumulativo} para={atual.aRecolherNaoCumulativo} bomQuando="desce" />
+            {variacao(selecionado, 'naoCumulativo')}
           </div>
           <div className="cartao destaque">
             <span className="rotulo">A recolher cumulativo</span>
             <strong className="num">{brl(atual.aRecolherCumulativo)}</strong>
-            <Delta de={original.aRecolherCumulativo} para={atual.aRecolherCumulativo} bomQuando="desce" />
+            {variacao(selecionado, 'cumulativo')}
           </div>
           <div className="cartao">
             <span className="rotulo">Saldo credor</span>
@@ -198,7 +206,6 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
           <tbody>
             {ordenados.map((m) => {
               const t = m.atual[tributo];
-              const o = m.original?.[tributo] ?? t;
               const id = m.escrituracao.id;
               const exp = aberto === id;
               const ativo = selecionado.escrituracao.id === id;
@@ -221,23 +228,19 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
                     </td>
                     <td className="num">{brl(creditoTotal(t))}</td>
                     <td className="num">
-                      <Delta de={creditoTotal(o)} para={creditoTotal(t)} bomQuando="sobe" />
+                      {variacao(m, 'credito')}
                     </td>
                     <td className="num">{brl(t.contribuicaoNaoCumulativa + t.contribuicaoCumulativa)}</td>
                     <td className="num">
-                      <Delta
-                        de={o.contribuicaoNaoCumulativa + o.contribuicaoCumulativa}
-                        para={t.contribuicaoNaoCumulativa + t.contribuicaoCumulativa}
-                        bomQuando="desce"
-                      />
+                      {variacao(m, 'contribuicao')}
                     </td>
                     <td className="num forte">{brl(t.aRecolherNaoCumulativo)}</td>
                     <td className="num">
-                      <Delta de={o.aRecolherNaoCumulativo} para={t.aRecolherNaoCumulativo} bomQuando="desce" />
+                      {variacao(m, 'naoCumulativo')}
                     </td>
                     <td className="num forte">{brl(t.aRecolherCumulativo)}</td>
                     <td className="num">
-                      <Delta de={o.aRecolherCumulativo} para={t.aRecolherCumulativo} bomQuando="desce" />
+                      {variacao(m, 'cumulativo')}
                     </td>
                     <td className="num">{t.saldoCredor ? brl(t.saldoCredor) : <span className="fraco">—</span>}</td>
                     <td>

@@ -13,6 +13,7 @@ function resumoTributo(e: Escrituracao, t: Tributo): ResumoTributo {
     ajustesAcrescimo: cent(r, 'VL_AJUS_ACRES'),
     ajustesReducao: cent(r, 'VL_AJUS_REDUC'),
     disponivel: cent(r, 'VL_CRED_DISP'),
+    diferido: cent(r, t.campoCredDif),
     descontado: cent(r, 'VL_CRED_DESC'),
     saldo: cent(r, 'SLD_CRED'),
   }));
@@ -32,6 +33,10 @@ function resumoTributo(e: Escrituracao, t: Tributo): ResumoTributo {
     creditoDescontado: v('VL_TOT_CRED_DESC'),
     creditoDescontadoAnteriores: v('VL_TOT_CRED_DESC_ANT'),
     contribuicaoCumulativa: v('VL_TOT_CONT_CUM_PER'),
+    deducoes: {
+      retencaoNaoCumulativa: v('VL_RET_NC'), outrasNaoCumulativas: v('VL_OUT_DED_NC'),
+      retencaoCumulativa: v('VL_RET_CUM'), outrasCumulativas: v('VL_OUT_DED_CUM'),
+    },
     aRecolher: v('VL_TOT_CONT_REC'),
     aRecolherNaoCumulativo: v('VL_CONT_NC_REC'),
     aRecolherCumulativo: v('VL_CONT_CUM_REC'),

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 37;
+export const VERSAO_MANUAL = 38;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -572,6 +572,7 @@ export const SECOES: Secao[] = [
       ),
       p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Rateio (0111)**, consulte a receita bruta declarada de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
       p('No **Bloco M**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
+      p('Clique no valor da **Variação** em um cartão ou na tabela para abrir a composição daquele mês e tributo. O relatório compara o Bloco M original com o atual e mostra os componentes do total. Para crédito e contribuição, também compara bases e valores por tipo e alíquota.'),
       p('Os cartões mostram somente o mês selecionado. Por padrão, aparece o mês mais recente. Clique em outro mês na tabela para trocar o resumo. A seleção continua ao alternar entre PIS/Pasep e Cofins. **Exportar Excel** inclui todos os meses da tabela.'),
       sub('Créditos por Natureza'),
       p('Na subaba **Créditos por Natureza**, escolha o mês e o tributo e clique no código da tabela 4.3.7 para abrir o detalhamento por CST. A base exibida é a parcela usada para apurar o crédito no M105 ou M505. Quando um crédito do M100 ou M500 tem vários detalhes, seu valor é distribuído pelas bases escrituradas (ou pelas quantidades, se for crédito por unidade) com arredondamento em centavos.'),

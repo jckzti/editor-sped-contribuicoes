@@ -101,6 +101,7 @@ export interface LinhaCreditoResumo {
   ajustesAcrescimo: number;
   ajustesReducao: number;
   disponivel: number;
+  diferido?: number;
   descontado: number;
   saldo: number;
 }
@@ -121,6 +122,7 @@ export interface ResumoTributo {
   creditoDescontado: number;
   creditoDescontadoAnteriores: number;
   contribuicaoCumulativa: number;
+  deducoes?: { retencaoNaoCumulativa: number; outrasNaoCumulativas: number; retencaoCumulativa: number; outrasCumulativas: number };
   aRecolher: number;
   aRecolherNaoCumulativo: number;
   aRecolherCumulativo: number;

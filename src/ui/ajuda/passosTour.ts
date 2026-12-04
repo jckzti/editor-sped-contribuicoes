@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 32;
+export const VERSAO_TOUR = 33;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -140,7 +140,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'antes-depois',
     titulo: '10. Ler o antes e o depois',
     texto:
-      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. **Exportar Excel** inclui todos os meses do tributo selecionado.',
+      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. Clique na variação para ver a composição. **Exportar Excel** inclui todos os meses.',
     tela: 'apuracao',
     ancoras: ['apuracao-quadro'],
     secaoManual: 'apuracao',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },
   32: { resumo: 'A inclusão de itens tem busca de CFOP e mostra a natureza de crédito configurada.', passos: ['cadastros'] },
   31: { resumo: 'A grade Serviços (NFS-e) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
   30: { resumo: 'A grade F100 tem um formulário próprio de inclusão.', passos: ['cadastros'] },
