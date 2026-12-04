@@ -9,13 +9,15 @@ import { fixarResiduosAtuais } from '../core/totais';
 import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { cnpjValido, periodoIso, spedParaIso } from '../core/util';
 
-export type TipoSpedFiscal = 'nota' | 'frete' | 'energia';
+export type TipoSpedFiscal = 'nota' | 'frete' | 'energia' | 'cadastros';
+const REG_CADASTRO = { '0150': 'COD_PART', '0200': 'COD_ITEM' } as const;
 
 interface NotaFiscal { nota: Registro; linha: number; operacao: string }
 interface ArquivoFiscal {
   cnpj: string; periodo: string; notas: NotaFiscal[];
   participantes: Map<string, Registro>; produtos: Map<string, Registro>; naturezas: Map<string, Registro>;
   unidades: Map<string, Registro>; linhasDosItens: Map<Registro, number>;
+  cadastros: NotaIncluidaFiscal[];
 }
 const REGISTRO_FISCAL = { nota: 'C100', frete: 'D100', energia: 'C500' } as const;
 const CAMPOS_C500_FISCAL = { COD_PART: 3, COD_MOD: 4, COD_SIT: 5, SER: 6, SUB: 7, NUM_DOC: 9,
@@ -30,7 +32,7 @@ function decodificar(bytes: Uint8Array): string {
 
 export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'): ArquivoFiscal {
   const bloco = tipo === 'frete' ? 'D' : 'C';
-  const regDoc = REGISTRO_FISCAL[tipo];
+  const regDoc = tipo === 'cadastros' ? undefined : REGISTRO_FISCAL[tipo];
   const linhas = decodificar(bytes).split(/\r?\n/);
   const campos = (linha: string) => linha.startsWith('|') ? linha.split('|').slice(1, -1) : [];
   const cab = campos(linhas[0]);
@@ -42,9 +44,10 @@ export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'):
   const arquivo: ArquivoFiscal = {
     cnpj, periodo: inicio.slice(4) + inicio.slice(2, 4), notas: [],
     participantes: cadastroVazio(), produtos: cadastroVazio(), naturezas: cadastroVazio(),
-    unidades: cadastroVazio(), linhasDosItens: new Map(),
+    unidades: cadastroVazio(), linhasDosItens: new Map(), cadastros: [],
   };
   let dentroDoBloco = false;
+  let dentroDoBlocoZero = false;
   let nota: Registro | null = null;
   let terminou = false;
   const cadastros = { '0150': arquivo.participantes, '0190': arquivo.unidades, '0200': arquivo.produtos, '0400': arquivo.naturezas };
@@ -53,11 +56,14 @@ export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'):
     const reg = partes[0];
     if (!reg) continue;
     if (reg === '9999') { terminou = true; break; }
+    if (reg === '0001') { dentroDoBlocoZero = true; continue; }
+    if (reg === '0990') { dentroDoBlocoZero = false; continue; }
     if (reg === bloco + '001') { dentroDoBloco = true; nota = null; continue; }
     if (reg === bloco + '990') { dentroDoBloco = false; nota = null; continue; }
     const dados: Registro = { reg, campos: partes, filhos: [], pai: null };
     if (Object.hasOwn(cadastros, reg)) cadastros[reg as keyof typeof cadastros].set(partes[1], dados);
-    if (!dentroDoBloco) continue;
+    if (tipo === 'cadastros' && dentroDoBlocoZero && Object.hasOwn(REG_CADASTRO, reg)) arquivo.cadastros.push({ nota: dados, linha: i + 1 });
+    if (!regDoc || !dentroDoBloco) continue;
     if (reg === regDoc) {
       // O C500 da EFD ICMS/IPI tem posições diferentes do C500 das Contribuições.
       nota = tipo === 'energia' ? novoRegistro('C500', Object.fromEntries(
@@ -213,11 +219,14 @@ function inserirComplementosPendentes(e: Escrituracao, destino: Registro, regist
   }
 }
 
-function obterCadastroFiscal(destino: Escrituracao, cad: CadastrosEstab, reg: '0150' | '0200' | '0190', origem: Registro) {
+function obterCadastroFiscal(destino: Escrituracao, cad: CadastrosEstab, reg: '0150' | '0200' | '0190', origem: Registro, avulso = false) {
   // Os campos comuns mantêm a ordem no leiaute das duas escriturações.
   const campos = leiaute.registros[reg].campos.slice(1);
-  const novo = novoRegistro(reg, Object.fromEntries(campos.map((c) => [c.nome, get(origem, c.nome)])));
+  const novo = novoRegistro(reg, Object.fromEntries(campos.map((c) => [c.nome, ler(origem, c.nome)])));
+  novo.origemInclusao = 'sped-fiscal';
+  if (avulso) novo.cadastroAvulso = true;
   inserir(destino, cad.r0140!, novo);
+  return novo;
 }
 
 function prepararCadastrosFiscais(destino: Escrituracao, arquivo: ArquivoFiscal, nota: Registro, itens: ItemImport[]): string | undefined {
@@ -246,14 +255,67 @@ function prepararCadastrosFiscais(destino: Escrituracao, arquivo: ArquivoFiscal,
 
 export interface RegistroFiscalRecusado { linha: number; registro: string; numero: string; motivo: string; item?: string }
 export interface NotaIncluidaFiscal { nota: Registro; linha: number }
+function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao, outras: Escrituracao[]) {
+  const cad = indices(destino).estabs.get(arquivo.cnpj)!;
+  const codigos = { '0150': new Set(cad.part.keys()), '0200': new Set(cad.item.keys()) };
+  for (const e of outras) {
+    if (e.periodo !== arquivo.periodo) continue;
+    const outro = indices(e).estabs.get(arquivo.cnpj);
+    if (!outro) continue;
+    for (const codigo of outro.part.keys()) codigos['0150'].add(codigo);
+    for (const codigo of outro.item.keys()) codigos['0200'].add(codigo);
+  }
+
+  const pendentes: RegistroFiscalRecusado[] = [];
+  const prontas: NotaIncluidaFiscal[] = [];
+  let duplicadas = 0;
+  for (const { nota, linha } of arquivo.cadastros) {
+    const reg = nota.reg as keyof typeof REG_CADASTRO;
+    const numero = ler(nota, REG_CADASTRO[reg]);
+    if (numero && codigos[reg].has(numero)) { duplicadas++; continue; }
+    const nome = ler(nota, reg === '0150' ? 'NOME' : 'DESCR_ITEM');
+    const unidade = reg === '0200' ? ler(nota, 'UNID_INV') : '';
+    const faltaUnidade = reg === '0200' && (!unidade || (!cad.unid.has(unidade) && !ler(arquivo.unidades.get(unidade), 'DESCR')));
+    const motivo = !numero ? 'Código não informado.' : !nome ? 'Nome ou descrição não informado.' : faltaUnidade
+      ? `Unidade de inventário ${unidade || '(vazia)'} sem cadastro 0190.` : '';
+    if (motivo) pendentes.push({ linha, registro: reg, numero, motivo });
+    else { codigos[reg].add(numero); prontas.push({ nota, linha }); }
+  }
+
+  return {
+    cnpj: arquivo.cnpj, periodo: periodoIso(arquivo.periodo), total: arquivo.cadastros.length, duplicadas,
+    pendentes, recusados: pendentes, prontas: prontas.length, tributacaoPendente: 0, avisos: [],
+    aplicar: () => executar('Importar cadastros do SPED Fiscal', () => {
+      const atual = indices(destino).estabs.get(arquivo.cnpj)!;
+      const unidades = new Set(atual.unid.keys());
+      return prontas.map(({ nota, linha }) => {
+        const reg = nota.reg as keyof typeof REG_CADASTRO;
+        const codigo = ler(nota, REG_CADASTRO[reg]);
+        if ((reg === '0150' ? atual.part : atual.item).has(codigo)) {
+          throw new Error('Os cadastros mudaram desde a prévia. Abra o TXT novamente para revisar.');
+        }
+        if (reg === '0200') {
+          const unidade = ler(nota, 'UNID_INV');
+          if (!unidades.has(unidade)) {
+            obterCadastroFiscal(destino, atual, '0190', arquivo.unidades.get(unidade)!);
+            unidades.add(unidade);
+          }
+        }
+        return { nota: obterCadastroFiscal(destino, atual, reg, nota, true), linha };
+      });
+    }),
+  };
+}
+
 export function prepararSpedFiscal(bytes: Uint8Array, abertas: Escrituracao[], outras: Escrituracao[] = [], tipo: TipoSpedFiscal = 'nota') {
   const arquivo = lerSpedFiscal(bytes, tipo);
   const frete = tipo === 'frete';
-  const regDoc = REGISTRO_FISCAL[tipo];
-  const regEstab = frete ? 'D010' : 'C010';
   const destinos = abertas.filter((e) => e.periodo === arquivo.periodo && indices(e).estabs.has(arquivo.cnpj));
   if (destinos.length !== 1) throw new Error(`Abra a escrituração de ${periodoIso(arquivo.periodo)} que contém o estabelecimento ${arquivo.cnpj}.`);
   const destino = destinos[0];
+  if (tipo === 'cadastros') return prepararCadastrosAvulsos(arquivo, destino, [...abertas, ...outras].filter((e) => e !== destino));
+  const regDoc = REGISTRO_FISCAL[tipo];
+  const regEstab = frete ? 'D010' : 'C010';
   const duplicadas: NotaFiscal[] = [];
   const pendentes: RegistroFiscalRecusado[] = [];
   const candidatas: { origem: NotaFiscal; dados: NotaImport | FreteImport | EnergiaImport }[] = [];

@@ -154,7 +154,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     const escolhidas = prefs.colunas[tipo];
     const existentes = new Map(todasColunas.map((c) => [c.id, c]));
     const ids = escolhidas?.filter((id) => existentes.has(id));
-    if (ids?.length && (tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
+    if (ids?.length && existentes.has('origemInclusao') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
     const padrao = colunasPadrao(tipo);
     const lista = (revisandoFiscal || revisaoErro || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
     return lista;
@@ -266,7 +266,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
-        {!cadastro && (tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
+        {(cadastro || tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
           ev.currentTarget.value = '';
@@ -274,7 +274,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         }} />
       </div>
 
-      {importarFiscal && <ImportarSpedFiscal tipo={tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
+      {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? 'cadastros' : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}

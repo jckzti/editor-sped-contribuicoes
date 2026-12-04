@@ -9,7 +9,22 @@ import { prepararSpedFiscal, type NotaIncluidaFiscal, type RegistroFiscalRecusad
 function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo: string, tipo: TipoSpedFiscal, recusados: RegistroFiscalRecusado[]) {
   const naoIncluidos = { titulos: ['Estabelecimento', 'Período', 'Linha no TXT', 'Registro', 'Número', 'Item', 'Motivo'],
     linhas: recusados.map((r) => [cnpj, periodo, r.linha, r.registro, r.numero, r.item ?? '', r.motivo]) };
-  const campos = (reg: 'C100' | 'C170') => leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
+  const campos = (reg: string) => leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
+  if (tipo === 'cadastros') {
+    const planilha = (reg: '0150' | '0200') => {
+      const nomes = campos(reg);
+      return { titulos: ['Estabelecimento', 'Período', 'Linha no TXT', 'Origem', ...nomes],
+        linhas: incluidas.filter(({ nota }) => nota.reg === reg).map(({ nota, linha }) =>
+          [cnpj, periodo, linha, 'SPED Fiscal', ...nomes.map((c) => get(nota, c))]) };
+    };
+    const participantes = planilha('0150');
+    exportarExcel(`sped-fiscal-cadastros-${cnpj}-${periodo}`, 'Participantes 0150', participantes.titulos, participantes.linhas,
+      { 'Itens 0200': planilha('0200'), 'Não incluídos': {
+        titulos: ['Estabelecimento', 'Período', 'Linha no TXT', 'Registro', 'Código', 'Motivo'],
+        linhas: recusados.map((r) => [cnpj, periodo, r.linha, r.registro, r.numero, r.motivo]),
+      } });
+    return;
+  }
   if (tipo !== 'nota') {
     const frete = tipo === 'frete';
     const reg = frete ? 'D100' : 'C500';
@@ -53,7 +68,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
   tipo: TipoSpedFiscal; escrituracoes: Escrituracao[]; versao: number; aoIncluir: () => void; aoFechar: () => void;
 }) {
   const frete = tipo === 'frete';
-  const documento = frete ? 'frete(s)' : tipo === 'energia' ? 'conta(s)' : 'nota(s)';
+  const documento = frete ? 'frete(s)' : tipo === 'energia' ? 'conta(s)' : tipo === 'cadastros' ? 'cadastro(s)' : 'nota(s)';
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [previa, setPrevia] = useState<(ReturnType<typeof prepararSpedFiscal> & { nome: string; versao: number }) | null>(null);
@@ -100,6 +115,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
         : <button className="primario" disabled={ocupado || !previa?.prontas || previa.versao !== versao} onClick={confirmar}>Confirmar importação</button>}
       {!incluidas && !!previa?.recusados.length && !previa.prontas && <button onClick={() => baixar([])}>Baixar relatório Excel</button>}
     </>}>
+    {tipo === 'cadastros' && <p>Importa participantes (0150) e itens (0200) do mesmo estabelecimento e período.</p>}
     {!incluidas && <label className="participantes-busca">TXT do SPED Fiscal (EFD ICMS/IPI)
       <input type="file" accept=".txt,text/plain" disabled={ocupado} onChange={(ev) => {
         const arquivo = ev.currentTarget.files?.[0];
@@ -107,7 +123,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
         if (arquivo) void ler(arquivo);
       }} />
     </label>}
-    {ocupado && <p role="status">{tipo === 'nota' ? 'Verificando notas e itens...' : 'Verificando documentos...'}</p>}
+    {ocupado && <p role="status">{tipo === 'nota' ? 'Verificando notas e itens...' : tipo === 'cadastros' ? 'Verificando cadastros...' : 'Verificando documentos...'}</p>}
     {erro && <p role="alert" className="aviso erro">{erro}</p>}
     {incluidas && <p role="status"><strong>{incluidas.length}</strong> {documento}{tipo === 'nota' && <> e <strong>{incluidas.reduce((s, i) => s + i.nota.filhos.length, 0)}</strong> item(ns)</>} incluídos.</p>}
     {previa && <>
@@ -115,7 +131,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       <p>{previa.total} {documento} no TXT · {previa.duplicadas} duplicada(s) ignorada(s) · {previa.prontas} apta(s) à inclusão · {previa.pendentes.length} não incluída(s)</p>
       {!!previa.tributacaoPendente && <p className="aviso alerta">{previa.tributacaoPendente} {tipo === 'nota' ? 'item(ns)' : documento} com PIS ou Cofins incompletos. {frete ? 'Os complementos D101 e D105 ficam pendentes de preenchimento.' : tipo === 'energia' ? 'Os complementos C501 e C505 ficam pendentes de preenchimento.' : 'Os campos serão mantidos como vieram no TXT.'} A apuração exige o preenchimento dos dados tributários pendentes.</p>}
       {!!previa.pendentes.length && <div className="participantes-lista">
-        <table><thead><tr><th>Linha no TXT</th><th>{frete ? 'Nº do CT-e' : tipo === 'energia' ? 'Nº da conta' : 'Nota'}</th><th>Motivo da não inclusão</th></tr></thead>
+        <table><thead><tr><th>Linha no TXT</th><th>{frete ? 'Nº do CT-e' : tipo === 'energia' ? 'Nº da conta' : tipo === 'cadastros' ? 'Código do cadastro' : 'Nota'}</th><th>Motivo da não inclusão</th></tr></thead>
           <tbody>{previa.pendentes.map((p) => <tr key={p.linha}><td>{p.linha}</td><td>{p.numero}</td><td>{p.motivo}</td></tr>)}</tbody>
         </table>
       </div>}

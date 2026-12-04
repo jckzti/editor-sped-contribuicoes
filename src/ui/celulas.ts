@@ -58,8 +58,8 @@ const PADRAO: Partial<Record<TipoLinhaTodos, string[]>> = {
     'F130.CST_PIS', 'F130.VL_BC_PIS', 'F130.ALIQ_PIS', 'F130.VL_PIS',
     'F130.CST_COFINS', 'F130.VL_BC_COFINS', 'F130.ALIQ_COFINS', 'F130.VL_COFINS',
   ],
-  participante: ['periodo', '0150.COD_PART', '0150.NOME', '0150.CNPJ', '0150.CPF', '0150.IE', '0150.COD_MUN', 'ufParticipante', '0150.END', '0150.NUM', '0150.BAIRRO'],
-  produto: ['periodo', '0200.COD_ITEM', '0200.DESCR_ITEM', '0200.TIPO_ITEM', '0200.COD_NCM', '0200.UNID_INV', '0200.COD_LST', '0200.EX_IPI', '0200.COD_GEN', '0200.ALIQ_ICMS', 'qtd0205', 'qtd0206', 'qtd0208'],
+  participante: ['periodo', 'origemInclusao', '0150.COD_PART', '0150.NOME', '0150.CNPJ', '0150.CPF', '0150.IE', '0150.COD_MUN', 'ufParticipante', '0150.END', '0150.NUM', '0150.BAIRRO'],
+  produto: ['periodo', 'origemInclusao', '0200.COD_ITEM', '0200.DESCR_ITEM', '0200.TIPO_ITEM', '0200.COD_NCM', '0200.UNID_INV', '0200.COD_LST', '0200.EX_IPI', '0200.COD_GEN', '0200.ALIQ_ICMS', 'qtd0205', 'qtd0206', 'qtd0208'],
 };
 
 /**

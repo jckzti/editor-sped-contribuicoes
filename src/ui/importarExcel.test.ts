@@ -54,6 +54,7 @@ it('atualiza cadastros, mantém novos produtos sem uso e rejeita planilha desatu
   expect(listar(e, '0200')).toHaveLength(1);
   previa.aplicar();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['Descrição revisada', 'NOVO']);
+  expect(listar(e, '0200').map((r) => r.origemInclusao)).toEqual([undefined, 'excel']);
   expect(p.previa().erros.join(' ')).toMatch(/mudou após a exportação/);
   desfazer();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['ITEM UM']);

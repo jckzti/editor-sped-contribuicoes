@@ -234,3 +234,39 @@ it('localiza apenas itens ligados ao erro de CFOP e deixa a grade limpa após co
   expect(linhasPendentesDeApuracao(e, 'item', afetados())).toEqual([]);
   expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
 });
+
+it('importa 0150 e 0200 avulsos por código, CNPJ e período e preserva a origem', () => {
+  const e = destino();
+  const outroMes = destino();
+  outroMes.periodo = '202412';
+  set(listar(outroMes, '0150')[0], 'COD_PART', 'F2');
+  const outroEstabelecimento = destino();
+  set(listar(outroEstabelecimento, '0140')[0], 'CNPJ', '11222333000181');
+  set(listar(outroEstabelecimento, '0150')[0], 'COD_PART', 'F2');
+  const cadastroNovo = pessoa.replace('|F1|', '|F2|').replace('|Fornecedor|', '|Novo fornecedor|');
+  const produtoCx = registro('0200', { COD_ITEM: 'I2', DESCR_ITEM: 'Produto em caixa', UNID_INV: 'CX', TIPO_ITEM: '01' });
+  const txt = utf8([`|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', pessoa.replace('|Fornecedor|', '|Nome que não deve sobrescrever|'), cadastroNovo, cadastroNovo,
+    '|0190|UN|Unidade|', '|0190|CX|Caixa|', produto, produtoCx, produtoCx, produtoCx.replace('|I2|', '|I3|').replace('|CX|', '|KG|'),
+    '|0990|11|', '|9999|13|', '']);
+  const registroSalvo = destino();
+  set(listar(registroSalvo, '0150')[0], 'COD_PART', 'F2');
+  expect(prepararSpedFiscal(txt, [e], [registroSalvo], 'cadastros')).toMatchObject({ prontas: 2, duplicadas: 4 });
+  const previa = prepararSpedFiscal(txt, [e], [outroMes, outroEstabelecimento], 'cadastros');
+  expect(previa).toMatchObject({ prontas: 3, duplicadas: 3, total: 7 });
+  expect(previa.recusados).toMatchObject([{ registro: '0200', numero: 'I3', motivo: 'Unidade de inventário KG sem cadastro 0190.' }]);
+  expect(listar(e, '0150')).toHaveLength(1);
+  const incluidos = previa.aplicar();
+  expect(incluidos.map(({ nota }) => nota.reg)).toEqual(['0150', '0200', '0200']);
+  expect(incluidos.every(({ nota }) => nota.cadastroAvulso)).toBe(true);
+  expect(linhasDe(e, 'participante').map((l) => valor(l, 'origemInclusao'))).toEqual(['SPED Contribuições', 'SPED Fiscal']);
+  expect(linhasDe(e, 'produto').map((l) => valor(l, 'origemInclusao'))).toEqual(['SPED Fiscal', 'SPED Fiscal']);
+  expect(listar(e, '0190').map((r) => get(r, 'UNID'))).toEqual(['UN', 'CX']);
+  expect(get(listar(e, '0150')[0], 'NOME')).toBe('Fornecedor');
+  expect(prepararSpedFiscal(txt, [e], [], 'cadastros')).toMatchObject({ prontas: 0, duplicadas: 6 });
+  expect(() => previa.aplicar()).toThrow(/mudaram desde a prévia/);
+  desfazer();
+  expect(listar(e, '0150')).toHaveLength(1);
+  expect(listar(e, '0200')).toHaveLength(0);
+  expect(listar(e, '0190')).toHaveLength(0);
+});

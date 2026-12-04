@@ -178,6 +178,7 @@ function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoe
     if (erros.length !== antes) return;
     const r = novoRegistro(reg, valores);
     r.cadastroAvulso = true;
+    r.origemInclusao = 'excel';
     codigos.add(codigo);
     vistos.set(pai, codigos);
     plano.push({ e, pai, cnpj, r, referencia });

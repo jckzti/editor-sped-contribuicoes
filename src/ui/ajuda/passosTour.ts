@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 42;
+export const VERSAO_TOUR = 43;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. O editor copia os cadastros que faltam e marca pendências em vermelho. Use **Baixar relatório Excel** para ver as recusas.',
+      'Use **Incluir** para lançar registros manualmente. Em **Cadastros**, **Importar do SPED Fiscal** traz participantes e itens do mesmo estabelecimento e período. Após confirmar, clique em **Baixar relatório Excel**. A coluna **Origem** indica como cada cadastro entrou.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  43: { resumo: 'Cadastros importa participantes e itens do SPED Fiscal, mostra a origem e gera relatório Excel.', passos: ['cadastros'] },
   42: { resumo: 'Ao alterar o filtro ou a busca, a grade limpa a seleção e mostra o resultado sem travar.', passos: ['filtrar'] },
   41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
   40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },

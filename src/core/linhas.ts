@@ -296,7 +296,7 @@ function construirCatalogo(tipo: TipoLinhaTodos): Catalogo {
     l.est?.reg === '0140' ? l.est.campos[iCnpj0140] ?? '' : l.est?.campos[1] ?? '',
   );
 
-  if (tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') {
+  if (cadastro || tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') {
     const origens = { 'sped-fiscal': 'SPED Fiscal', manual: 'Manual', excel: 'Arquivo Excel' };
     add({ id: 'origemInclusao', rotulo: 'Origem', tipo: 'texto', editavel: false, largura: 140, origem: 'registro' },
       ({ reg }) => reg.origemInclusao ? origens[reg.origemInclusao] : reg.estado === 'novo' ? 'Não identificada' : 'SPED Contribuições');

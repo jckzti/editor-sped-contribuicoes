@@ -67,6 +67,7 @@ export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores }
   if (!pai) throw new Error('Estabelecimento indisponível para cadastro.');
   const registro = novoRegistro(tipo, campos);
   registro.cadastroAvulso = true;
+  registro.origemInclusao = 'manual';
   inserir(e, pai, registro);
   return registro;
 }
