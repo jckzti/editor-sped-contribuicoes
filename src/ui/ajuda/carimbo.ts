@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v34, manual v39.
+// Revisão: tour v35, manual v40.
 export const CARIMBO = {
-  versaoTour: 34,
-  versaoManual: 39,
-  roteiro: 'd076d4b4',
+  versaoTour: 35,
+  versaoManual: 40,
+  roteiro: 'f4915d34',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -19,6 +19,7 @@ export const CARIMBO = {
     "aviso:APURACAO_CFOP_SEM_NAT_BC",
     "aviso:APURACAO_CHAVE_REPETIDA",
     "aviso:APURACAO_COD_CONT",
+    "aviso:APURACAO_CREDITO_NAO_CONCILIADO",
     "aviso:APURACAO_CREDITO_SUCESSAO",
     "aviso:APURACAO_CST_03",
     "aviso:APURACAO_CST_05",
@@ -29,6 +30,7 @@ export const CARIMBO = {
     "aviso:APURACAO_MISTO_BASE_PRESERVADA",
     "aviso:APURACAO_NAO_CONFERIDA",
     "aviso:APURACAO_ORIGINAL",
+    "aviso:APURACAO_ORIGINAL_INDISPONIVEL",
     "aviso:APURACAO_PRESUMIDO_AMBIGUO",
     "aviso:APURACAO_QUANTIDADE",
     "aviso:APURACAO_RATEIO_SEM_RECEITA",

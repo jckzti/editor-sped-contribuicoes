@@ -1,5 +1,6 @@
 /** Biblioteca local de arquivos, organizada por empresa e período no IndexedDB. */
-import type { ConfigApuracao } from '../core/apuracao';
+import { registrarOriginal, type ConfigApuracao } from '../core/apuracao';
+import { estadoDe as estadoApuracao, guardarEstado, marcarOriginalIndisponivel, type EstadoApuracao } from '../core/apuracao/estado';
 import type { Escrituracao } from '../core/modelo';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import type { Regra } from '../core/regras';
@@ -24,6 +25,7 @@ export interface ArquivoCatalogo {
 
 interface ArquivoSalvo {
   escrituracao: Escrituracao;
+  apuracaoOriginal?: EstadoApuracao;
   apuracaoDesatualizada: boolean;
   relatorio: RelatorioRecalculo | null;
 }
@@ -122,7 +124,7 @@ export async function guardarArquivo(e: Escrituracao, apuracaoDesatualizada = fa
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO], 'readwrite');
-    tx.objectStore(ARQUIVOS).put({ escrituracao: e, apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
+    tx.objectStore(ARQUIVOS).put({ escrituracao: e, apuracaoOriginal: estadoApuracao(e), apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
     tx.objectStore(CATALOGO).put(metadados(e, apuracaoDesatualizada), e.id);
     await concluir(tx);
   } finally {
@@ -179,7 +181,7 @@ export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: 
         // Um período excluído em outra aba só volta por uma importação explícita.
         if (!registro) { excluidos.push(e.id); return; }
         const relatorio = porId.get(e.id) ?? registro.relatorio;
-        arquivos.put({ escrituracao: e, apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
+        arquivos.put({ escrituracao: e, apuracaoOriginal: estadoApuracao(e), apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
         catalogo.put(metadados(e, apuracaoDesatualizada), e.id);
       };
     }
@@ -226,6 +228,11 @@ export async function carregarArquivosSalvos(ids: string[], configPadrao: Config
       }
     });
     await concluir(tx);
+    for (const { escrituracao: e, apuracaoOriginal, relatorio } of dados.arquivos) {
+      if (apuracaoOriginal) guardarEstado(e, apuracaoOriginal);
+      else if (e.alterada || relatorio?.processada) marcarOriginalIndisponivel(e);
+      else registrarOriginal(e);
+    }
     const stale = new Set(dados.catalogo.filter((m) => m.apuracaoDesatualizada).map((m) => m.id));
     return {
       escrituracoes: dados.arquivos.map((r) => r.escrituracao).sort((a, b) => a.periodo.localeCompare(b.periodo)),

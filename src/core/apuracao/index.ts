@@ -13,7 +13,7 @@ import { filhosDe, get, listar, type Aviso, type Escrituracao } from '../modelo'
 import { apurarTributo, type ContextoMes } from './apurar';
 import type { ConfigApuracao, PendenciaNaturezaReceita, RegraEstorno, ResultadoApuracao, ResumoApuracao } from './contrato';
 import { CRITERIOS, criteriosDe, criteriosExigidos } from './criterios';
-import { estadoDe, guardarEstado, type EstadoApuracao, type EstadoTributo, type FatosSaldoOriginal } from './estado';
+import { estadoDe, guardarEstado, originalIndisponivel, type EstadoApuracao, type EstadoTributo, type FatosSaldoOriginal } from './estado';
 import { aprenderEstornos } from './estornos';
 import { CST_RECEITA, extrairFontes, receitaPorTipo, type Fontes } from './fontes';
 import {
@@ -61,8 +61,10 @@ export function registrarOriginal(e: Escrituracao): void {
   const tributos = {} as Record<IdTributo, EstadoTributo>;
   const aprendido: NaturezasCnpj = { aprendido: {}, manual: {} };
   const misto = regimeMisto(e);
+  const dadosCreditoOriginais = {} as Record<IdTributo, string[]>;
   for (const t of TRIBUTOS) {
     const f = extrairFontes(e, t, cfg.cfopNatBc);
+    dadosCreditoOriginais[t.id] = dadosCredito(f);
     const ap = aprenderEstornos(e, t, f.estornos);
     const codRec: Record<string, string> = {};
     for (const m205 of listar(e, t.M205)) codRec[get(m205, 'NUM_CAMPO')] ??= get(m205, 'COD_REC');
@@ -113,6 +115,7 @@ export function registrarOriginal(e: Escrituracao): void {
   const estado: EstadoApuracao = {
     fatosSaldo: fatosSaldoOriginal(e),
     resumoOriginal: lerResumo(e),
+    dadosCreditoOriginais,
     tributos,
     receitaOriginal: receitaPorTipo(e, tributos.pis.aliquotasDiferenciadas),
     original0111: r0111
@@ -150,6 +153,7 @@ export function aprenderConfig(escrituracoes: Escrituracao[], base?: ConfigApura
     mesclarNaturezas(naturezas[cnpj], n);
   }
   for (const e of escrituracoes) {
+    if (originalIndisponivel(e)) continue;
     if (!estadoDe(e)) registrarOriginal(e);
     const est = estadoDe(e)!;
     // As regras do PIS e da Cofins são as mesmas (mesmas notas); usa as do PIS e completa com as da Cofins.
@@ -229,7 +233,7 @@ export function recalcularApuracao(escrituracoes: Escrituracao[], config: Config
   for (const e of escrituracoes) agrupar(porCnpj, e.cnpj, e);
   for (const [cnpj, lista] of porCnpj) {
     const ordenada = [...lista].sort((a, b) => (a.periodo < b.periodo ? -1 : a.periodo > b.periodo ? 1 : 0));
-    const semOriginal = new Set(ordenada.filter((e) => !estadoDe(e)));
+    const semOriginal = new Set(ordenada.filter((e) => !estadoDe(e) && !originalIndisponivel(e)));
     for (const e of semOriginal) registrarOriginal(e);
     // critérios (sem padrão): os da sessão sobrepostos pelos da empresa; pendente = não recalcula
     const escolhas = criteriosDe(config, cnpj);
@@ -482,12 +486,57 @@ function fmtAliqTexto(a: bigint): string {
   return f ? `${i},${f}` : i;
 }
 
+function conferirCreditoAntesDoServico(
+  e: Escrituracao, estado: EstadoApuracao, config: ConfigApuracao, fontes: Record<IdTributo, Fontes>,
+): Aviso[] {
+  if (!estado.dadosCreditoOriginais) return [];
+  const novoServico = (op: Fontes['creditos'][number]) => op.origem === 'A170' && op.reg.estado === 'novo';
+  if (!TRIBUTOS.some((t) => fontes[t.id].creditos.some((op) => novoServico(op) && op.base !== 0))) return [];
+  // A comparação antes da inclusão só é isolável se os demais insumos de crédito estiverem iguais.
+  if (TRIBUTOS.some((t) => {
+    const antes = estado.dadosCreditoOriginais![t.id];
+    const atuais = dadosCredito({ ...fontes[t.id], creditos: fontes[t.id].creditos.filter((op) => !novoServico(op)) });
+    return antes.length !== atuais.length || antes.some((v, i) => atuais[i] !== v);
+  })) return [];
+
+  const copia = structuredClone(e);
+  guardarEstado(copia, structuredClone(estado));
+  for (const item of listar(copia, 'A170')) {
+    if (item.estado === 'novo' && item.pai) item.pai.filhos = item.pai.filhos.filter((r) => r !== item);
+  }
+  const teste = recalcularUma(copia, config, { pis: null, cofins: null }, false).res;
+  const alertas: Aviso[] = [];
+  const saldo = (r: ResumoApuracao, t: IdTributo) => r[t].creditos.reduce((s, c) => s + c.disponivel, 0);
+  if (!teste.recalculada) {
+    alertas.push({
+      nivel: 'erro', codigo: 'APURACAO_CREDITO_NAO_CONCILIADO',
+      mensagem: 'A apuração anterior à inclusão do serviço não pôde ser refeita para conferência. O Bloco M foi mantido. Confira o crédito original e a inclusão no PVA.',
+    });
+    return alertas;
+  }
+  for (const t of TRIBUTOS) {
+    const original = saldo(estado.resumoOriginal, t.id);
+    const refeito = saldo(teste.resumo, t.id);
+    if (Math.abs(refeito - original) <= 1) continue;
+    alertas.push({
+      nivel: 'erro', codigo: 'APURACAO_CREDITO_NAO_CONCILIADO',
+      mensagem: `${t.nome}: antes do novo serviço, o crédito disponível refeito (${reais(refeito)}) já diverge do original (${reais(original)}). O Bloco M foi mantido. Confira os créditos de origem no PVA.`,
+    });
+  }
+  return alertas;
+}
+
 function recalcularUma(
   e: Escrituracao,
   config: ConfigApuracao,
   cadeias: Record<IdTributo, Encadeamento | null>,
+  conferirInclusao = true,
 ): ResultadoInterno {
   const avisos: Aviso[] = [];
+  if (originalIndisponivel(e)) {
+    avisos.push({ nivel: 'erro', codigo: 'APURACAO_ORIGINAL_INDISPONIVEL', mensagem: 'O Bloco M original desta escrituração salva não está disponível para conferir o recálculo. Confira a apuração no PVA ou recomece a partir do arquivo original.' });
+    return { res: { escrituracaoId: e.id, recalculada: false, avisos, resumo: lerResumo(e) }, levar: { pis: saldosDoArquivo(e, PIS), cofins: saldosDoArquivo(e, COFINS) } };
+  }
   if (!estadoDe(e)) {
     registrarOriginal(e);
     avisos.push({
@@ -534,6 +583,7 @@ function recalcularUma(
     }
   }
 
+  if (!erros.length && conferirInclusao) erros.push(...conferirCreditoAntesDoServico(e, estado, config, fontes));
   if (erros.length) {
     const vistos = new Set<string>();
     const unicos = erros.filter((a) => (vistos.has(a.mensagem) ? false : (vistos.add(a.mensagem), true)));
