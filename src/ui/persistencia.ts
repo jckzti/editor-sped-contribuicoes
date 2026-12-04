@@ -130,24 +130,61 @@ export async function guardarArquivo(e: Escrituracao, apuracaoDesatualizada = fa
   }
 }
 
-export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: boolean, relatorios: RelatorioRecalculo[] | null): Promise<void> {
+export type ExclusaoBiblioteca = { cnpj: string; ids: string[]; todaEmpresa: boolean };
+
+export async function excluirArquivosSalvos({ cnpj, ids, todaEmpresa }: ExclusaoBiblioteca): Promise<void> {
+  const db = await abrirBanco();
+  try {
+    const tx = db.transaction([ARQUIVOS, CATALOGO], 'readwrite');
+    const catalogo = tx.objectStore(CATALOGO);
+    const arquivos = tx.objectStore(ARQUIVOS);
+    const pedido = catalogo.getAll();
+    const selecionados = new Set(ids);
+    let listaMudou = false;
+    pedido.onsuccess = () => {
+      const atuais = (pedido.result as ArquivoCatalogo[]).filter((m) => m.cnpj === cnpj);
+      const apagar = atuais.filter((m) => selecionados.has(m.id));
+      if (!apagar.length || apagar.length !== selecionados.size || (todaEmpresa && apagar.length !== atuais.length)) {
+        listaMudou = true;
+        tx.abort();
+        return;
+      }
+      for (const { id } of apagar) {
+        arquivos.delete(id);
+        catalogo.delete(id);
+      }
+    };
+    try { await concluir(tx); } catch (err) {
+      if (listaMudou) throw new Error('A biblioteca mudou. Confira os períodos e confirme a exclusão novamente.');
+      throw err;
+    }
+  } finally {
+    db.close();
+  }
+}
+
+export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: boolean, relatorios: RelatorioRecalculo[] | null): Promise<string[]> {
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO, ESTADO], 'readwrite');
     tx.objectStore(ESTADO).put({ config: sessao.config, regras: sessao.regras }, 'global');
     const arquivos = tx.objectStore(ARQUIVOS);
     const catalogo = tx.objectStore(CATALOGO);
+    const excluidos: string[] = [];
     const porId = new Map((relatorios ?? []).map((r) => [r.escrituracaoId, r]));
     for (const e of sessao.escrituracoes) {
       const anterior = arquivos.get(e.id);
       anterior.onsuccess = () => {
         const registro = anterior.result as ArquivoSalvo | undefined;
-        const relatorio = porId.get(e.id) ?? registro?.relatorio ?? null;
+        // Um período excluído em outra aba só volta por uma importação explícita.
+        if (!registro) { excluidos.push(e.id); return; }
+        const relatorio = porId.get(e.id) ?? registro.relatorio;
         arquivos.put({ escrituracao: e, apuracaoDesatualizada, relatorio } satisfies ArquivoSalvo, e.id);
         catalogo.put(metadados(e, apuracaoDesatualizada), e.id);
       };
     }
     await concluir(tx);
+    return excluidos;
   } finally {
     db.close();
   }

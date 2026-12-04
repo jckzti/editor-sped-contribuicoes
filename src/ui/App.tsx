@@ -265,6 +265,7 @@ export function App() {
           errosArquivo={s.errosArquivo}
           aoImportar={(arquivos) => void s.importarNaBiblioteca(arquivos)}
           aoAbrir={(ids) => void s.abrirPeriodos(ids)}
+          aoExcluir={s.excluirDaBiblioteca}
           aoLimparErro={s.limparErrosArquivo}
         />
       </div>

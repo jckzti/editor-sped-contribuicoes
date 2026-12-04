@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 33;
+export const VERSAO_TOUR = 34;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -46,7 +46,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'carregar',
     titulo: '1. Carregar os arquivos',
     texto:
-      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos** dentro da empresa.',
+      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
     textoSemDados:
       'Comece adicionando os .txt, escolhendo uma empresa e marcando os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Enquanto isso, o tour segue em modo demonstrativo.',
     tela: null,
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  34: { resumo: 'A biblioteca permite excluir uma empresa ou períodos selecionados, com confirmação.', passos: ['carregar'] },
   33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },
   32: { resumo: 'A inclusão de itens tem busca de CFOP e mostra a natureza de crédito configurada.', passos: ['cadastros'] },
   31: { resumo: 'A grade Serviços (NFS-e) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },

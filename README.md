@@ -11,7 +11,7 @@ não existe servidor nem upload. A sessão continua disponível ao fechar e reab
 ## Como usar
 
 1. Adicione os arquivos `.txt` da EFD-Contribuições; eles ficam separados por empresa e período neste navegador.
-2. Escolha uma empresa, marque os períodos que vai trabalhar e clique em **Abrir períodos**.
+2. Escolha uma empresa, marque os períodos que vai trabalhar e clique em **Abrir períodos**. A biblioteca também permite excluir períodos selecionados ou todos os períodos de uma empresa, após confirmação.
 3. Nas grades (itens, notas, fretes, energia, outras operações), filtre, selecione e edite.
    Uma edição aplicada vale para todos os meses carregados que atendem ao filtro.
 4. Confira a aba **Apuração**: ela mostra, mês a mês, o antes e o depois de crédito,
