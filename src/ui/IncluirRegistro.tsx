@@ -404,11 +404,13 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
         </label>}
         {!notaSemItens && <>
         {itens.map((item, i) => <fieldset key={i}><legend>Item {i + 1}</legend>
-          <button type="button" onClick={() => setSelecionandoProduto(i)}>
-            Produto ou serviço: {item.produto.novo?.DESCR_ITEM || item.produto.codigo || 'Selecionar'}
-          </button>
-          {(Object.keys(CAMPO_ITEM) as CadastroItem[]).map((tipo) => <BotaoCadastro key={tipo} tipo={tipo} rotulo={nomeCadastro[tipo]}
-            valor={item[CAMPO_ITEM[tipo]]} abrir={() => setSelecionandoCadastroItem({ tipo, item: i })} />)}
+          <div className="inclusao-botoes-item">
+            <button type="button" onClick={() => setSelecionandoProduto(i)}>
+              Produto ou serviço: {item.produto.novo?.DESCR_ITEM || item.produto.codigo || 'Selecionar'}
+            </button>
+            {(Object.keys(CAMPO_ITEM) as CadastroItem[]).map((tipo) => <BotaoCadastro key={tipo} tipo={tipo} rotulo={nomeCadastro[tipo]}
+              valor={item[CAMPO_ITEM[tipo]]} abrir={() => setSelecionandoCadastroItem({ tipo, item: i })} />)}
+          </div>
           <Campos campos={CAMPOS_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />
           {itens.length > 1 && <button onClick={() => setItens(itens.filter((_, j) => j !== i))}>Remover item</button>}
         </fieldset>)}
