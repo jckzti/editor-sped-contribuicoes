@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 43;
+export const VERSAO_MANUAL = 44;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -572,6 +572,7 @@ export const SECOES: Secao[] = [
     resumo: 'Recalcular apuração refaz o bloco M e o bloco 1; quadro do antes e depois por mês, PIS e COFINS.',
     blocos: [
       p('**Exportar Excel** baixa o resumo mensal de PIS/Pasep ou COFINS, conforme o tributo selecionado. A planilha inclui os valores originais e atuais, as variações, o saldo credor e os avisos sobre valores desatualizados ou meses não recalculados.'),
+      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Bloco M** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule.'),
       p(
         'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Bloco M**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),

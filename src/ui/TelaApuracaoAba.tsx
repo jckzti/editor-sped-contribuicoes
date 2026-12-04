@@ -9,6 +9,7 @@ import { campoAlterado, get, idx, listar, type Escrituracao } from '../core/mode
 import { centavos } from '../core/dec';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import type { Sessao } from '../core/sessao';
+import { REGISTROS_FISCAIS_REVISAVEIS, temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { linhasDe } from '../core/linhas';
 import { agruparAvisos, AVISOS_DE_CRITERIO, mesesNaoRecalculados } from './apuracaoUi';
 import { ResumoCriterios } from './CriteriosApuracao';
@@ -76,13 +77,14 @@ export interface TelaApuracaoAbaProps {
   /** Empresas com critério da apuração sem escolha. */
   pendencias: PendenciaCriterios[];
   aoAbrirCriterios: () => void;
+  aoRevisarSpedFiscal: (tipo: TipoPendenciaSpedFiscal) => void;
   subaba: SubabaApuracao;
   aoTrocarSubaba: (subaba: SubabaApuracao) => void;
   criterios?: ReactNode;
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, subaba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarSpedFiscal, subaba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
@@ -122,6 +124,21 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
     return out;
   }, [escrituracoes, versao, relatorios]);
 
+  const revisarFiscal = (Object.keys(REGISTROS_FISCAIS_REVISAVEIS) as TipoPendenciaSpedFiscal[]).flatMap((tipo) => {
+    const quantidade = escrituracoes.reduce((n, e) => n + listar(e, REGISTROS_FISCAIS_REVISAVEIS[tipo]).filter(temPendenciaSpedFiscal).length, 0);
+    return quantidade ? [{ tipo, quantidade }] : [];
+  });
+  const rotulosFiscal = { item: 'Itens de nota', frete: 'Fretes (CT-e)', energia: 'Energia, água e gás' };
+  const avisoFiscal = revisarFiscal.length > 0 && <div className="aviso alerta forte" role="status">
+    <strong>Tributação pendente no SPED Fiscal.</strong>{' '}
+    Abra a grade indicada e complete o PIS e a Cofins. Em contas e fretes, informe também o valor do item. No frete, informe a natureza do frete. Quando houver crédito, preencha a base, a alíquota, o valor e a natureza da base aplicável. Depois, recalcule.
+    <div className="barra-secao envolve">
+      {revisarFiscal.map(({ tipo, quantidade }) => <button key={tipo} onClick={() => aoRevisarSpedFiscal(tipo)}>
+        {rotulosFiscal[tipo]} ({inteiro(quantidade)})
+      </button>)}
+    </div>
+  </div>;
+
   const recalcularAgora = () => {
     try {
       aoRecalcular();
@@ -146,7 +163,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
   const meses_ = (lista: string[]) => (lista.length > 6 ? `${lista.length} meses` : lista.join(', '));
   const alertaNaoConferidos = naoConferidos.servico + naoConferidos.f120 + naoConferidos.f130 > 0;
   const erroVisivel = erro ?? erroExterno;
-  const totalMensagens = grupos.length + [desatualizada, naoRecalculados.length, alertaNaoConferidos, pendCriterios.length, erroVisivel, pendencias.length].filter(Boolean).length;
+  const totalMensagens = grupos.length + [desatualizada, naoRecalculados.length, alertaNaoConferidos, pendCriterios.length, erroVisivel, pendencias.length, revisarFiscal.length].filter(Boolean).length;
 
   return (
     <div className="apuracao">
@@ -176,10 +193,12 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
             {alteradas > 0 && ` ${plural(alteradas, 'mês alterado', 'meses alterados')} desde a carga.`}
           </span>
         </div>
+        {avisoFiscal}
         <TelaApuracao meses={meses} desatualizada={desatualizada} />
       </section>
 
       <section className="apuracao" role="tabpanel" id="apuracao-painel-mensagens" aria-labelledby="apuracao-aba-mensagens" hidden={subaba !== 'mensagens'}>
+        {avisoFiscal}
         {!totalMensagens && <p className="fraco">Nenhuma mensagem de apuração.</p>}
         {desatualizada && (
           <div className="aviso alerta forte" role="status">

@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { configPadrao, recalcularApuracao, registrarOriginal } from '../core/apuracao';
+import { editarCampos } from '../core/edicao';
 import { verificarPerfil } from '../core/apuracao/perfil';
 import { colunas, linhasDe, valor } from '../core/linhas';
 import { get, listar, novoRegistro, set } from '../core/modelo';
@@ -19,9 +21,9 @@ const item = registro('C170', { NUM_ITEM: '3', COD_ITEM: 'I1', DESCR_COMPL: 'Lot
 function destino() {
   return abrirEscrituracao(utf8([
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
-    '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`, pessoa, '|0990|4|',
+    '|0001|0|', '|0110|1|2|1||', '|0111|1000|0|0|0|1000|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`, pessoa, '|0990|6|',
     '|C001|0|', `|C010|${cnpj}|2|`, nota('10'), item, '|C990|5|',
-    '|D001|1|', '|D990|2|', '|M001|1|', '|M990|2|', '|9001|0|', '|9990|2|', '|9999|16|', '',
+    '|D001|1|', '|D990|2|', '|M001|1|', '|M990|2|', '|9001|0|', '|9990|2|', '|9999|18|', '',
   ]), 'contribuicoes.txt');
 }
 const fiscal = utf8([
@@ -92,6 +94,8 @@ it('confere duplicidade em períodos salvos e recusa TXT incompatível', () => {
 
 it('importa contas C500 usando as posições do SPED Fiscal, preservando a apuração pendente', () => {
   const e = destino();
+  registrarOriginal(e);
+  const cfg = { ...configPadrao(), saldoCredor: 'somente-mes', ordemUsoCredito: 'anteriores-primeiro', receitaBruta0111: 'manter', preservarRetencaoCredito: false } as const;
   const campos = Array<string>(34).fill('');
   const chave = '4'.repeat(43) + '8';
   Object.assign(campos, { 0: 'C500', 1: '0', 2: '1', 3: 'F1', 4: '66', 5: '00', 6: '1', 7: '2',
@@ -111,6 +115,9 @@ it('importa contas C500 usando as posições do SPED Fiscal, preservando a apura
   const previa = prepararSpedFiscal(txt, [e], [], 'energia');
   expect(previa, JSON.stringify(previa.pendentes)).toMatchObject({ total: 5, prontas: 3, duplicadas: 1, tributacaoPendente: 3 });
   expect(previa.pendentes[0].motivo).toMatch(/documentos de entrada/);
+  previa.aplicar();
+  desfazer();
+  expect(listar(e, 'C500')).toHaveLength(0);
   const [incluida] = previa.aplicar();
   const camposEsperados = { NUM_DOC: '72', SUB: '2', DT_ENT: '11012025', VL_DOC: '300,50', VL_ICMS: '50,11', CHV_DOCe: chave };
   for (const [campo, valorEsperado] of Object.entries(camposEsperados)) expect(get(incluida.nota, campo)).toBe(valorEsperado);
@@ -118,15 +125,13 @@ it('importa contas C500 usando as posições do SPED Fiscal, preservando a apura
   expect(linhas.map((l) => valor(l, 'origemInclusao'))).toEqual(['SPED Fiscal', 'SPED Fiscal', 'SPED Fiscal']);
   expect(prepararSpedFiscal(txt, [e], [], 'energia')).toMatchObject({ prontas: 0, duplicadas: 4 });
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(true);
+  expect(recalcularApuracao([e], cfg)[0]).toMatchObject({ recalculada: false, avisos: expect.arrayContaining([expect.objectContaining({ codigo: 'SPED_FISCAL_TRIBUTACAO_PENDENTE' })]) });
   for (const linha of linhas) {
     expect(get(linha.pis!, 'VL_PIS')).toBe('');
     expect(get(linha.cofins!, 'VL_COFINS')).toBe('');
-    set(linha.pis!, 'VL_ITEM', '300,50');
-    set(linha.pis!, 'CST_PIS', '70');
-    set(linha.cofins!, 'VL_ITEM', '300,50');
-    set(linha.cofins!, 'CST_COFINS', '70');
+    expect(editarCampos(linha, { 'C501.VL_ITEM': '300,50', 'C501.CST_PIS': '70', 'C505.VL_ITEM': '300,50', 'C505.CST_COFINS': '70' }).ok).toBe(true);
   }
   expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
-  desfazer();
-  expect(listar(e, 'C500')).toHaveLength(0);
+  const resultado = recalcularApuracao([e], cfg)[0];
+  expect(resultado, JSON.stringify(resultado.avisos)).toMatchObject({ recalculada: true });
 });

@@ -3,6 +3,19 @@ import tabelas from './tabelas.json';
 import { normalizarNumero } from './util';
 import { get, leiaute, type Registro } from './modelo';
 
+export const REGISTROS_FISCAIS_REVISAVEIS = { item: 'C170', frete: 'D100', energia: 'C500' } as const;
+export type TipoPendenciaSpedFiscal = keyof typeof REGISTROS_FISCAIS_REVISAVEIS;
+
+export function temPendenciaSpedFiscal(r: Registro): boolean {
+  if (r.origemInclusao !== 'sped-fiscal') return false;
+  if (r.reg === 'C170') {
+    return !!r.pai && !['02', '03', '04', '05'].includes(get(r.pai, 'COD_SIT'))
+      && (pendenciaSpedFiscal(r, 'PIS') || pendenciaSpedFiscal(r, 'COFINS'));
+  }
+  return (r.reg === 'C500' || r.reg === 'D100')
+    && (pendenciaDocumentoSpedFiscal(r, 'PIS') || pendenciaDocumentoSpedFiscal(r, 'COFINS'));
+}
+
 export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'COFINS'): boolean {
   if (['02', '03', '04', '05'].includes(get(doc, 'COD_SIT'))) return false;
   const frete = doc.reg === 'D100';

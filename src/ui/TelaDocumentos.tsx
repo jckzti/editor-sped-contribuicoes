@@ -8,6 +8,7 @@
  * em uma ação.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
 import type { Escrituracao } from '../core/modelo';
@@ -63,6 +64,7 @@ export interface EstadoDocumentos {
   busca: string;
   ordem: { coluna: string; desc: boolean } | null;
   aplicado: AplicadoLote | null;
+  revisarSpedFiscal?: TipoPendenciaSpedFiscal;
 }
 
 export const estadoDocumentosInicial = (): EstadoDocumentos => ({ filtros: [], busca: '', ordem: null, aplicado: null });
@@ -102,7 +104,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     return out;
   }, [escrituracoes, versao, tipos]);
 
-  const linhasBase = useMemo(() => linhasDeTodas(escrituracoes, tipo), [escrituracoes, tipo, versao]);
+  const revisandoFiscal = estado.revisarSpedFiscal === tipo;
+  const linhasBase = useMemo(() => {
+    const todas = linhasDeTodas(escrituracoes, tipo);
+    return revisandoFiscal ? todas.filter((l) => temPendenciaSpedFiscal(l.reg)) : todas;
+  }, [escrituracoes, tipo, versao, revisandoFiscal]);
 
   const filtrosMotor = useMemo(() => montarFiltros(filtros), [filtros]);
 
@@ -136,9 +142,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     const existentes = new Map(todasColunas.map((c) => [c.id, c]));
     const ids = escolhidas?.filter((id) => existentes.has(id));
     if (ids?.length && (tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
-    const lista = (ids?.length ? ids : colunasPadrao(tipo)).map((id) => existentes.get(id)!);
+    const padrao = colunasPadrao(tipo);
+    const lista = (revisandoFiscal || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
     return lista;
-  }, [tipo, prefs.colunas, todasColunas]);
+  }, [tipo, prefs.colunas, todasColunas, revisandoFiscal]);
 
   const colunasGrade = useMemo<ColunaGrade[]>(
     () =>
@@ -289,6 +296,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           )}
         </Dialogo>
       )}
+
+      {revisandoFiscal && <div className="aviso alerta barra-secao envolve" role="status">
+        <span>{linhasBase.length ? 'Somente registros importados do SPED Fiscal com tributação pendente.' : 'Tributação preenchida. Volte a Apuração para recalcular.'}</span>
+        <button onClick={() => aoMudarEstado({ revisarSpedFiscal: undefined })}>Mostrar todos os registros</button>
+      </div>}
 
       <ConstrutorFiltros
         tipo={tipo}

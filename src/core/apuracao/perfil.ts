@@ -11,7 +11,7 @@ import type { Tributo } from './tributos';
 import { aliqEsc, fmtAliq, SITUACOES_FORA } from './util';
 import { codigoReceitaMista, regimeMisto } from './misto';
 import type { EstadoTributo } from './estado';
-import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../tributacaoSpedFiscal';
+import { temPendenciaSpedFiscal } from '../tributacaoSpedFiscal';
 import { saldoCredorEditado } from '../saldosCredores';
 
 /** Registros cuja presença impede o recálculo (o motor não sabe apurá-los). */
@@ -56,12 +56,9 @@ export function verificarPerfil(e: Escrituracao): Aviso[] {
     mensagem: 'Apuração não recalculada para preservar a edição manual do 1100 ou 1500. No PVA, confira a consistência do bloco M e dos saldos dos meses seguintes.',
   }];
   const avisos: Aviso[] = [];
-  const faltam = listar(e, 'C170').filter((r) => r.origemInclusao === 'sped-fiscal' && r.pai && !SITUACOES_FORA.has(get(r.pai, 'COD_SIT'))
-    && (pendenciaSpedFiscal(r, 'PIS') || pendenciaSpedFiscal(r, 'COFINS'))).length;
-  const fretesPendentes = listar(e, 'D100').filter((r) => r.origemInclusao === 'sped-fiscal'
-    && (pendenciaDocumentoSpedFiscal(r, 'PIS') || pendenciaDocumentoSpedFiscal(r, 'COFINS'))).length;
-  const contasPendentes = listar(e, 'C500').filter((r) => r.origemInclusao === 'sped-fiscal'
-    && (pendenciaDocumentoSpedFiscal(r, 'PIS') || pendenciaDocumentoSpedFiscal(r, 'COFINS'))).length;
+  const faltam = listar(e, 'C170').filter(temPendenciaSpedFiscal).length;
+  const fretesPendentes = listar(e, 'D100').filter(temPendenciaSpedFiscal).length;
+  const contasPendentes = listar(e, 'C500').filter(temPendenciaSpedFiscal).length;
   if (faltam || fretesPendentes || contasPendentes) avisos.push({ nivel: 'erro', codigo: 'SPED_FISCAL_TRIBUTACAO_PENDENTE',
     mensagem: `Apuração não recalculada: ${faltam} item(ns) de mercadorias e ${fretesPendentes} frete(s) e ${contasPendentes} conta(s) de energia, água ou gás importados do SPED Fiscal têm PIS ou Cofins incompletos. Preencha os campos tributários antes de recalcular.` });
   const presentes = new Set<string>();

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 38;
+export const VERSAO_TOUR = 39;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Os avisos e as pendências ficam na subaba **Mensagens**.',
+      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. Os motivos de recusa ficam em **Mensagens**.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
   38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   37: { resumo: 'Fretes (CT-e) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
