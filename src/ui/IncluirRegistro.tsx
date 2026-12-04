@@ -43,6 +43,28 @@ function Campos({ campos, valores, mudar }: {
 }
 
 
+const CAMPOS_PRODUTO = [
+  ['COD_ITEM', 'Código do item *'], ['DESCR_ITEM', 'Descrição *'], ['TIPO_ITEM', 'Tipo de item *'],
+  ['COD_BARRA', 'Código de barras'], ['COD_ANT_ITEM', 'Código anterior'], ['COD_NCM', 'NCM'],
+  ['EX_IPI', 'EX da TIPI'], ['COD_GEN', 'Gênero do item'], ['COD_LST', 'Código do serviço'], ['ALIQ_ICMS', 'Alíquota de ICMS'],
+];
+const TIPOS_PRODUTO = Object.entries(leiaute.registros['0200'].campos.find((campo) => campo.nome === 'TIPO_ITEM')!.valores!)
+  .sort(([a], [b]) => Number(a) - Number(b));
+
+function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valores) => void }) {
+  return <div className="produto-campos">
+    {CAMPOS_PRODUTO.map(([id, rotulo]) => <label key={id} className={id === 'DESCR_ITEM' ? 'produto-descricao' : undefined}>
+      {rotulo}
+      {id === 'TIPO_ITEM'
+        ? <select value={valores[id] ?? ''} onChange={(ev) => mudar({ ...valores, [id]: ev.target.value })}>
+          <option value="">Selecione</option>
+          {TIPOS_PRODUTO.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
+        </select>
+        : <input value={valores[id] ?? ''} onChange={(ev) => mudar({ ...valores, [id]: ev.target.value })} />}
+    </label>)}
+  </div>;
+}
+
 function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
   tipo: '0150' | '0200'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
   aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
@@ -63,14 +85,15 @@ function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVo
       || (/^[\d./-]+$/.test(termo) && doc.includes(termo.replace(/\D/g, '')));
   });
   return <Dialogo key={novo ? 'novo' : 'lista'} titulo={pessoa ? (novo ? 'Novo participante (0150)' : 'Selecionar participante') : (novo ? 'Novo produto ou serviço (0200)' : 'Selecionar produto ou serviço')}
-    tamanho="largo" aoFechar={aoVoltar} rodape={<>
+    tamanho={novo && !pessoa ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
       <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
       {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
         : <button className="primario" onClick={() => { setNovo(atual.novo ?? {}); setUnidade(atual.unidade ?? VAZIA); }}>Criar novo cadastro</button>}
     </>}>
     {novo ? <>
       <p>O cadastro será gravado junto com a nota ao confirmar a inclusão.</p>
-      <Campos campos={camposCadastro(tipo)} valores={novo} mudar={setNovo} />
+      {pessoa ? <Campos campos={camposCadastro('0150')} valores={novo} mudar={setNovo} />
+        : <CamposProduto valores={novo} mudar={setNovo} />}
       {!pessoa && <SeletorCadastro e={destino.e} cnpj={destino.cnpj} tipo="0190" rotulo="Unidade de inventário" valor={unidade} mudar={setUnidade} />}
     </> : <>
       <label className="participantes-busca">{pessoa ? 'Buscar por nome, CNPJ, CPF ou código' : 'Buscar por código, descrição ou NCM'}
@@ -243,7 +266,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
     aoVoltar={() => setSelecionandoProduto(null)} />;
 
   return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
-    tamanho="largo" aoFechar={aoFechar} rodape={<>
+    tamanho={cadastro === '0200' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
       <button className="primario" disabled={!alvo} onClick={() => {
         if (!previa) return revisar();
@@ -270,7 +293,9 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
       </label>
       {!alvo && <p>Nenhum estabelecimento disponível nas escriturações carregadas.</p>}
       {alvo && (cadastro ? <>
-        <Campos campos={camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
+        {cadastro === '0200'
+          ? <CamposProduto valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
+          : <Campos campos={camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
         {cadastro === '0200' && <SeletorCadastro e={alvo.e} cnpj={alvo.cnpj} tipo="0190" rotulo="Unidade de inventário"
           valor={dadosCadastro.unidade ?? VAZIA} mudar={(unidade) => setDadosCadastro({ ...dadosCadastro, unidade })} />}
       </> : <>
