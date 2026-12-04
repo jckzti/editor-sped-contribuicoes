@@ -9,7 +9,7 @@ function arquivo() {
   return lerSped(new TextEncoder().encode([
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
-    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|C001|1|', '|C990|2|', '|9001|0|', '|9990|2|', '|9999|9|', '',
+    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|', '|C001|1|', '|C990|2|', '|F001|1|', '|F990|2|', '|9001|0|', '|9990|2|', '|9999|11|', '',
   ].join('\n')), 'sintetica.txt');
 }
 
@@ -52,6 +52,23 @@ it('simula sem gravar, inclui nota com o participante escolhido e desfaz cadastr
   expect(listar(e, 'C100')).toHaveLength(0);
   expect(listar(e, '0200')).toHaveLength(0);
   expect(listar(e, '0150')).toHaveLength(1);
+});
+
+it('vincula F100 ao código selecionado e rejeita a mesma operação após a inclusão', () => {
+  const e = arquivo();
+  const dados = {
+    tipo: 'f100', periodo: '2025-01', indOper: '2', data: '2025-01-10', valor: '250,00',
+    participante: participanteDoCadastro(novos[0].valores), codItem: 'I2',
+    pis: { cst: '08' }, cofins: { cst: '08' }, descricao: 'Receita de teste',
+  } as const;
+  prepararInclusao(e, cnpj, novos, dados, { codigoParticipante: 'P2' }).confirmar();
+  const [f100] = listar(e, 'F100');
+  expect(get(f100, 'COD_PART')).toBe('P2');
+  expect(get(f100, 'COD_ITEM')).toBe('I2');
+  expect(get(f100, 'VL_OPER')).toBe('250');
+  expect(() => prepararInclusao(e, cnpj, [], dados, { codigoParticipante: 'P2' })).toThrow('idêntica já existe');
+  desfazer();
+  expect(listar(e, 'F100')).toHaveLength(0);
 });
 
 it('preserva a escrituração se um cadastro solicitado já existe', () => {

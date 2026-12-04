@@ -4,9 +4,8 @@ import type { DocumentoImport, ItemImport, NotaImport } from '../core/importacao
 import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { periodoIso, spedParaIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, type NovoCadastro, type TipoCadastro, type Valores } from './inclusaoManual';
+import { codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type TipoCadastro, type Valores } from './inclusaoManual';
 
-type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
 const VAZIA: Referencia = { codigo: '' };
 const valoresC100 = (nome: string) => leiaute.registros.C100.campos.find((campo) => campo.nome === nome)!.valores!;
 const SITUACOES_C100 = Object.entries(valoresC100('COD_SIT'));
@@ -32,7 +31,7 @@ const CAMPOS_ITEM = [
 interface ItemForm { valores: Valores; produto: Referencia; unidade: Referencia; natureza: Referencia; conta: Referencia }
 const itemInicial = (): ItemForm => ({ valores: {}, produto: VAZIA, unidade: VAZIA, natureza: VAZIA, conta: VAZIA });
 
-function Campos({ campos, valores, mudar, registro }: {
+export function Campos({ campos, valores, mudar, registro }: {
   campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro;
 }) {
   return <div className="inclusao-campos">{campos.map(([id, rotulo, tipo]) => {
@@ -70,7 +69,7 @@ function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valore
   </div>;
 }
 
-function BotaoCadastro({ rotulo, valor, abrir, tipo = '0190' }: { rotulo: string; valor: Referencia; abrir: () => void; tipo?: TipoCadastro }) {
+export function BotaoCadastro({ rotulo, valor, abrir, tipo = '0190' }: { rotulo: string; valor: Referencia; abrir: () => void; tipo?: TipoCadastro }) {
   return <button type="button" onClick={abrir}>{rotulo}: {valor.novo?.[codigoCadastro[tipo]] || valor.codigo || 'Selecionar'}</button>;
 }
 
@@ -87,7 +86,7 @@ const CADASTROS_ITEM = {
 type CadastroItem = keyof typeof CADASTROS_ITEM;
 const CAMPO_ITEM: Record<CadastroItem, 'unidade' | 'natureza' | 'conta'> = { '0190': 'unidade', '0400': 'natureza', '0500': 'conta' };
 
-function SubtelaCadastroItem({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
+export function SubtelaCadastroItem({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
   tipo: CadastroItem; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
   aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
 }) {
@@ -135,8 +134,8 @@ function SubtelaCadastroItem({ tipo, escrituracoes, destino, atual, aoEscolher, 
   </Dialogo>;
 }
 
-function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar }: {
-  tipo: '0150' | '0200'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
+export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVoltar, contexto }: {
+  tipo: '0150' | '0200'; contexto?: 'operação'; escrituracoes: Escrituracao[]; destino: { e: Escrituracao; cnpj: string }; atual: Referencia;
   aoEscolher: (v: Referencia) => void; aoVoltar: () => void;
 }) {
   const [busca, setBusca] = useState('');
@@ -161,11 +160,12 @@ function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolher, aoVo
   return <Dialogo key={novo ? 'novo' : 'lista'} titulo={pessoa ? (novo ? 'Novo participante (0150)' : 'Selecionar participante') : (novo ? 'Novo produto ou serviço (0200)' : 'Selecionar produto ou serviço')}
     tamanho={novo && !pessoa ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
       <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
-      {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
+      {contexto && !novo && (atual.codigo || atual.novo) && <button onClick={() => aoEscolher(VAZIA)}>Limpar seleção</button>}
+      {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{contexto ? 'Usar cadastro na operação' : pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
         : <button className="primario" onClick={() => { setNovo(atual.novo ?? {}); setUnidade(atual.unidade ?? VAZIA); }}>Criar novo cadastro</button>}
     </>}>
     {novo ? <>
-      <p>O cadastro será gravado junto com a nota ao confirmar a inclusão.</p>
+      <p>O cadastro será gravado ao confirmar a inclusão.</p>
       {pessoa ? <Campos campos={camposCadastro('0150')} valores={novo} mudar={setNovo} />
         : <CamposProduto valores={novo} mudar={setNovo} />}
       {!pessoa && <BotaoCadastro rotulo="Unidade de inventário" valor={unidade} abrir={() => setEscolhendoUnidade(true)} />}
@@ -238,16 +238,7 @@ export function IncluirRegistro({ escrituracoes, cadastro, aoFechar, aoIncluir, 
         throw new Error('Os campos da nota e dos itens não podem conter barras verticais nem quebras de linha.');
       }
       const novos: NovoCadastro[] = [];
-      const resolver = (tipo: TipoCadastro, valor: Referencia): string => {
-        if (!valor.novo) return valor.codigo;
-        const valores = tipo === '0200'
-          ? { ...valor.novo, UNID_INV: resolver('0190', valor.unidade ?? VAZIA) } : valor.novo;
-        const codigo = valores[codigoCadastro[tipo]]?.trim() ?? '';
-        const anterior = novos.find((c) => c.tipo === tipo && c.valores[codigoCadastro[tipo]]?.trim() === codigo);
-        if (!anterior) novos.push({ tipo, valores });
-        else if (JSON.stringify(anterior.valores) !== JSON.stringify(valores)) throw new Error(`Há dados diferentes para o cadastro ${codigo}.`);
-        return codigo;
-      };
+      const resolver = (tipo: TipoCadastro, valor: Referencia) => resolverCadastro(novos, tipo, valor);
       const preparar = (documento?: DocumentoImport, selecao?: { nota?: typeof notas[number]; codigoParticipante?: string }) =>
         setPrevia({ ...prepararInclusao(e, cnpj, novos, documento, selecao), versao });
       if (cadastro) {

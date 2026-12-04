@@ -29,9 +29,22 @@ export function opcoesCadastro(e: Escrituracao, cnpj: string, tipo: TipoCadastro
   }
 }
 
+export type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
+
 export interface NovoCadastro {
   tipo: TipoCadastro;
   valores: Valores;
+}
+
+export function resolverCadastro(novos: NovoCadastro[], tipo: TipoCadastro, valor: Referencia): string {
+  if (!valor.novo) return valor.codigo;
+  const valores = tipo === '0200'
+    ? { ...valor.novo, UNID_INV: valor.unidade ? resolverCadastro(novos, '0190', valor.unidade) : '' } : valor.novo;
+  const codigo = valores[codigoCadastro[tipo]]?.trim() ?? '';
+  const anterior = novos.find((c) => c.tipo === tipo && c.valores[codigoCadastro[tipo]]?.trim() === codigo);
+  if (!anterior) novos.push({ tipo, valores });
+  else if (JSON.stringify(anterior.valores) !== JSON.stringify(valores)) throw new Error(`Há dados diferentes para o cadastro ${codigo}.`);
+  return codigo;
 }
 
 export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores }: NovoCadastro): Registro {
