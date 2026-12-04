@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 40;
+export const VERSAO_MANUAL = 41;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -525,6 +525,8 @@ export const SECOES: Secao[] = [
       p('Na grade **Outras operações (F100)**, clique em **Incluir** para abrir o formulário do F100. Use as subtelas de **Tipo de operação**, **Participante** e **Código do item** para selecionar os dados. Preencha a data, o valor e a tributação de PIS e Cofins. A natureza da base e a origem do crédito aparecem nas operações com crédito. Revise e confirme para gravar.'),
       p('Na grade **Serviços (NFS-e)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Cada seletor abre uma subtela para escolher participante, código do item, tipo de operação, indicador de emitente, situação, pagamento, natureza da base de cálculo, origem do crédito ou conta contábil. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
+      p('Em **Itens de nota** ou **Notas**, use **Importar do SPED Fiscal** e selecione o TXT da EFD ICMS/IPI. Abra antes a EFD-Contribuições do mesmo estabelecimento e período. A prévia separa notas aptas, duplicadas e com identificação ou dados do documento insuficientes. Uma nota já lançada é ignorada junto com seus itens.'),
+      p('O PIS ou a Cofins incompletos podem ser importados com os campos em branco. Complete os dados tributários antes de recalcular. Ao confirmar, o Excel lista as notas C100 e os itens C170 incluídos e suas pendências. A coluna **Origem** indica o fluxo que incluiu o registro.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),
       p('Preencha períodos como AAAA-MM e datas como AAAA-MM-DD nas abas de inclusão. Mantenha como texto os códigos, chaves e documentos com zeros à esquerda ou mais de 15 dígitos. Revise as alterações e avisos antes de aplicar. Se houver erros, corrija a planilha e importe de novo. Exporte novamente antes de continuar editando dados já alterados no editor.'),
@@ -899,6 +901,7 @@ export const SECOES: Secao[] = [
         ['APURACAO_PRESUMIDO_AMBIGUO', 'O original tem crédito presumido da agroindústria (x06) e de outras hipóteses (x07) e não dá para saber o tipo de um crédito presumido; bloco M mantido.'],
         ['APURACAO_ERRO', 'Erro inesperado no recálculo: o bloco M pode estar inconsistente. Não baixe sem entender.'],
         ['APURACAO_INDISPONIVEL', 'O motor de apuração não estava disponível; bloco M ficou como no original.'],
+        ['SPED_FISCAL_TRIBUTACAO_PENDENTE', 'Há itens importados do SPED Fiscal com PIS ou Cofins incompletos. Revise a tributação dos itens antes de recalcular.'],
         ['APURACAO_ORIGINAL_INDISPONIVEL', 'A sessão foi salva numa versão que não guardava a referência original e já passou por edição ou recálculo. O editor mantém o bloco M. Confira no PVA ou recomece a partir do TXT original.'],
         ['APURACAO_CREDITO_NAO_CONCILIADO', 'Ao incluir crédito de serviço, o editor verificou que o crédito anterior à inclusão não pode ser conciliado com o original. O bloco M é mantido para conferência no PVA.'],
         ['APURACAO_SEM_ORIGINAL', 'O aprendizado (estornos, natureza da receita) foi feito sobre o arquivo já editado, não sobre o original.'],
@@ -1107,7 +1110,7 @@ export const COBERTURA: {
       'APURACAO_APROPRIACAO_DIRETA', 'APURACAO_CREDITO_SUCESSAO', 'APURACAO_TIPO_CREDITO', 'APURACAO_COD_CONT', 'APURACAO_RATEIO_SEM_RECEITA', 'APURACAO_PRESUMIDO_AMBIGUO', 'APURACAO_CHAVE_REPETIDA', 'CHAVE_REPETIDA_CONSOLIDADA',
       'APURACAO_MISTO_ALIQUOTA', 'APURACAO_MISTO_BASE_COMPARTILHADA', 'APURACAO_MISTO_BASE_PRESERVADA',
       'APURACAO_SALDO_EDITADO',
-      'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
+      'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'SPED_FISCAL_TRIBUTACAO_PENDENTE', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'PRESUMIDO_TIPO_SUPOSTO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',
       'CONTRIBUICAO_SO_COM_AJUSTE', 'CST01_ALIQ_DIFERENTE', 'RETENCAO_MAIOR_QUE_CONTRIBUICAO',

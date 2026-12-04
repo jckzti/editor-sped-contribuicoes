@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v35, manual v40.
+// Revisão: tour v36, manual v41.
 export const CARIMBO = {
-  versaoTour: 35,
-  versaoManual: 40,
-  roteiro: 'f4915d34',
+  versaoTour: 36,
+  versaoManual: 41,
+  roteiro: '043b6caf',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -98,6 +98,7 @@ export const CARIMBO = {
     "aviso:SALDO_TRANSF_OUTROS",
     "aviso:SEM_0110",
     "aviso:SEM_9999",
+    "aviso:SPED_FISCAL_TRIBUTACAO_PENDENTE",
     "aviso:VALOR_TRIBUTO",
     "aviso:VERIFICACAO_FALHOU",
     "aviso:VERSAO_LEIAUTE",

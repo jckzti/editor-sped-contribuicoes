@@ -192,7 +192,7 @@ export async function guardarSessaoAtiva(sessao: Sessao, apuracaoDesatualizada: 
   }
 }
 
-export async function carregarArquivosSalvos(ids: string[], configPadrao: ConfigApuracao, regrasPadrao: Regra[]): Promise<SessaoCarregada> {
+export async function carregarArquivosSalvos(ids: string[], configPadrao: ConfigApuracao, regrasPadrao: Regra[], restaurarEstado = true): Promise<SessaoCarregada> {
   const db = await abrirBanco();
   try {
     const tx = db.transaction([ARQUIVOS, CATALOGO, ESTADO], 'readonly');
@@ -228,7 +228,7 @@ export async function carregarArquivosSalvos(ids: string[], configPadrao: Config
       }
     });
     await concluir(tx);
-    for (const { escrituracao: e, apuracaoOriginal, relatorio } of dados.arquivos) {
+    if (restaurarEstado) for (const { escrituracao: e, apuracaoOriginal, relatorio } of dados.arquivos) {
       if (apuracaoOriginal) guardarEstado(e, apuracaoOriginal);
       else if (e.alterada || relatorio?.processada) marcarOriginalIndisponivel(e);
       else registrarOriginal(e);

@@ -80,7 +80,7 @@ export function prepararInclusao(
     if (!documento) return [];
     const resultado = importarPacote([e], {
       formato: 'sped-contrib-import', versao: 1, cnpj, origem: 'Inclusão manual', documentos: [documento],
-    }, selecao);
+    }, { ...selecao, origemInclusao: 'manual' });
     if (resultado.ignorados.length) throw new Error(resultado.ignorados.map((d) => d.motivo).join('\n'));
     if (resultado.incluidos !== 1) throw new Error('O documento não pôde ser incluído.');
     return resultado.avisos.map((a) => a.mensagem);

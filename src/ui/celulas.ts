@@ -15,13 +15,13 @@ import type { EstadoCelula } from './Grade';
 /** Colunas mostradas quando o usuário ainda não escolheu (as que o contador olha). */
 const PADRAO: Partial<Record<TipoLinhaTodos, string[]>> = {
   item: [
-    'periodo', 'C100.IND_OPER', 'C100.NUM_DOC', 'C100.DT_DOC', '0150.NOME',
+    'periodo', 'origemInclusao', 'C100.IND_OPER', 'C100.NUM_DOC', 'C100.DT_DOC', '0150.NOME',
     'C170.NUM_ITEM', 'C170.COD_ITEM', '0200.DESCR_ITEM', 'C170.CFOP', 'C170.VL_ITEM', 'C170.VL_DESC',
     'C170.CST_PIS', 'C170.VL_BC_PIS', 'C170.ALIQ_PIS', 'C170.VL_PIS',
     'C170.CST_COFINS', 'C170.VL_BC_COFINS', 'C170.ALIQ_COFINS', 'C170.VL_COFINS', 'C170.COD_CTA',
   ],
   nota: [
-    'periodo', 'C100.IND_OPER', 'C100.COD_MOD', 'C100.NUM_DOC', 'C100.SER', 'C100.DT_DOC', 'C100.DT_E_S',
+    'periodo', 'origemInclusao', 'C100.IND_OPER', 'C100.COD_MOD', 'C100.NUM_DOC', 'C100.SER', 'C100.DT_DOC', 'C100.DT_E_S',
     '0150.NOME', 'C100.VL_DOC', 'C100.VL_MERC', 'C100.VL_DESC', 'C100.VL_PIS', 'C100.VL_COFINS', 'qtdItens',
   ],
   frete: [

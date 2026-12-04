@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 35;
+export const VERSAO_TOUR = 36;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas, itens, serviços e F100 em Documentos, com seletores de cadastro e CFOP. **Exportar Excel** baixa as linhas filtradas e todas as colunas. Use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas, itens, serviços e F100 em Documentos, com seletores de cadastro e CFOP. Use **Importar do SPED Fiscal** em Notas ou Itens de nota. A coluna Origem identifica como o registro entrou.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
   35: { resumo: 'A referência original da apuração é preservada ao reabrir os períodos.', passos: ['antes-depois'] },
   34: { resumo: 'A biblioteca permite excluir uma empresa ou períodos selecionados, com confirmação.', passos: ['carregar'] },
   33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },

@@ -120,7 +120,7 @@ function validarCst(cst: string | undefined, nome: string, erros: string[]): voi
   else if (!(cst in CST_VALIDOS)) erros.push(`${nome}: CST "${cst}" não existe.`);
 }
 
-function validarItem(it: ItemImport, k: number, operacao: 'entrada' | 'saida' | null, erros: string[]): void {
+function validarItem(it: ItemImport, k: number, operacao: 'entrada' | 'saida' | null, erros: string[], permitirCstVazio = false): void {
   const p = `Item ${k + 1}${it?.codigo ? ` (${it.codigo})` : ''}`;
   if (!it || typeof it !== 'object') {
     erros.push(`${p}: inválido.`);
@@ -143,7 +143,7 @@ function validarItem(it: ItemImport, k: number, operacao: 'entrada' | 'saida' | 
       erros.push(`${p}: ${nome} não informado.`);
       continue;
     }
-    validarCst(t.cst, `${p}: ${nome}`, erros);
+    if (t.cst || !permitirCstVazio) validarCst(t.cst, `${p}: ${nome}`, erros);
     validarNumero(t.base, `${p}: base de ${nome}`, false, erros);
     validarNumero(t.aliquota, `${p}: alíquota de ${nome}`, false, erros);
     validarNumero(t.valor, `${p}: valor de ${nome}`, false, erros);
@@ -173,7 +173,7 @@ function validarCreditos(cr: CreditoImport[] | undefined, erros: string[]): void
 const SIT_SEM_ITENS = new Set(['02', '03', '04', '05']);
 
 /** Valida um documento do pacote; devolve as mensagens de erro (vazio = ok). */
-export function validarDocumento(d: DocumentoImport): string[] {
+export function validarDocumento(d: DocumentoImport, permitirCstVazio = false): string[] {
   const erros: string[] = [];
   if (!d || typeof d !== 'object') return ['Documento inválido.'];
   if (d.periodo && !/^\d{4}-\d{2}$/.test(d.periodo)) erros.push(`Período "${d.periodo}" inválido (use AAAA-MM).`);
@@ -194,7 +194,7 @@ export function validarDocumento(d: DocumentoImport): string[] {
       if (!SIT_SEM_ITENS.has(sit)) {
         validarParticipante(d.participante, erros);
         if (!Array.isArray(d.itens) || !d.itens.length) erros.push('Nota sem itens.');
-        else d.itens.forEach((it, k) => validarItem(it, k, d.operacao === 'entrada' || d.operacao === 'saida' ? d.operacao : null, erros));
+        else d.itens.forEach((it, k) => validarItem(it, k, d.operacao === 'entrada' || d.operacao === 'saida' ? d.operacao : null, erros, permitirCstVazio));
       }
       for (const [k, v] of Object.entries(d.totais ?? {})) validarNumero(v, `Total "${k}"`, false, erros);
       break;
@@ -350,7 +350,7 @@ function validarImobilizado(d: ImobilizadoImport, erros: string[]): void {
 }
 
 /** Valida o pacote inteiro sem importar: erros gerais e por documento (índice → mensagens). */
-export function validarPacote(p: PacoteImportacao): { gerais: string[]; porDocumento: Map<number, string[]> } {
+export function validarPacote(p: PacoteImportacao, permitirCstVazio = false): { gerais: string[]; porDocumento: Map<number, string[]> } {
   const gerais: string[] = [];
   const porDocumento = new Map<number, string[]>();
   if (!p || typeof p !== 'object') return { gerais: ['O arquivo não é um pacote de importação (JSON).'], porDocumento };
@@ -361,7 +361,7 @@ export function validarPacote(p: PacoteImportacao): { gerais: string[]; porDocum
   if (!Array.isArray(p.documentos)) gerais.push('O pacote não tem a lista "documentos".');
   else
     p.documentos.forEach((d, i) => {
-      const e = validarDocumento(d);
+      const e = validarDocumento(d, permitirCstVazio);
       if (e.length) porDocumento.set(i, e);
     });
   return { gerais, porDocumento };
@@ -590,10 +590,10 @@ function criarNota(e: Escrituracao, cnpj: string, d: NotaImport, avisos: string[
   return c100;
 }
 
-function criarItensEmNota(e: Escrituracao, c100: Registro, d: ItensEmNotaImport, avisos: string[]): void {
+function criarItensEmNota(e: Escrituracao, c100: Registro, d: ItensEmNotaImport, avisos: string[], origem?: Registro['origemInclusao']): void {
   const cnpj = c100.pai?.campos[1] ?? '';
   let n = maiorNumItem(c100);
-  for (const it of d.itens) incluirC170(e, c100, cnpj, it, ++n, avisos);
+  for (const it of d.itens) incluirC170(e, c100, cnpj, it, ++n, avisos).origemInclusao = origem;
 }
 
 function complementos(e: Escrituracao, doc: Registro, cr: CreditoImport[], regPis: string, regCofins: string, extra: Record<string, string>, contaDoc: string): void {
@@ -902,8 +902,8 @@ function acharNota(cands: Escrituracao[], d: ItensEmNotaImport, selecionada?: Re
  * desfazível. Lança erro só se o pacote em si for inválido (formato, versão, CNPJ);
  * problemas de cada documento vão para `ignorados`.
  */
-export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao, selecao?: { nota?: Registro; codigoParticipante?: string }): ResultadoImportacaoDetalhado {
-  const { gerais, porDocumento } = validarPacote(pacote);
+export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao, selecao?: { nota?: Registro; codigoParticipante?: string; origemInclusao?: Registro['origemInclusao']; aoIncluirNota?: (nota: Registro, dados: NotaImport) => void }): ResultadoImportacaoDetalhado {
+  const { gerais, porDocumento } = validarPacote(pacote, selecao?.origemInclusao === 'sped-fiscal');
   if (gerais.length) throw new Error(gerais.join(' '));
   const cnpj = soDigitos(pacote.cnpj);
   const res: ResultadoImportacaoDetalhado = { incluidos: 0, ignorados: [], porEscrituracao: {}, avisos: [], pendentesTributacao: 0, semAliquota: 0 };
@@ -933,7 +933,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
         if (errosItens.length) return ignorar(i, d, errosItens.join(' '));
         const ponto = pontoDeSalvamento();
         try {
-          criarItensEmNota(e, achada.c100, d, avisos);
+          criarItensEmNota(e, achada.c100, d, avisos, selecao?.origemInclusao);
         } catch (err) {
           voltarAte(ponto);
           return ignorar(i, d, (err as Error).message);
@@ -1001,6 +1001,11 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
         try {
           if (d.tipo === 'nota') {
             criado = criarNota(e, cnpj, d, avisos, selecao?.codigoParticipante);
+            if (selecao?.origemInclusao) {
+              criado.origemInclusao = selecao.origemInclusao;
+              for (const item of criado.filhos) if (item.reg === 'C170') item.origemInclusao = selecao.origemInclusao;
+            }
+            selecao?.aoIncluirNota?.(criado, d);
             contarPendentes(d.itens ?? [], d.operacao, res);
           } else if (d.tipo === 'frete') {
             criado = criarFrete(e, cnpj, d, avisos);

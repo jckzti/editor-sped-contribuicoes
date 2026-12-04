@@ -20,6 +20,7 @@ import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './form
 import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
 import { IncluirServico } from './IncluirServico';
+import { ImportarSpedFiscal } from './ImportarSpedFiscal';
 import { IncluirF100 } from './IncluirF100';
 import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
@@ -134,6 +135,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     const escolhidas = prefs.colunas[tipo];
     const existentes = new Map(todasColunas.map((c) => [c.id, c]));
     const ids = escolhidas?.filter((id) => existentes.has(id));
+    if (ids?.length && (tipo === 'item' || tipo === 'nota') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
     const lista = (ids?.length ? ids : colunasPadrao(tipo)).map((id) => existentes.get(id)!);
     return lista;
   }, [tipo, prefs.colunas, todasColunas]);
@@ -161,6 +163,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   const quantidadeSelecionada = tamanhoSelecao(selecao, linhas.length);
   const entradaExcel = useRef<HTMLInputElement>(null);
   const [incluir, setIncluir] = useState(false);
+  const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
   const nomeAbaExcel = cadastro ? 'Cadastros' : 'Documentos';
   const aoExportarExcel = () => {
@@ -229,7 +232,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           <div className="menu-colunas-lista">
             {todasColunas.map((c: Coluna) => (
               <label key={c.id}>
-                <input type="checkbox" checked={visiveis.some((v) => v.id === c.id)} onChange={() => alternarColuna(c.id)} />
+                <input type="checkbox" checked={visiveis.some((v) => v.id === c.id)} disabled={c.id === 'origemInclusao'} onChange={() => alternarColuna(c.id)} />
                 {c.rotulo} <span className="fraco">{c.id}</span>
               </label>
             ))}
@@ -243,6 +246,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
+        {!cadastro && (tipo === 'nota' || tipo === 'item') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
           ev.currentTarget.value = '';
@@ -250,6 +254,8 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         }} />
       </div>
 
+      {importarFiscal && <ImportarSpedFiscal escrituracoes={escrituracoes} versao={versao}
+        aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}

@@ -296,6 +296,12 @@ function construirCatalogo(tipo: TipoLinhaTodos): Catalogo {
     l.est?.reg === '0140' ? l.est.campos[iCnpj0140] ?? '' : l.est?.campos[1] ?? '',
   );
 
+  if (tipo === 'item' || tipo === 'nota') {
+    const origens = { 'sped-fiscal': 'SPED Fiscal', manual: 'Manual', excel: 'Arquivo Excel' };
+    add({ id: 'origemInclusao', rotulo: 'Origem', tipo: 'texto', editavel: false, largura: 140, origem: 'registro' },
+      ({ reg }) => reg.origemInclusao ? origens[reg.origemInclusao] : reg.estado === 'novo' ? 'Não identificada' : 'SPED Contribuições');
+  }
+
   // documento (para itens: campos da nota; para serviços: campos da NFS-e)
   if (tipo === 'item' || tipo === 'servico') {
     const reg = tipo === 'item' ? 'C100' : 'A100';
