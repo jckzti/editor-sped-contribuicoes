@@ -32,12 +32,21 @@ it('simula sem gravar, inclui nota com o participante escolhido e desfaz cadastr
   expect(get(listar(e, 'C100')[0], 'COD_PART')).toBe('P2');
   expect(get(listar(e, 'C170')[0], 'COD_ITEM')).toBe('I2');
   const selecionada = listar(e, 'C100')[0];
-  prepararInclusao(e, cnpj, [], {
+  const novosDoItem: NovoCadastro[] = [
+    { tipo: '0400', valores: { COD_NAT: 'N1', DESCR_NAT: 'Natureza de teste' } },
+    { tipo: '0500', valores: { COD_CTA: 'C1', NOME_CTA: 'Conta de teste', DT_ALT: '2025-01-01', COD_NAT_CC: '04', IND_CTA: 'A', NIVEL: '1' } },
+  ];
+  prepararInclusao(e, cnpj, novosDoItem, {
     tipo: 'itens', periodo: '2025-01', nota: { numero: '10' },
-    itens: [{ codigo: 'I2', descricao: 'Produto', unidade: 'UN', quantidade: '1', valorItem: '30', cfop: '1102', pis: { cst: '70' }, cofins: { cst: '70' } }],
+    itens: [{ codigo: 'I2', descricao: 'Produto', unidade: 'UN', quantidade: '1', valorItem: '30', cfop: '1102', natOperacao: { codigo: 'N1' }, contaContabil: 'C1', pis: { cst: '70' }, cofins: { cst: '70' } }],
   }, { nota: selecionada }).confirmar();
-  expect(listar(e, 'C170')).toHaveLength(2);
+  const itens = listar(e, 'C170');
+  expect(itens).toHaveLength(2);
+  expect(get(itens[1], 'COD_NAT')).toBe('N1');
+  expect(get(itens[1], 'COD_CTA')).toBe('C1');
   desfazer();
+  expect(listar(e, '0400')).toHaveLength(0);
+  expect(listar(e, '0500')).toHaveLength(0);
   expect(listar(e, 'C170')).toHaveLength(1);
   desfazer();
   expect(listar(e, 'C100')).toHaveLength(0);

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 33;
+export const VERSAO_MANUAL = 34;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -519,6 +519,7 @@ export const SECOES: Secao[] = [
       p('Em **Indicador de pagamento** e **Indicador de frete**, escolha pelo código e descrição do C100. Os padrões são pagamento a prazo (1) e sem ocorrência de transporte (9). Esses campos aparecem nas notas com itens.'),
       p('Em cada item da nota, use **Produto ou serviço: Selecionar** para abrir o cadastro 0200 das escriturações abertas. Pesquise por código, descrição ou NCM, selecione um produto ou use **Criar novo cadastro**. Um cadastro de outro mês ou estabelecimento pode ser copiado para o destino. No formulário de produto, escolha o **Tipo de item** (como revenda, embalagem ou serviços) e selecione ou crie a unidade de inventário.'),
       p('Use **Unidade de medida: Selecionar** no item ou **Unidade de inventário: Selecionar** no produto para abrir a lista de unidades das escriturações abertas. Busque por código ou descrição. Para cadastrar uma unidade (0190), use **Criar nova unidade** e preencha o código e a descrição. A unidade é gravada ao confirmar a inclusão.'),
+      p('No item, use **Natureza da operação** ou **Conta contábil** para abrir a lista e buscar por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),
