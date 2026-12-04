@@ -21,7 +21,7 @@ function destino() {
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`, pessoa, '|0990|4|',
     '|C001|0|', `|C010|${cnpj}|2|`, nota('10'), item, '|C990|5|',
-    '|M001|1|', '|M990|2|', '|9001|0|', '|9990|2|', '|9999|14|', '',
+    '|D001|1|', '|D990|2|', '|M001|1|', '|M990|2|', '|9001|0|', '|9990|2|', '|9999|16|', '',
   ]), 'contribuicoes.txt');
 }
 const fiscal = utf8([
@@ -48,6 +48,36 @@ it('ignora notas já lançadas e repetições do lote, preserva itens e identifi
   expect(prepararSpedFiscal(fiscal, [e])).toMatchObject({ prontas: 0, duplicadas: 3 });
   desfazer();
   expect(listar(e, 'C100')).toHaveLength(1);
+});
+
+it('importa CT-e contratado uma vez e deixa D101/D105 disponíveis para completar', () => {
+  const e = destino();
+  const chave = '4'.repeat(43) + '8';
+  const frete = registro('D100', { IND_OPER: '0', IND_EMIT: '1', COD_PART: 'F1', COD_MOD: '57', COD_SIT: '00',
+    NUM_DOC: '55', SER: '1', CHV_CTE: chave, DT_DOC: '10012025', VL_DOC: '100', VL_SERV: '80', VL_ICMS: '12', 'TP_CT-e': '0' });
+  const saida = frete.replace('|D100|0|', '|D100|1|').replace(chave, '7'.repeat(44));
+  const txt = utf8([`|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`, '|0001|0|',
+    pessoa, '|0990|3|', '|D001|0|', frete, frete, saida, '|D990|5|', '|9001|0|', '|9990|2|', '|9999|11|', '']);
+  const previa = prepararSpedFiscal(txt, [e], [], 'frete');
+  expect(previa).toMatchObject({ total: 3, prontas: 1, duplicadas: 1, tributacaoPendente: 1 });
+  expect(previa.pendentes[0].motivo).toMatch(/Frete prestado/);
+  const [incluida] = previa.aplicar();
+  expect(get(incluida.nota, 'CHV_CTE')).toBe(chave);
+  expect(get(incluida.nota, 'VL_ICMS')).toBe('12');
+  const [linha] = linhasDe(e, 'frete');
+  expect(valor(linha, 'origemInclusao')).toBe('SPED Fiscal');
+  expect(get(linha.pis!, 'CST_PIS')).toBe('');
+  expect(get(linha.cofins!, 'CST_COFINS')).toBe('');
+  expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(true);
+  for (const [r, s] of [[linha.pis!, 'PIS'], [linha.cofins!, 'COFINS']] as const) {
+    set(r, 'IND_NAT_FRT', '3');
+    set(r, 'VL_ITEM', '80');
+    set(r, 'CST_' + s, '70');
+  }
+  expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
+  expect(prepararSpedFiscal(txt, [e], [], 'frete').prontas).toBe(0);
+  desfazer();
+  expect(listar(e, 'D100')).toHaveLength(0);
 });
 
 it('confere duplicidade em períodos salvos e recusa TXT incompatível', () => {

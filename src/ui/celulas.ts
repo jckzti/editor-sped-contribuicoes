@@ -25,9 +25,9 @@ const PADRAO: Partial<Record<TipoLinhaTodos, string[]>> = {
     '0150.NOME', 'C100.VL_DOC', 'C100.VL_MERC', 'C100.VL_DESC', 'C100.VL_PIS', 'C100.VL_COFINS', 'qtdItens',
   ],
   frete: [
-    'periodo', 'D100.NUM_DOC', 'D100.DT_DOC', '0150.NOME', 'D100.VL_DOC',
+    'periodo', 'origemInclusao', 'D100.NUM_DOC', 'D100.DT_DOC', '0150.NOME', 'D100.VL_DOC',
     'D101.IND_NAT_FRT', 'D101.VL_ITEM', 'D101.CST_PIS', 'D101.NAT_BC_CRED', 'D101.VL_BC_PIS', 'D101.ALIQ_PIS', 'D101.VL_PIS',
-    'D105.CST_COFINS', 'D105.VL_BC_COFINS', 'D105.ALIQ_COFINS', 'D105.VL_COFINS', 'D101.COD_CTA',
+    'D105.IND_NAT_FRT', 'D105.VL_ITEM', 'D105.CST_COFINS', 'D105.NAT_BC_CRED', 'D105.VL_BC_COFINS', 'D105.ALIQ_COFINS', 'D105.VL_COFINS', 'D101.COD_CTA',
   ],
   energia: [
     'periodo', 'C500.NUM_DOC', 'C500.DT_DOC', '0150.NOME', 'C500.VL_DOC',
