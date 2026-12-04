@@ -3,14 +3,15 @@ import tabelas from './tabelas.json';
 import { normalizarNumero } from './util';
 import { get, leiaute, type Registro } from './modelo';
 
-export function pendenciaFreteSpedFiscal(doc: Registro, tributo: 'PIS' | 'COFINS'): boolean {
+export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'COFINS'): boolean {
   if (['02', '03', '04', '05'].includes(get(doc, 'COD_SIT'))) return false;
-  const reg = tributo === 'PIS' ? 'D101' : 'D105';
+  const frete = doc.reg === 'D100';
+  const reg = frete ? (tributo === 'PIS' ? 'D101' : 'D105') : (tributo === 'PIS' ? 'C501' : 'C505');
   const parcelas = doc.filhos.filter((r) => r.reg === reg);
   const naturezas = leiaute.registros[reg].campos.find((c) => c.nome === 'IND_NAT_FRT')?.valores ?? {};
   return !parcelas.length || parcelas.some((r) => {
     const cst = get(r, `CST_${tributo}`);
-    if (!Object.hasOwn(tabelas.cst, cst) || !Object.hasOwn(naturezas, get(r, 'IND_NAT_FRT')) || !get(r, 'VL_ITEM')) return true;
+    if (!Object.hasOwn(tabelas.cst, cst) || (frete && !Object.hasOwn(naturezas, get(r, 'IND_NAT_FRT'))) || !get(r, 'VL_ITEM')) return true;
     if (!/^5\d$|^6[0-6]$/.test(cst)) return cst === '98';
     const naturezaBase = get(r, 'NAT_BC_CRED');
     return !Object.hasOwn(tabelas.natBcCred, naturezaBase) || !get(r, `VL_BC_${tributo}`) || !get(r, `VL_${tributo}`)

@@ -89,3 +89,44 @@ it('confere duplicidade em períodos salvos e recusa TXT incompatível', () => {
   expect(() => prepararSpedFiscal(fiscal, [outro])).toThrow('Abra a escrituração');
   expect(() => prepararSpedFiscal(utf8(['|0000|006|0|||01012025|31012025|EMPRESA|']), [e])).toThrow('EFD ICMS/IPI');
 });
+
+it('importa contas C500 usando as posições do SPED Fiscal, preservando a apuração pendente', () => {
+  const e = destino();
+  const campos = Array<string>(34).fill('');
+  const chave = '4'.repeat(43) + '8';
+  Object.assign(campos, { 0: 'C500', 1: '0', 2: '1', 3: 'F1', 4: '66', 5: '00', 6: '1', 7: '2',
+    8: '04', 9: '72', 10: '10012025', 11: '11012025', 12: '300,50', 18: '290', 19: '50,11',
+    23: '3,11', 24: '12,22', 27: chave });
+  const conta = () => '|' + campos.join('|') + '|';
+  const energia = conta();
+  campos[4] = '29';
+  campos[27] = '';
+  const agua = conta();
+  campos[7] = '3';
+  const outraSubserie = conta();
+  campos[1] = '1';
+  campos[9] = '73';
+  const txt = utf8([`|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', pessoa, '|0990|3|', '|C001|0|', energia, energia, agua, outraSubserie, conta(), '|C990|7|', '|9999|12|', '']);
+  const previa = prepararSpedFiscal(txt, [e], [], 'energia');
+  expect(previa, JSON.stringify(previa.pendentes)).toMatchObject({ total: 5, prontas: 3, duplicadas: 1, tributacaoPendente: 3 });
+  expect(previa.pendentes[0].motivo).toMatch(/documentos de entrada/);
+  const [incluida] = previa.aplicar();
+  const camposEsperados = { NUM_DOC: '72', SUB: '2', DT_ENT: '11012025', VL_DOC: '300,50', VL_ICMS: '50,11', CHV_DOCe: chave };
+  for (const [campo, valorEsperado] of Object.entries(camposEsperados)) expect(get(incluida.nota, campo)).toBe(valorEsperado);
+  const linhas = linhasDe(e, 'energia');
+  expect(linhas.map((l) => valor(l, 'origemInclusao'))).toEqual(['SPED Fiscal', 'SPED Fiscal', 'SPED Fiscal']);
+  expect(prepararSpedFiscal(txt, [e], [], 'energia')).toMatchObject({ prontas: 0, duplicadas: 4 });
+  expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(true);
+  for (const linha of linhas) {
+    expect(get(linha.pis!, 'VL_PIS')).toBe('');
+    expect(get(linha.cofins!, 'VL_COFINS')).toBe('');
+    set(linha.pis!, 'VL_ITEM', '300,50');
+    set(linha.pis!, 'CST_PIS', '70');
+    set(linha.cofins!, 'VL_ITEM', '300,50');
+    set(linha.cofins!, 'CST_COFINS', '70');
+  }
+  expect(verificarPerfil(e).some((a) => a.codigo === 'SPED_FISCAL_TRIBUTACAO_PENDENTE')).toBe(false);
+  desfazer();
+  expect(listar(e, 'C500')).toHaveLength(0);
+});

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { get, leiaute, type Escrituracao, type Registro } from '../core/modelo';
-import { pendenciaFreteSpedFiscal, pendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
+import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { Dialogo } from './Dialogo';
 import { exportarExcel } from './exportarExcel';
 import { carregarArquivosSalvos, listarArquivosSalvos } from './persistencia';
@@ -8,18 +8,22 @@ import { prepararSpedFiscal, type NotaIncluidaFiscal, type TipoSpedFiscal } from
 
 function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo: string, tipo: TipoSpedFiscal) {
   const campos = (reg: 'C100' | 'C170') => leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
-  if (tipo === 'frete') {
-    const titulos = leiaute.registros.D100.campos.slice(1).map((c) => c.nome);
-    const comum = ['Estabelecimento', 'Período', 'Linha D100 no TXT', 'Origem'];
+  if (tipo !== 'nota') {
+    const frete = tipo === 'frete';
+    const reg = frete ? 'D100' : 'C500';
+    const regPis = frete ? 'D101' : 'C501';
+    const regCofins = frete ? 'D105' : 'C505';
+    const titulos = leiaute.registros[reg].campos.slice(1).map((c) => c.nome);
+    const comum = ['Estabelecimento', 'Período', `Linha ${reg} no TXT`, 'Origem'];
     const prefixo = ({ linha }: NotaIncluidaFiscal) => [cnpj, periodo, linha, 'SPED Fiscal'];
-    exportarExcel(`sped-fiscal-fretes-${cnpj}-${periodo}`, 'Fretes incluídos D100',
+    exportarExcel(`sped-fiscal-${frete ? 'fretes' : 'contas'}-${cnpj}-${periodo}`, frete ? 'Fretes incluídos D100' : 'Contas incluídas C500',
       [...comum, ...titulos, 'Pendência PIS', 'Pendência Cofins'],
       incluidas.map((i) => [...prefixo(i), ...titulos.map((c) => get(i.nota, c)),
-        pendenciaFreteSpedFiscal(i.nota, 'PIS') ? 'Sim' : 'Não', pendenciaFreteSpedFiscal(i.nota, 'COFINS') ? 'Sim' : 'Não']),
-      { 'Pendências D101 e D105': {
-        titulos: [...comum, 'Número', 'Chave CT-e', 'Registro', 'Pendência'],
-        linhas: incluidas.flatMap((i) => (['PIS', 'COFINS'] as const).filter((t) => pendenciaFreteSpedFiscal(i.nota, t)).map((t) =>
-          [...prefixo(i), get(i.nota, 'NUM_DOC'), get(i.nota, 'CHV_CTE'), t === 'PIS' ? 'D101' : 'D105', 'Tributação a preencher'])),
+        pendenciaDocumentoSpedFiscal(i.nota, 'PIS') ? 'Sim' : 'Não', pendenciaDocumentoSpedFiscal(i.nota, 'COFINS') ? 'Sim' : 'Não']),
+      { [`Pendências ${regPis} e ${regCofins}`]: {
+        titulos: [...comum, 'Número', frete ? 'Chave CT-e' : 'Chave do documento', 'Registro', 'Pendência'],
+        linhas: incluidas.flatMap((i) => (['PIS', 'COFINS'] as const).filter((t) => pendenciaDocumentoSpedFiscal(i.nota, t)).map((t) =>
+          [...prefixo(i), get(i.nota, 'NUM_DOC'), get(i.nota, frete ? 'CHV_CTE' : 'CHV_DOCe'), t === 'PIS' ? regPis : regCofins, 'Tributação a preencher'])),
       } });
     return;
   }
@@ -46,7 +50,7 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
   tipo: TipoSpedFiscal; escrituracoes: Escrituracao[]; versao: number; aoIncluir: () => void; aoFechar: () => void;
 }) {
   const frete = tipo === 'frete';
-  const documento = frete ? 'frete(s)' : 'nota(s)';
+  const documento = frete ? 'frete(s)' : tipo === 'energia' ? 'conta(s)' : 'nota(s)';
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [previa, setPrevia] = useState<(ReturnType<typeof prepararSpedFiscal> & { nome: string; versao: number }) | null>(null);
@@ -100,15 +104,15 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
         if (arquivo) void ler(arquivo);
       }} />
     </label>}
-    {ocupado && <p role="status">{frete ? 'Verificando fretes...' : 'Verificando notas e itens...'}</p>}
+    {ocupado && <p role="status">{tipo === 'nota' ? 'Verificando notas e itens...' : 'Verificando documentos...'}</p>}
     {erro && <p role="alert" className="aviso erro">{erro}</p>}
-    {incluidas && <p role="status"><strong>{incluidas.length}</strong> {documento}{!frete && <> e <strong>{incluidas.reduce((s, i) => s + i.nota.filhos.length, 0)}</strong> item(ns)</>} incluídos.</p>}
+    {incluidas && <p role="status"><strong>{incluidas.length}</strong> {documento}{tipo === 'nota' && <> e <strong>{incluidas.reduce((s, i) => s + i.nota.filhos.length, 0)}</strong> item(ns)</>} incluídos.</p>}
     {previa && <>
       <p>{previa.nome} · {previa.periodo} · {previa.cnpj}</p>
       <p>{previa.total} {documento} no TXT · {previa.duplicadas} duplicada(s) ignorada(s) · {previa.prontas} apta(s) à inclusão · {previa.pendentes.length} não incluída(s)</p>
-      {!!previa.tributacaoPendente && <p className="aviso alerta">{previa.tributacaoPendente} {frete ? 'frete(s)' : 'item(ns)'} com PIS ou Cofins incompletos. {frete ? 'Os complementos D101 e D105 ficam pendentes de preenchimento.' : 'Os campos serão mantidos como vieram no TXT.'} A apuração exige o preenchimento dos dados tributários pendentes.</p>}
+      {!!previa.tributacaoPendente && <p className="aviso alerta">{previa.tributacaoPendente} {tipo === 'nota' ? 'item(ns)' : documento} com PIS ou Cofins incompletos. {frete ? 'Os complementos D101 e D105 ficam pendentes de preenchimento.' : tipo === 'energia' ? 'Os complementos C501 e C505 ficam pendentes de preenchimento.' : 'Os campos serão mantidos como vieram no TXT.'} A apuração exige o preenchimento dos dados tributários pendentes.</p>}
       {!!previa.pendentes.length && <div className="participantes-lista">
-        <table><thead><tr><th>Linha no TXT</th><th>{frete ? 'Nº do CT-e' : 'Nota'}</th><th>Motivo da não inclusão</th></tr></thead>
+        <table><thead><tr><th>Linha no TXT</th><th>{frete ? 'Nº do CT-e' : tipo === 'energia' ? 'Nº da conta' : 'Nota'}</th><th>Motivo da não inclusão</th></tr></thead>
           <tbody>{previa.pendentes.map((p) => <tr key={p.linha}><td>{p.linha}</td><td>{p.numero}</td><td>{p.motivo}</td></tr>)}</tbody>
         </table>
       </div>}

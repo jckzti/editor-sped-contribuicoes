@@ -234,7 +234,7 @@ export function validarDocumento(d: DocumentoImport, spedFiscal = false): string
       validarData(d.dataEntrada, 'Data de entrada', true, erros);
       validarParticipante(d.participante, erros);
       validarNumero(d.valorDocumento, 'Valor do documento', true, erros);
-      validarCreditos(d.creditos, erros);
+      if (!spedFiscal || d.creditos.length) validarCreditos(d.creditos, erros);
       break;
     }
     case 'f100': {
@@ -461,7 +461,10 @@ function documentoDoParticipante(e: Escrituracao, est: Registro, cod: string): s
   return p ? p.campos[idx('0150', 'CNPJ')] || p.campos[idx('0150', 'CPF')] || cod : cod;
 }
 
-function indexarDocs(e: Escrituracao): IndiceDocs {
+const chaveContaFiscal = (numero: string, cnpj: string, sub: string, data: string) =>
+  `${numero}|${cnpj}|${normNum(sub)}|${data}`;
+
+function indexarDocs(e: Escrituracao, fiscal: boolean): IndiceDocs {
   const ix: IndiceDocs = { chaves: new Set(), numeros: new Set(), f100: new Set(), imob: new Set() };
   for (const b of e.raiz.filhos) {
     for (const est of b.filhos) {
@@ -473,7 +476,8 @@ function indexarDocs(e: Escrituracao): IndiceDocs {
             const g = (c: string) => doc.campos[idx(doc.reg, c)] ?? '';
             const ch = doc.reg === 'C100' ? g('CHV_NFE') : doc.reg === 'D100' ? g('CHV_CTE') : g('CHV_DOCe');
             if (ch) ix.chaves.add(ch);
-            ix.numeros.add(chaveNumero(doc.reg, g('COD_MOD'), g('SER'), g('NUM_DOC'), documentoDoParticipante(e, est, g('COD_PART'))));
+            const numero = chaveNumero(doc.reg, g('COD_MOD'), g('SER'), g('NUM_DOC'), documentoDoParticipante(e, est, g('COD_PART')));
+            ix.numeros.add(fiscal && doc.reg === 'C500' ? chaveContaFiscal(numero, est.campos[1] ?? '', g('SUB'), g('DT_DOC')) : numero);
             break;
           }
           case 'F100':
@@ -903,7 +907,7 @@ function acharNota(cands: Escrituracao[], d: ItensEmNotaImport, selecionada?: Re
  * desfazível. Lança erro só se o pacote em si for inválido (formato, versão, CNPJ);
  * problemas de cada documento vão para `ignorados`.
  */
-export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao, selecao?: { nota?: Registro; codigoParticipante?: string; origemInclusao?: Registro['origemInclusao']; aoIncluirDocumento?: (registro: Registro, dados: NotaImport | FreteImport) => void }): ResultadoImportacaoDetalhado {
+export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImportacao, selecao?: { nota?: Registro; codigoParticipante?: string; origemInclusao?: Registro['origemInclusao']; aoIncluirDocumento?: (registro: Registro, dados: NotaImport | FreteImport | EnergiaImport) => void }): ResultadoImportacaoDetalhado {
   const { gerais, porDocumento } = validarPacote(pacote, selecao?.origemInclusao === 'sped-fiscal');
   if (gerais.length) throw new Error(gerais.join(' '));
   const cnpj = soDigitos(pacote.cnpj);
@@ -912,7 +916,7 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
   const indicesDocs = new Map<Escrituracao, IndiceDocs>();
   const ixDe = (e: Escrituracao) => {
     let ix = indicesDocs.get(e);
-    if (!ix) indicesDocs.set(e, (ix = indexarDocs(e)));
+    if (!ix) indicesDocs.set(e, (ix = indexarDocs(e, selecao?.origemInclusao === 'sped-fiscal')));
     return ix;
   };
   const ignorar = (i: number, d: DocumentoImport, motivo: string) => res.ignorados.push({ indice: i, referencia: d?.referencia, motivo });
@@ -987,8 +991,10 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
           if (chave && ix.chaves.has(chave)) return ignorar(i, d, `Documento já existe na escrituração ${periodoIso(e.periodo)} (mesma chave ${chave}).`);
           const mod = d.modelo ?? (d.tipo === 'nota' ? '55' : d.tipo === 'frete' ? '57' : '06');
           const partDoc = soDigitos(d.participante?.cnpjCpf);
-          const kn = chaveNumero(regDoc, mod, d.serie ?? '', d.numero, partDoc);
-          if (partDoc && ix.numeros.has(kn))
+          const numero = chaveNumero(regDoc, mod, d.serie ?? '', d.numero, partDoc);
+          const contaFiscal = d.tipo === 'energia' && selecao?.origemInclusao === 'sped-fiscal';
+          const kn = contaFiscal ? chaveContaFiscal(numero, cnpj, d.subserie ?? '', isoParaSped(d.dataDocumento)) : numero;
+          if ((!contaFiscal || !chave) && partDoc && ix.numeros.has(kn))
             return ignorar(i, d, `Documento já existe na escrituração ${periodoIso(e.periodo)} (modelo ${mod}, série ${d.serie ?? ''}, número ${d.numero}, participante ${partDoc}).`);
         }
         if (d.tipo === 'f100') {
@@ -1013,7 +1019,11 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
             criado.origemInclusao = selecao?.origemInclusao;
             selecao?.aoIncluirDocumento?.(criado, d);
             for (const c of d.creditos) if (c.cst === '98' && !centavosRapido(num(c.base, 2, 'base'))) res.pendentesTributacao++;
-          } else if (d.tipo === 'energia') criado = criarEnergia(e, cnpj, d, avisos);
+          } else if (d.tipo === 'energia') {
+            criado = criarEnergia(e, cnpj, d, avisos);
+            criado.origemInclusao = selecao?.origemInclusao;
+            selecao?.aoIncluirDocumento?.(criado, d);
+          }
           else criado = criarF100(e, cnpj, d, avisos, selecao?.codigoParticipante);
         } catch (err) {
           voltarAte(ponto);
@@ -1025,7 +1035,9 @@ export function importarPacote(escrituracoes: Escrituracao[], pacote: PacoteImpo
           const g = (c: string) => criado.campos[idx(criado.reg, c)] ?? '';
           const ch = soDigitos(d.chave);
           if (ch) ix.chaves.add(ch);
-          ix.numeros.add(chaveNumero(regDoc, g('COD_MOD'), g('SER'), g('NUM_DOC'), soDigitos(d.participante?.cnpjCpf)));
+          const numero = chaveNumero(regDoc, g('COD_MOD'), g('SER'), g('NUM_DOC'), soDigitos(d.participante?.cnpjCpf));
+          ix.numeros.add(d.tipo === 'energia' && selecao?.origemInclusao === 'sped-fiscal'
+            ? chaveContaFiscal(numero, cnpj, g('SUB'), g('DT_DOC')) : numero);
         }
       }
       contarSemAliquota(d, res);

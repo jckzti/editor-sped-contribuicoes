@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 37;
+export const VERSAO_TOUR = 38;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para cadastrar participantes e produtos em Cadastros ou lançar notas, itens, serviços e F100 em Documentos, com seletores de cadastro e CFOP. Use **Importar do SPED Fiscal** em Notas, Itens de nota ou Fretes. A coluna Origem identifica como o registro entrou.',
+      'Use **Incluir** em Documentos ou Cadastros para lançar registros com seletores. Use **Importar do SPED Fiscal** em Notas, Itens de nota, Fretes ou Energia, água e gás. A coluna Origem identifica como o registro entrou.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   37: { resumo: 'Fretes (CT-e) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
   35: { resumo: 'A referência original da apuração é preservada ao reabrir os períodos.', passos: ['antes-depois'] },

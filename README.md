@@ -33,7 +33,7 @@ O `npm test` falha quando eles ficam para trás. Detalhes e checklist em [`AGENT
 
 Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens, notas de serviço e operações F100, ou em Cadastros para incluir participantes e produtos. O formulário permite selecionar cadastros existentes ou criar os necessários antes de confirmar.
 
-Em **Notas** ou **Itens de nota**, use **Importar do SPED Fiscal** para trazer C100/C170 do TXT ICMS/IPI sem duplicar notas. Em **Fretes (CT-e)**, o mesmo botão importa CT-e contratados (D100) e deixa D101/D105 pendentes de preenchimento. O editor mostra a origem e baixa um relatório Excel dos registros incluídos. Itens com PIS ou Cofins incompletos ficam pendentes para recálculo.
+Em **Notas** ou **Itens de nota**, use **Importar do SPED Fiscal** para trazer C100/C170 do TXT ICMS/IPI sem duplicar notas. Em **Fretes (CT-e)**, o mesmo botão importa CT-e contratados (D100) e deixa D101/D105 pendentes de preenchimento. Em **Energia, água e gás**, importa contas de entrada (C500) e deixa C501/C505 para preenchimento. O editor mostra a origem e baixa um relatório Excel dos registros incluídos. Dados incompletos de PIS ou Cofins impedem o recálculo até o preenchimento.
 
 Nas abas **Documentos** e **Cadastros**, use **Exportar Excel** e **Importar de Excel** para editar a planilha e aplicar as mudanças com prévia. A planilha inclui todas as colunas do tipo selecionado, inclusive as ocultas na tela. O arquivo de Documentos traz abas para incluir notas e itens. O de Cadastros traz uma aba para novos participantes ou produtos, conforme o tipo selecionado. Para editar linhas existentes, mantenha a sessão aberta entre a exportação e a importação.
 
