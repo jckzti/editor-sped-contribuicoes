@@ -1320,8 +1320,8 @@ fieldset.criterio p {
 
 /* coluna que o sistema recalcula (imobilizado) */
 .grade-cabecalho .grade-celula.calculada {
-  font-style: italic;
-  color: var(--texto-fraco);
+  background: var(--destaque-fraco);
+  color: var(--botao-texto);
 }
 
 /* seletor de tipo de linha: com 8 tipos, uma faixa que rola de lado em vez de botões de várias linhas */

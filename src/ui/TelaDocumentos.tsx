@@ -39,12 +39,23 @@ import type { Preferencias } from './preferencias';
 /** Mesma linha do arquivo (o objeto de linha é refeito a cada alteração; os registros, não). */
 const mesmaLinha = (x: LinhaQualquer, y: LinhaQualquer) => x.reg === y.reg && x.pis === y.pis && x.cofins === y.cofins && x.e === y.e;
 
-/** Acima disso, somar a seleção toda na hora atrasaria o clique. */
-const ROTULOS_BASE_F130: Record<string, string> = {
-  'F130.VL_BC_PIS': 'Base de cálculo Pis',
-  'F130.VL_BC_COFINS': 'Base de cálculo Cofins',
+const APRESENTACAO_IMOBILIZADO: Record<string, { rotulo: string; largura: number }> = {
+  NAT_BC_CRED: { rotulo: 'Nat. do crédito', largura: 116 },
+  IDENT_BEM_IMOB: { rotulo: 'Tipo do bem', largura: 110 },
+  MES_OPER_AQUIS: { rotulo: 'Mês da aquisição', largura: 142 },
+  VL_OPER_AQUIS: { rotulo: 'Valor de aquisição', largura: 152 },
+  VL_OPER_DEP: { rotulo: 'Encargo do mês', largura: 130 },
+  PARC_OPER_NAO_BC_CRED: { rotulo: 'Parcela sem crédito', largura: 158 },
+  VL_BC_CRED: { rotulo: 'Base total', largura: 105 },
+  IND_NR_PARC: { rotulo: 'Parcelas', largura: 100 },
+  VL_BC_PIS: { rotulo: 'Base de cálculo Pis', largura: 154 },
+  VL_BC_COFINS: { rotulo: 'Base de cálculo Cofins', largura: 180 },
+  CST_COFINS: { rotulo: 'CST Cofins', largura: 104 },
+  ALIQ_COFINS: { rotulo: 'Alíq. Cofins', largura: 111 },
+  VL_COFINS: { rotulo: 'Valor Cofins', largura: 115 },
 };
 
+/** Acima disso, somar a seleção toda na hora atrasaria o clique. */
 const LIMITE_SOMA_SELECAO = 100_000;
 
 /** Última ação em lote aplicada (com o filtro de então, para "Salvar como regra"). */
@@ -172,11 +183,12 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     () =>
       visiveis.map((c) => {
         const calculada = COLUNAS_CALCULADAS[tipo]?.[c.id];
+        const apresentacao = (tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && APRESENTACAO_IMOBILIZADO[c.id.split('.')[1]];
         return {
           id: c.id,
-          rotulo: ROTULOS_BASE_F130[c.id] ?? c.rotulo,
+          rotulo: apresentacao ? apresentacao.rotulo : c.rotulo,
           tipo: c.tipo,
-          largura: c.largura,
+          largura: apresentacao ? apresentacao.largura : c.largura,
           editavel: c.editavel,
           calculada: !!calculada,
           ajuda: calculada ? `Calculado pelo sistema: ${calculada}. ${c.descricao ?? ''}` : (c.descricao ?? c.rotulo),
@@ -386,8 +398,8 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         <div className="aviso info">
           <strong>Imobilizado: o que é dado de entrada e o que o sistema calcula.</strong>{' '}
           {tipo === 'imobDepreciacao'
-            ? 'Dado de entrada: encargo de depreciação do mês, parcela sem direito a crédito, CST, alíquotas e o restante. Calculado (colunas em itálico, marcadas com ƒ): base = encargo − parcela sem crédito; valor = base × alíquota.'
-            : 'Dado de entrada: valor de aquisição, parcela sem direito a crédito, nº de parcelas (IND_NR_PARC), CST, alíquotas e o restante. Calculado (colunas em itálico, marcadas com ƒ): base do crédito = aquisição − parcela sem crédito; base do mês = base do crédito ÷ nº de meses (1 = 1, 2 = 12, 3 = 24, 4 = 48, 5 = 6); valor = base do mês × alíquota. Com IND_NR_PARC 9 (outra periodicidade) o arquivo não diz o nº de meses: a base do mês é digitada e a ação avisa.'}{' '}
+            ? 'Dado de entrada: encargo de depreciação do mês, parcela sem direito a crédito, CST, alíquotas e o restante. Calculado (cabeçalhos em azul-claro): base = encargo − parcela sem crédito; valor = base × alíquota.'
+            : 'Dado de entrada: valor de aquisição, parcela sem direito a crédito, nº de parcelas (IND_NR_PARC), CST, alíquotas e o restante. Calculado (cabeçalhos em azul-claro): base do crédito = aquisição − parcela sem crédito; base do mês = base do crédito ÷ nº de meses (1 = 1, 2 = 12, 3 = 24, 4 = 48, 5 = 6); valor = base do mês × alíquota. Com IND_NR_PARC 9 (outra periodicidade) o arquivo não diz o nº de meses: a base do mês é digitada e a ação avisa.'}{' '}
           Editar um dado de entrada refaz as colunas calculadas na hora (dá para desfazer).
         </div>
       )}

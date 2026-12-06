@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 64;
+export const VERSAO_MANUAL = 65;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -395,7 +395,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Dois tipos de linha (depreciação e aquisição): o que é dado de entrada e o que o sistema recalcula pela regra do Guia.',
     blocos: [
-      p('Na grade de aquisição (F130), as colunas **Base de cálculo Pis** e **Base de cálculo Cofins** mostram as bases do mês.'),
+      p('Nas grades F120 e F130, as colunas **Base de cálculo Pis** e **Base de cálculo Cofins** mostram as bases do mês.'),
       tabela(
         ['Tipo de linha', 'Registro', 'O que é', 'Base do crédito'],
         [
@@ -427,7 +427,7 @@ export const SECOES: Secao[] = [
         ],
       ),
       lista(
-        'Na tela, um quadro azul acima da grade resume essa regra. As colunas calculadas têm o cabeçalho em itálico, começando por **ƒ** (por exemplo, "ƒ Base PIS"), e a dica "Calculado pelo sistema: …". O mês e ano da aquisição aparecem como MM/AAAA.',
+        'Na tela, um quadro azul acima da grade resume essa regra. As colunas calculadas têm cabeçalho azul-claro e a dica "Calculado pelo sistema: …". O mês e ano da aquisição aparecem como MM/AAAA.',
         'Editar um dado de entrada recalcula na hora o que depende dele; dá para desfazer.',
         'Com IND_NR_PARC 9 ("outra periodicidade"), o Guia não diz quantos meses são: a **base do mês é digitada** por você, e o editor avisa.',
         'Em **Alterar tributação**, qualquer modo "Valor do item…" calcula a base pela regra acima. Natureza da base fora da tabela do registro (F120 só 09 ou 11; F130 só 10) não é gravada, e a ação avisa.',

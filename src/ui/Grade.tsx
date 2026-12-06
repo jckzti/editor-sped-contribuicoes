@@ -17,7 +17,7 @@ export interface ColunaGrade {
   editavel?: boolean;
   /** Dica exibida ao passar o mouse no cabeçalho. */
   ajuda?: string;
-  /** O sistema recalcula esta coluna a partir de outras (marcada com ƒ no cabeçalho). */
+  /** O sistema recalcula esta coluna a partir de outras. */
   calculada?: boolean;
 }
 
@@ -245,7 +245,7 @@ export function Grade({
             title={c.ajuda ?? c.rotulo}
             onClick={() => aoOrdenar?.(c.id)}
           >
-            <span>{c.calculada ? `ƒ ${c.rotulo}` : c.rotulo}</span>
+            <span>{c.rotulo}</span>
             {ordem?.coluna === c.id && <span className="seta">{ordem.desc ? '▼' : '▲'}</span>}
             <span className="puxador" onMouseDown={(ev) => redimensionar(c.id, ev)} />
           </div>
