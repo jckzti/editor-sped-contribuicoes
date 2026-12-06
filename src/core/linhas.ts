@@ -37,7 +37,7 @@ export const TIPOS_LINHA_TODOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...
 export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
   item: 'Itens de Nota (C170)',
   nota: 'Notas (C100)',
-  frete: 'Fretes (CT-e)',
+  frete: 'Fretes (D100)',
   energia: 'Energia (C500)',
   f100: 'Outras operações (F100)',
   servico: 'Serviços (A100)',

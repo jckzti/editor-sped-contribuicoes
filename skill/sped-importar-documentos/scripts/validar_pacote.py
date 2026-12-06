@@ -1003,7 +1003,7 @@ def imprime_lista(titulo, itens, maximo):
 def imprime_resumo(est):
     print("\nRESUMO")
     print(f"  Documentos: {est['total_docs']}   Itens (notas, serviços e itens avulsos): {est['itens']}")
-    rotulos = {"nota": "Notas de mercadoria", "itens": "Itens avulsos em nota existente", "frete": "Fretes (CT-e)",
+    rotulos = {"nota": "Notas de mercadoria", "itens": "Itens avulsos em nota existente", "frete": "Fretes (D100)",
                "energia": "Energia/água/gás", "f100": "Operações sem nota (F100)",
                "servico": "Notas de serviço (A100/A170)", "imobilizado": "Bens do imobilizado (F120/F130)"}
     for t in TIPOS_DOC:

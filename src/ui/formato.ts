@@ -107,7 +107,7 @@ export const TABELA_NAT_BC_CRED = NAT_BC;
 export const ROTULO_TIPO: Record<string, string> = {
   item: ROTULO_TIPO_LINHA.item,
   nota: ROTULO_TIPO_LINHA.nota,
-  frete: 'Fretes (CT-e)',
+  frete: ROTULO_TIPO_LINHA.frete,
   energia: ROTULO_TIPO_LINHA.energia,
   f100: 'Outras operações (F100)',
   servico: ROTULO_TIPO_LINHA.servico,
