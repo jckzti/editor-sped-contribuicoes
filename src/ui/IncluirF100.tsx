@@ -5,7 +5,7 @@ import { leiaute, type Escrituracao } from '../core/modelo';
 import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { BotaoCadastro, Campos, CST_PIS_COFINS, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
+import { Campos, CST_PIS_COFINS, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
 import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
@@ -118,11 +118,20 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
       {!destino && <p>Nenhum estabelecimento disponível nas escriturações carregadas.</p>}
       {destino && <>
         <fieldset><legend>Dados da operação</legend>
-          <div className="inclusao-botoes-item">
-            <button onClick={() => setSeletor('operacao')}>Tipo de operação: {operacao ? OPERACOES[operacao] : 'Selecionar'}</button>
-            <button onClick={() => setSeletor('0150')}>Participante: {codigoVisivel('0150', 'NOME')}</button>
-            <button onClick={() => setSeletor('0200')}>Código do item: {codigoVisivel('0200', 'COD_ITEM')}</button>
-            <BotaoCadastro tipo="0500" rotulo="Conta contábil" valor={cadastros['0500']} abrir={() => setSeletor('0500')} />
+          <div className="inclusao-campos">
+            {([
+              ['operacao', 'Tipo de operação', operacao ? OPERACOES[operacao] : 'Selecionar'],
+              ['0150', 'Participante', codigoVisivel('0150', 'NOME')],
+              ['0200', 'Código do item', codigoVisivel('0200', 'COD_ITEM')],
+              ['0500', 'Conta contábil', codigoVisivel('0500', 'COD_CTA')],
+            ] as const).map(([id, rotulo, valor]) => (
+              <div className="inclusao-campo-seletor" key={id}>
+                <span id={'f100-rotulo-' + id}>{rotulo}</span>
+                <button type="button" aria-haspopup="dialog" aria-labelledby={'f100-rotulo-' + id + ' f100-valor-' + id} onClick={() => setSeletor(id)}>
+                  <span id={'f100-valor-' + id} title={valor}>{valor}</span>
+                </button>
+              </div>
+            ))}
           </div>
           <Campos campos={campos} valores={dados} mudar={setDados} />
           <label className="participantes-busca">Descrição da operação

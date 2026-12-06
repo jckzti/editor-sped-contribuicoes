@@ -507,6 +507,31 @@ button:focus-visible {
 .inclusao-campos input, .inclusao-campos select { width: 100%; min-width: 0; }
 .dialogo-corpo fieldset:has(.inclusao-campos) { min-width: 0; }
 .dialogo-corpo select { min-width: 0; max-width: 100%; }
+.inclusao-campo-seletor { display: grid; gap: 4px; min-width: 0; }
+.inclusao-campo-seletor button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  background: var(--painel);
+  border-color: var(--borda-forte);
+  color: inherit;
+  text-align: left;
+}
+.inclusao-campo-seletor button:hover:not(:disabled) { background: var(--painel); border-color: var(--destaque); }
+.inclusao-campo-seletor button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inclusao-campo-seletor button::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin: 0 4px 3px 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
 
 .produto-campos {
   display: grid;
