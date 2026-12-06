@@ -4,7 +4,7 @@
  *
  * Tudo aqui é função pura, para poder ser testado sem navegador.
  */
-import type { Totais } from '../core/linhas';
+import { ROTULO_TIPO_LINHA, type Totais } from '../core/linhas';
 import tabelas from '../core/tabelas.json';
 
 const fmt2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -105,12 +105,12 @@ export const TABELA_NAT_BC_CRED = NAT_BC;
 
 /** Rótulo do tipo de linha, como o contador chama. */
 export const ROTULO_TIPO: Record<string, string> = {
-  item: 'Itens de nota',
-  nota: 'Notas',
+  item: ROTULO_TIPO_LINHA.item,
+  nota: ROTULO_TIPO_LINHA.nota,
   frete: 'Fretes (CT-e)',
-  energia: 'Energia, água e gás',
+  energia: ROTULO_TIPO_LINHA.energia,
   f100: 'Outras operações (F100)',
-  servico: 'Serviços (NFS-e)',
+  servico: ROTULO_TIPO_LINHA.servico,
   imobDepreciacao: 'Imobilizado: depreciação (F120)',
   imobAquisicao: 'Imobilizado: aquisição (F130)',
   participante: 'Participantes (0150)',

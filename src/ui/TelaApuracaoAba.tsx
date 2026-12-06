@@ -143,13 +143,12 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
     const quantidade = escrituracoes.reduce((n, e) => n + listar(e, REGISTROS_FISCAIS_REVISAVEIS[tipo]).filter(temPendenciaSpedFiscal).length, 0);
     return quantidade ? [{ tipo, quantidade }] : [];
   });
-  const rotulosFiscal = { item: 'Itens de nota', frete: 'Fretes (CT-e)', energia: 'Energia, água e gás' };
   const avisoFiscal = revisarFiscal.length > 0 && <div className="aviso alerta forte" role="status">
     <strong>Tributação pendente no SPED Fiscal.</strong>{' '}
     Abra a grade indicada e complete o PIS e a Cofins. Em contas e fretes, informe também o valor do item. No frete, informe a natureza do frete. Quando houver crédito, preencha a base, a alíquota, o valor e a natureza da base aplicável. Depois, recalcule.
     <div className="barra-secao envolve">
       {revisarFiscal.map(({ tipo, quantidade }) => <button key={tipo} onClick={() => aoRevisarSpedFiscal(tipo)}>
-        {rotulosFiscal[tipo]} ({inteiro(quantidade)})
+        {ROTULO_TIPO_LINHA[tipo]} ({inteiro(quantidade)})
       </button>)}
     </div>
   </div>;

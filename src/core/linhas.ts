@@ -35,12 +35,12 @@ export const TIPOS_LINHA_TODOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...
 
 /** Nome de cada tipo de linha, em linguagem de contador. */
 export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
-  item: 'Itens de nota',
-  nota: 'Notas',
+  item: 'Itens de Nota (C170)',
+  nota: 'Notas (C100)',
   frete: 'Fretes (CT-e)',
-  energia: 'Energia, água e gás',
+  energia: 'Energia (C500)',
   f100: 'Outras operações (F100)',
-  servico: 'Notas de serviço (itens)',
+  servico: 'Serviços (A100)',
   imobDepreciacao: 'Imobilizado — crédito sobre depreciação (F120)',
   imobAquisicao: 'Imobilizado — crédito sobre aquisição (F130)',
   participante: 'Participantes (0150)',

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 50;
+export const VERSAO_TOUR = 51;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro no bloco correspondente: itens de nota, notas, fretes, energia/água/gás, outras operações (F100), serviços (NFS-e) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro no bloco correspondente: Itens de Nota (C170), Notas (C100), Fretes (CT-e), Energia (C500), Outras operações (F100), Serviços (A100) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  51: { resumo: 'A árvore fiscal mostra os códigos A100, C170, C100 e C500 nos rótulos dos documentos.', passos: ['tipo-linha'] },
   50: { resumo: 'Gerar SPED fica na árvore fiscal. A seção Ajuda reúne Manual e Tour guiado.', passos: ['baixar', 'manual'] },
   49: { resumo: 'A tela de empresas usa um seletor, uma tabela de períodos e um painel de importação.', passos: ['carregar'] },
   48: { resumo: 'A Árvore fiscal organiza as telas e os registros pelos blocos da escrituração.', passos: ['tipo-linha', 'cadastros', 'recalcular'] },
@@ -215,14 +216,14 @@ export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
   41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
   40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
   39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
-  38: { resumo: 'Energia, água e gás importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
+  38: { resumo: 'Energia (C500) importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   37: { resumo: 'Fretes (CT-e) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
   36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
   35: { resumo: 'A referência original da apuração é preservada ao reabrir os períodos.', passos: ['antes-depois'] },
   34: { resumo: 'A biblioteca permite excluir uma empresa ou períodos selecionados, com confirmação.', passos: ['carregar'] },
   33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },
   32: { resumo: 'A inclusão de itens tem busca de CFOP e mostra a natureza de crédito configurada.', passos: ['cadastros'] },
-  31: { resumo: 'A grade Serviços (NFS-e) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
+  31: { resumo: 'A grade Serviços (A100) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
   30: { resumo: 'A grade F100 tem um formulário próprio de inclusão.', passos: ['cadastros'] },
   29: { resumo: 'O item da nota tem subtelas para selecionar ou cadastrar natureza da operação e conta contábil.', passos: ['cadastros'] },
   28: { resumo: 'A unidade de medida e de inventário pode ser escolhida ou cadastrada em uma subtela.', passos: ['cadastros'] },

@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v50, manual v60.
+// Revisão: tour v51, manual v61.
 export const CARIMBO = {
-  versaoTour: 50,
-  versaoManual: 60,
-  roteiro: '14562d49',
+  versaoTour: 51,
+  versaoManual: 61,
+  roteiro: 'a4663fd7',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -147,15 +147,15 @@ export const CARIMBO = {
     "subabaApuracao:criterios=Critérios da apuração",
     "subabaApuracao:mensagens=Mensagens",
     "subabaApuracao:rateio=Rateio (0111)",
-    "tipoLinha:energia=Energia, água e gás",
+    "tipoLinha:energia=Energia (C500)",
     "tipoLinha:f100=Outras operações (F100)",
     "tipoLinha:frete=Fretes (CT-e)",
     "tipoLinha:imobAquisicao=Imobilizado: aquisição (F130)",
     "tipoLinha:imobDepreciacao=Imobilizado: depreciação (F120)",
-    "tipoLinha:item=Itens de nota",
-    "tipoLinha:nota=Notas",
+    "tipoLinha:item=Itens de Nota (C170)",
+    "tipoLinha:nota=Notas (C100)",
     "tipoLinha:participante=Participantes (0150)",
     "tipoLinha:produto=Produtos e serviços (0200)",
-    "tipoLinha:servico=Serviços (NFS-e)",
+    "tipoLinha:servico=Serviços (A100)",
   ] as string[],
 };
