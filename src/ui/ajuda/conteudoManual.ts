@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 58;
+export const VERSAO_MANUAL = 59;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -168,7 +168,7 @@ export const SECOES: Secao[] = [
     resumo: 'Adicione arquivos, escolha uma empresa e marque os períodos que vai trabalhar; arquivo assinado é aceito.',
     blocos: [
       passos(
-        'Na tela inicial, clique em **Adicionar arquivos** e selecione um ou mais arquivos .txt da EFD-Contribuições. Eles ficam separados por empresa e período neste navegador.',
+        'Na tela inicial, use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ para ver somente os seus períodos salvos. Os arquivos ficam separados por empresa e período neste navegador.',
         'Na lista, marque uma empresa e os períodos que vai trabalhar. **Selecionar todos** marca todos os meses daquela empresa; os períodos de outras empresas não entram na sessão.',
         'Para apagar arquivos da biblioteca e suas edições, marque os meses e use **Excluir períodos selecionados**, ou use **Excluir empresa** para apagar todos os períodos daquele CNPJ. Confira a lista no diálogo e clique em **Confirmar exclusão**. A remoção é local e não pode ser desfeita.',
         'Clique em **Abrir períodos**. Para trocar de cliente, use **Escolher empresa** na barra de cima; as edições são salvas antes de voltar à lista.',

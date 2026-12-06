@@ -266,6 +266,7 @@ export function App() {
   if (!s.empresaAtiva) {
     return (
       <div className="app">
+        <header className="barra"><span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span></header>
         <Biblioteca
           catalogo={s.catalogo}
           carregando={s.carregando}

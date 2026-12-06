@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 48;
+export const VERSAO_TOUR = 49;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -46,7 +46,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'carregar',
     titulo: '1. Carregar os arquivos',
     texto:
-      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
+      'Use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
     textoSemDados:
       'Comece adicionando os .txt, escolhendo uma empresa e marcando os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Enquanto isso, o tour segue em modo demonstrativo.',
     tela: null,
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  49: { resumo: 'A tela de empresas usa um seletor, uma tabela de períodos e um painel de importação.', passos: ['carregar'] },
   48: { resumo: 'A Árvore fiscal organiza as telas e os registros pelos blocos da escrituração.', passos: ['tipo-linha', 'cadastros', 'recalcular'] },
   47: { resumo: 'F120 e F130 têm formulários de inclusão próprios com revisão das bases e dos créditos.', passos: ['tipo-linha'] },
   46: { resumo: 'Na inclusão manual, selecione os CSTs de PIS e Cofins pelo código e pela descrição.', passos: ['cadastros'] },
