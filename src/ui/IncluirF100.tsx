@@ -18,7 +18,7 @@ const campos = [['data', 'Data da operação *', 'date'], ['valor', 'Valor da op
 const camposTributo = [['cst', 'CST *', CST_PIS_COFINS], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
 const naturezas = Object.entries(tabelas.natBcCred).sort(([a], [b]) => a.localeCompare(b));
 const origens = leiaute.registros.F100.campos.find((c) => c.nome === 'IND_ORIG_CRED')!.valores!;
-type Seletor = 'operacao' | '0150' | '0200' | '0500';
+type Seletor = '0150' | '0200' | '0500';
 
 export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
   escrituracoes: Escrituracao[]; versao: number; aoFechar: () => void; aoIncluir: () => void;
@@ -36,11 +36,11 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
   const [previa, setPrevia] = useState<(ReturnType<typeof prepararInclusao> & { versao: number }) | null>(null);
   const destino = destinos[indice];
   const voltar = () => setSeletor(null);
-  const escolher = (tipo: Exclude<Seletor, 'operacao'>, valor: Referencia) => {
+  const escolher = (tipo: Seletor, valor: Referencia) => {
     setCadastros((atuais) => ({ ...atuais, [tipo]: valor }));
     voltar();
   };
-  const codigoVisivel = (tipo: Exclude<Seletor, 'operacao'>, campo: string) => {
+  const codigoVisivel = (tipo: Seletor, campo: string) => {
     const ref = cadastros[tipo];
     return ref.novo?.[campo] || ref.codigo || 'Selecionar';
   };
@@ -77,15 +77,6 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
     }
   };
 
-  if (seletor === 'operacao') return <Dialogo titulo="Selecionar tipo de operação (F100)" aoFechar={voltar}
-    rodape={<button onClick={voltar}>Voltar à inclusão</button>}>
-    <div className="inclusao-botoes-item">
-      {Object.entries(OPERACOES).map(([codigo, nome]) => <button key={codigo} onClick={() => {
-        setOperacao(codigo as OutraOperacaoImport['indOper']);
-        voltar();
-      }}>{codigo} · {nome}</button>)}
-    </div>
-  </Dialogo>;
   if (destino && (seletor === '0150' || seletor === '0200')) return <SubtelaCadastro tipo={seletor}
     escrituracoes={escrituracoes} destino={destino} atual={cadastros[seletor]}
     aoEscolher={(v) => escolher(seletor, v)} aoVoltar={voltar} contexto="operação" />;
@@ -119,8 +110,13 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
       {destino && <>
         <fieldset><legend>Dados da operação</legend>
           <div className="inclusao-campos">
+            <label>Tipo de operação
+              <select required value={operacao} onChange={(ev) => setOperacao(ev.target.value as OutraOperacaoImport['indOper'] | '')}>
+                <option value="">Selecione</option>
+                {Object.entries(OPERACOES).map(([codigo, nome]) => <option key={codigo} value={codigo}>{codigo} · {nome}</option>)}
+              </select>
+            </label>
             {([
-              ['operacao', 'Tipo de operação', operacao ? OPERACOES[operacao] : 'Selecionar'],
               ['0150', 'Participante', codigoVisivel('0150', 'NOME')],
               ['0200', 'Código do item', codigoVisivel('0200', 'COD_ITEM')],
               ['0500', 'Conta contábil', codigoVisivel('0500', 'COD_CTA')],
