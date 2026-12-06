@@ -46,7 +46,7 @@ const ABAS = [
   { id: 'apuracao', rotulo: 'Apuração' },
   { id: 'saldos-credores', rotulo: 'Saldos Credores' },
   { id: 'conferencia', rotulo: 'Conferência' },
-  { id: 'manual', rotulo: 'Manual' },
+  { id: 'manual', rotulo: 'Ajuda' },
 ] as const;
 
 /** Tipos de linha de cada aba de grade. */
@@ -79,6 +79,7 @@ export function App() {
   const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
   const [secaoManual, setSecaoManual] = useState<string | undefined>();
+  const [subabaAjuda, setSubabaAjuda] = useState<'manual' | 'tour'>('manual');
   const [pedidoTour, setPedidoTour] = useState(0);
   const [subabaApuracao, setSubabaApuracao] = useState<SubabaApuracao>('bloco-m');
   const [rotina, setRotina] = useState<{ motivo?: string; acao?: AcaoPosCriterios; preenchidas?: Record<string, EscolhasCriterios> } | null>(null);
@@ -355,21 +356,13 @@ export function App() {
             mudarPrefs({ aba: t });
           }}
           aoAbrirManual={(secao) => {
+            setSubabaAjuda('manual');
             setSecaoManual(secao);
             mudarPrefs({ aba: 'manual' });
           }}
+          mostrarBotao={false}
           pedidoAbrir={pedidoTour}
         />
-
-        <button
-          className="primario"
-          data-tour="baixar-arquivos"
-          onClick={() => baixar(escrituracoes)}
-          disabled={!escrituracoes.length}
-          title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
-        >
-          Gerar SPED
-        </button>
       </div>
 
       <div className="espaco-escrituracao">
@@ -377,6 +370,15 @@ export function App() {
           <span className="arvore-titulo">Escrituração</span>
           {ABAS.map((a) => (
             <div className="arvore-secao" key={a.id}>
+              {a.id === 'manual' && <button
+                className="arvore-gerar"
+                data-tour="baixar-arquivos"
+                onClick={() => baixar(escrituracoes)}
+                disabled={!escrituracoes.length}
+                title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
+              >
+                Gerar SPED
+              </button>}
               <button data-tour={`aba-${a.id}`} aria-current={aba === a.id ? 'page' : undefined}
                 data-bloco={BLOCOS_DA_ABA[a.id]} className={aba === a.id ? 'ativa' : ''} onClick={() => {
                   if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
@@ -458,7 +460,21 @@ export function App() {
         )}
 
         {aba === 'manual' ? (
-          <TelaManual secaoInicial={secaoManual} aoAbrirTour={() => setPedidoTour((n) => n + 1)} />
+          <>
+            <nav className="barra-secao envolve ajuda-subabas" aria-label="Seções de Ajuda">
+              <button type="button" aria-pressed={subabaAjuda === 'manual'} className={subabaAjuda === 'manual' ? 'ativa' : ''}
+                onClick={() => setSubabaAjuda('manual')}>Manual</button>
+              <button type="button" aria-pressed={subabaAjuda === 'tour'} className={subabaAjuda === 'tour' ? 'ativa' : ''}
+                onClick={() => setSubabaAjuda('tour')}>Tour guiado</button>
+            </nav>
+            {subabaAjuda === 'manual' ? <TelaManual secaoInicial={secaoManual} /> : (
+              <section className="ajuda-tour" aria-labelledby="titulo-tour-ajuda">
+                <h2 id="titulo-tour-ajuda">Tour guiado</h2>
+                <p>Conheça as principais telas do editor, da abertura dos períodos à geração do SPED.</p>
+                <button className="primario" data-tour="botao-tour" onClick={() => setPedidoTour((n) => n + 1)}>Iniciar tour</button>
+              </section>
+            )}
+          </>
         ) : !escrituracoes.length ? (
           <Carregar aoEscolher={(arquivos) => void s.carregarArquivos(arquivos)} carregando={s.restaurando ? 'Restaurando a sessão salva neste navegador...' : s.carregando} desabilitado={s.restaurando} />
         ) : aba === 'documentos' ? (

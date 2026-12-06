@@ -8,11 +8,11 @@
   --texto-fraco: #5c6472;
   --destaque: #1f5fbf;
   --destaque-fraco: #e8f0fd;
-  --botao-fundo: #fff1a8;
-  --botao-fundo-forte: #ffda44;
-  --botao-hover: #f2c627;
-  --botao-borda: #967400;
-  --botao-texto: #352900;
+  --botao-fundo: #ffffff;
+  --botao-fundo-forte: #224b80;
+  --botao-hover: #e8f0fd;
+  --botao-borda: #b9c9de;
+  --botao-texto: #183b65;
   --editado: #fff4d6;
   --editado-borda: #e0a800;
   --novo: #e3f6e8;
@@ -70,12 +70,35 @@ button:disabled {
   cursor: default;
 }
 
-button.primario,
-.abas button.ativa,
-.seletor button.ativa {
+button.primario {
   background: var(--botao-fundo-forte);
+  border-color: var(--botao-fundo-forte);
+  color: #fff;
   font-weight: 600;
 }
+button.primario:hover:not(:disabled) { background: #183b65; }
+.seletor button.ativa, .ajuda-subabas button.ativa {
+  background: var(--destaque-fraco);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+.arvore-fiscal button.arvore-gerar {
+  background: #25476c;
+  border-color: #7899bd;
+  color: #fff;
+  margin: 3px 0;
+}
+.arvore-fiscal button.arvore-gerar:hover:not(:disabled) { background: #315c89; }
+.ajuda-tour {
+  align-self: flex-start;
+  max-width: 540px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 14px;
+}
+.ajuda-tour h2 { margin: 0; font-size: 17px; }
+.ajuda-tour p { margin: 5px 0 10px; }
 
 button.perigo:hover:not(:disabled) {
   background: var(--erro);

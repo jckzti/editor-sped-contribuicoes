@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 49;
+export const VERSAO_TOUR = 50;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -182,7 +182,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'baixar',
     titulo: '12. Baixar e levar ao PVA',
     texto:
-      '**Gerar SPED** gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
+      '**Gerar SPED**, na árvore fiscal, gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
     tela: null,
     ancoras: ['baixar-arquivos'],
     secaoManual: 'baixar-pva',
@@ -191,7 +191,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'manual',
     titulo: 'Manual e este tour',
     texto:
-      'A aba **Manual** explica cada tela, opção e aviso, com busca. Para rever este tour, use o botão **Tour guiado** na barra de cima.',
+      'Em **Ajuda**, o **Manual** explica as telas, opções e avisos. Para rever este tour, abra a subaba **Tour guiado** e clique em **Iniciar tour**.',
     tela: null,
     ancoras: ['aba-manual', 'botao-tour'],
     secaoManual: 'sobre-ajuda',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  50: { resumo: 'Gerar SPED fica na árvore fiscal. A seção Ajuda reúne Manual e Tour guiado.', passos: ['baixar', 'manual'] },
   49: { resumo: 'A tela de empresas usa um seletor, uma tabela de períodos e um painel de importação.', passos: ['carregar'] },
   48: { resumo: 'A Árvore fiscal organiza as telas e os registros pelos blocos da escrituração.', passos: ['tipo-linha', 'cadastros', 'recalcular'] },
   47: { resumo: 'F120 e F130 têm formulários de inclusão próprios com revisão das bases e dos créditos.', passos: ['tipo-linha'] },

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 59;
+export const VERSAO_MANUAL = 60;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -841,7 +841,7 @@ export const SECOES: Secao[] = [
     resumo: 'Gerar SPED recalcula se preciso e gera .txt (um mês) ou .zip; depois importar, validar e transmitir no PVA.',
     blocos: [
       passos(
-        'Clique em **Gerar SPED** na barra superior. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
+        'Clique em **Gerar SPED** na árvore fiscal. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
         'Um mês sai como `EFD_CONTRIB_<CNPJ>_<período>_ajustado.txt`; dois ou mais saem juntos num .zip.',
         'Leia o aviso do topo: quantos arquivos, se a apuração foi recalculada, se algum mês saiu com o bloco M sem recalcular e se algum caractere fora do padrão do arquivo (ISO-8859-1) virou "?" (confira descrições e nomes com acento ou símbolo estranho).',
         'No PVA da EFD-Contribuições, importe cada arquivo.',
@@ -1011,10 +1011,10 @@ export const SECOES: Secao[] = [
     resumo: 'Como reabrir o tour, o convite "O sistema mudou" e o compromisso de manter tour e manual em dia.',
     blocos: [
       lista(
-        'O **tour guiado** abre sozinho na primeira visita. Para rever, clique em **Tour guiado** na barra de cima. Teclas: → ou Enter avança, ← volta, Esc fecha.',
+        'O **tour guiado** abre sozinho na primeira visita. Para rever, abra **Ajuda → Tour guiado** e clique em **Iniciar tour**. Teclas: → ou Enter avança, ← volta, Esc fecha.',
         'Sem arquivo carregado, o tour explica cada passo em modo demonstrativo, sem destacar a tela.',
         'Quando o sistema muda, quem já viu o tour recebe um convite discreto, **"O sistema mudou: ver o que há de novo"**, que mostra só os passos novos.',
-        'Este **Manual** fica na aba Manual: índice ao lado, busca no texto e um endereço para cada seção.',
+        'Este **Manual** fica em **Ajuda → Manual**: índice ao lado, busca no texto e um endereço para cada seção.',
       ),
       p('Tour e manual são atualizados junto com qualquer mudança de tela, rótulo, fluxo, opção ou comportamento fiscal. Se encontrar diferença, avise.'),
     ],
@@ -1060,7 +1060,7 @@ export const COBERTURA: {
     apuracao: { secao: 'apuracao', termo: 'Apuração' },
     'saldos-credores': { secao: 'apuracao-saldo', termo: 'Saldos Credores' },
     conferencia: { secao: 'conferencia', termo: 'Conferência' },
-    manual: { secao: 'sobre-ajuda', termo: 'Manual' },
+    manual: { secao: 'sobre-ajuda', termo: 'Ajuda' },
     'bloco-m': { secao: 'apuracao', termo: 'Bloco M' },
     mensagens: { secao: 'apuracao', termo: 'Mensagens' },
     criterios: { secao: 'apuracao', termo: 'Critérios da apuração' },
