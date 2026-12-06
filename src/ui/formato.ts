@@ -178,6 +178,8 @@ export function explicacaoTipoVazio(tipo: string, meses: number): string {
   const cadastro = tipo === 'participante' || tipo === 'produto';
   const comoIncluir = cadastro
     ? 'Os cadastros são criados quando um documento que precisa deles é importado.'
-    : 'Não é falha de leitura: esses registros não existem no arquivo original. Para incluir, use "Importar documentos".';
+    : tipo === 'imobDepreciacao' || tipo === 'imobAquisicao'
+      ? 'Use o botão Incluir para cadastrar um bem neste tipo de registro.'
+      : 'Não é falha de leitura: esses registros não existem no arquivo original. Para incluir, use "Importar documentos".';
   return `${onde} ${oQue}. ${comoIncluir}`;
 }

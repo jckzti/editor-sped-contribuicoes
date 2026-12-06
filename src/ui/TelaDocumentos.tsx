@@ -23,6 +23,7 @@ import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
 import { IncluirServico } from './IncluirServico';
 import { ImportarSpedFiscal } from './ImportarSpedFiscal';
+import { IncluirImobilizado } from './IncluirImobilizado';
 import { IncluirF100 } from './IncluirF100';
 import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
@@ -280,7 +281,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
-      {incluir && tipo !== 'f100' && tipo !== 'servico' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+      {incluir && (tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && <IncluirImobilizado
+        registro={tipo === 'imobDepreciacao' ? 'F120' : 'F130'} escrituracoes={escrituracoes} versao={versao}
+        aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
+      {incluir && tipo !== 'f100' && tipo !== 'servico' && tipo !== 'imobDepreciacao' && tipo !== 'imobAquisicao' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
         versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={

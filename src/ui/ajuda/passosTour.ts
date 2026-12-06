@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 46;
+export const VERSAO_TOUR = 47;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  47: { resumo: 'F120 e F130 têm formulários de inclusão próprios com revisão das bases e dos créditos.', passos: ['tipo-linha'] },
   46: { resumo: 'Na inclusão manual, selecione os CSTs de PIS e Cofins pelo código e pela descrição.', passos: ['cadastros'] },
   45: { resumo: 'Na inclusão manual, base e alíquota preenchem os valores de PIS e Cofins com duas casas decimais.', passos: ['cadastros'] },
   44: { resumo: 'Na inclusão de F100, escolha a natureza da base de crédito pelo código e pela descrição.', passos: ['cadastros'] },

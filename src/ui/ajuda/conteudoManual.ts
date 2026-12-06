@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 55;
+export const VERSAO_MANUAL = 56;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -519,6 +519,7 @@ export const SECOES: Secao[] = [
       p('Em **Documentos**, use **Incluir** para escolher entre **Nota fiscal com itens** (nota de mercadorias) e **Itens em nota existente**. Escolha o período e o estabelecimento. Use **Participante: Selecionar** para abrir a lista de participantes das escriturações abertas. Pesquise por código, nome, CPF ou CNPJ. Se o participante estiver cadastrado em outro estabelecimento ou mês, o formulário permite revisar a cópia para a nota atual. Use **Criar novo cadastro** na mesma subtela para cadastrar um participante. Revise e confirme para gravar os registros juntos. Use **Desfazer** para reverter a inclusão.'),
       p('Na inclusão manual de itens de nota, serviços e outras operações (F100), selecione separadamente o CST de PIS e de Cofins pelo código e pela descrição das tabelas 4.3.3 e 4.3.4 da EFD-Contribuições. Em janelas estreitas, os campos passam para menos colunas e a lista do seletor continua disponível ao abrir.'),
       p('Na inclusão manual, preencher a base e a alíquota calcula o valor de PIS ou Cofins com duas casas decimais. O valor pode ser editado. Se a base ou a alíquota mudar, o editor refaz o cálculo.'),
+      p('Em **Imobilizado — depreciação (F120)**, **Incluir** abre o formulário do encargo do mês. Em **Imobilizado — aquisição (F130)**, informe a aquisição e a periodicidade. Quando escolher outra periodicidade, informe também a base do mês. Em ambas as telas, a revisão mostra a base e os valores de PIS e Cofins calculados.'),
       p('Em **Outras operações (F100)**, escolha o **Tipo de operação** no próprio formulário, em uma lista com código e descrição. Abra as subtelas pelos campos de participante, código do item e conta contábil. Ao incluir uma aquisição, custo ou despesa com crédito, selecione a **Natureza da base de crédito** pelo código e pela descrição da Tabela 4.3.7.'),
       p('No formulário **Nota fiscal com itens**, escolha a **Situação** pelo código e descrição da Tabela 4.1.2. O padrão é 00 (documento regular). Ao escolher os códigos 02 a 05, o formulário exibe os campos de identificação e inclui somente o registro C100.'),
       p('Em **Indicador de pagamento** e **Indicador de frete**, escolha pelo código e descrição do C100. Os padrões são pagamento a prazo (1) e sem ocorrência de transporte (9). Esses campos aparecem nas notas com itens.'),

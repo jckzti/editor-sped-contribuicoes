@@ -815,7 +815,7 @@ function criarServico(e: Escrituracao, cnpj: string, d: ServicoImport, avisos: s
  * Monta o F120/F130 (sem inserir), com as bases pela regra do guia. `pis.base`/`cofins.base`
  * do pacote não são usadas: se diferirem da regra, avisa.
  */
-function montarImobilizado(d: ImobilizadoImport, avisos: string[] = []): Registro {
+export function montarImobilizado(d: ImobilizadoImport, avisos: string[] = []): Registro {
   const f130 = d.modalidade === 'aquisicao';
   const parcela = cent(d.parcelaSemCredito, 'Parcela sem crédito');
   let baseMes: number;
