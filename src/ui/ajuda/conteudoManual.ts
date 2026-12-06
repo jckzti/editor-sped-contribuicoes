@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 63;
+export const VERSAO_MANUAL = 64;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -395,7 +395,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Dois tipos de linha (depreciação e aquisição): o que é dado de entrada e o que o sistema recalcula pela regra do Guia.',
     blocos: [
-      p('Os cabeçalhos das grades de imobilizado quebram em mais de uma linha quando necessário, inclusive nas colunas calculadas.'),
+      p('Na grade de aquisição (F130), as colunas **Base de cálculo Pis** e **Base de cálculo Cofins** mostram as bases do mês.'),
       tabela(
         ['Tipo de linha', 'Registro', 'O que é', 'Base do crédito'],
         [

@@ -40,6 +40,11 @@ import type { Preferencias } from './preferencias';
 const mesmaLinha = (x: LinhaQualquer, y: LinhaQualquer) => x.reg === y.reg && x.pis === y.pis && x.cofins === y.cofins && x.e === y.e;
 
 /** Acima disso, somar a seleção toda na hora atrasaria o clique. */
+const ROTULOS_BASE_F130: Record<string, string> = {
+  'F130.VL_BC_PIS': 'Base de cálculo Pis',
+  'F130.VL_BC_COFINS': 'Base de cálculo Cofins',
+};
+
 const LIMITE_SOMA_SELECAO = 100_000;
 
 /** Última ação em lote aplicada (com o filtro de então, para "Salvar como regra"). */
@@ -169,7 +174,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         const calculada = COLUNAS_CALCULADAS[tipo]?.[c.id];
         return {
           id: c.id,
-          rotulo: c.rotulo,
+          rotulo: ROTULOS_BASE_F130[c.id] ?? c.rotulo,
           tipo: c.tipo,
           largura: c.largura,
           editavel: c.editavel,
@@ -388,7 +393,6 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
       )}
 
       <Grade
-        quebrarCabecalho={tipo === 'imobDepreciacao' || tipo === 'imobAquisicao'}
         colunas={colunasGrade}
         totalLinhas={linhas.length}
         valor={(i, colunaId) => textoDaCelula(linhas[i], colunaId, alvos.get(colunaId))}

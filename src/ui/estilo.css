@@ -206,22 +206,6 @@ button:focus-visible {
   text-overflow: ellipsis;
 }
 
-.grade-cabecalho-quebrado .grade-celula {
-  height: auto;
-  min-height: 42px;
-  padding: 5px 9px 5px 7px;
-  line-height: 1.25;
-}
-
-.grade-cabecalho-quebrado .grade-celula span:first-child {
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-}
-
-.grade-cabecalho-quebrado .grade-celula .seta { flex: none; }
-
 .grade-celula.t-numero {
   justify-content: flex-end;
   font-variant-numeric: tabular-nums;
