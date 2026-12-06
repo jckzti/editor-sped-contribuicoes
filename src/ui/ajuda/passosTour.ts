@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 44;
+export const VERSAO_TOUR = 45;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  45: { resumo: 'Na inclusão manual, base e alíquota preenchem os valores de PIS e Cofins com duas casas decimais.', passos: ['cadastros'] },
   44: { resumo: 'Na inclusão de F100, escolha a natureza da base de crédito pelo código e pela descrição.', passos: ['cadastros'] },
   43: { resumo: 'Cadastros importa participantes e itens do SPED Fiscal, mostra a origem e gera relatório Excel.', passos: ['cadastros'] },
   42: { resumo: 'Ao alterar o filtro ou a busca, a grade limpa a seleção e mostra o resultado sem travar.', passos: ['filtrar'] },

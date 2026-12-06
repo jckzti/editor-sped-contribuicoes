@@ -5,7 +5,7 @@ import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/
 import { periodoIso, spedParaIso } from '../core/util';
 import { naturezaDoCfop, SelecionarCfop } from './SelecionarCfop';
 import { Dialogo } from './Dialogo';
-import { codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type TipoCadastro, type Valores } from './inclusaoManual';
+import { alterarCampoInclusao, type CamposCalculoTributo, codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type TipoCadastro, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
 const valoresC100 = (nome: string) => leiaute.registros.C100.campos.find((campo) => campo.nome === nome)!.valores!;
@@ -22,6 +22,7 @@ const CAMPOS_NOTA = [ ['dataDocumento', 'Data do documento', 'date'], ['dataEntr
   ['valorDocumento', 'Valor do documento'],
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
 ];
+const CALCULO_ITEM = ['PIS', 'COFINS'].map((t) => ({ base: t + 'Base', aliquota: t + 'Aliquota', valor: t + 'Valor' }));
 const CAMPOS_ITEM = [
   ['quantidade', 'Quantidade'], ['valorItem', 'Valor total do item'], ['valorDesconto', 'Desconto'],
   ...['PIS', 'COFINS', 'ICMS', 'IPI'].flatMap((t) => [
@@ -32,12 +33,12 @@ const CAMPOS_ITEM = [
 interface ItemForm { valores: Valores; produto: Referencia; unidade: Referencia; natureza: Referencia; conta: Referencia }
 const itemInicial = (): ItemForm => ({ valores: {}, produto: VAZIA, unidade: VAZIA, natureza: VAZIA, conta: VAZIA });
 
-export function Campos({ campos, valores, mudar, registro }: {
-  campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro;
+export function Campos({ campos, valores, mudar, registro, calculos }: {
+  campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro; calculos?: readonly CamposCalculoTributo[];
 }) {
   return <div className="inclusao-campos">{campos.map(([id, rotulo, tipo]) => {
     const opcoes = registro && leiaute.registros[registro].campos.find((c) => c.nome === id)?.valores;
-    const alterar = (valor: string) => mudar({ ...valores, [id]: valor });
+    const alterar = (valor: string) => mudar(alterarCampoInclusao(valores, id, valor, calculos));
     return <label key={id}>{rotulo}
       {opcoes ? <select value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)}>
         <option value="">Selecione</option>
@@ -413,7 +414,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
           </div>
           <button onClick={() => setSelecionandoCfop(i)}>CFOP: {item.valores.cfop || 'Selecionar'}</button>
           {item.valores.cfop && <p className="fraco">Natureza de crédito pelo CFOP (quando aplicável): {naturezaDoCfop(item.valores.cfop, cfopNatBc)}</p>}
-          <Campos campos={CAMPOS_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />
+          <Campos campos={CAMPOS_ITEM} calculos={CALCULO_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />
           {itens.length > 1 && <button onClick={() => setItens(itens.filter((_, j) => j !== i))}>Remover item</button>}
         </fieldset>)}
         <button onClick={() => setItens([...itens, itemInicial()])}>Acrescentar item</button>

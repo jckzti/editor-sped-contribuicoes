@@ -5,9 +5,30 @@ import type { DocumentoImport } from '../core/importacao.tipos';
 import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { inserir } from '../core/mutacao';
 import { executar, simular } from '../core/operacao';
-import { cnpjValido, cpfValido, periodoIso } from '../core/util';
+import { centavos, fmtCentavos, mulAliq } from '../core/dec';
+import { casasDecimais, cnpjValido, cpfValido, normalizarNumero, periodoIso } from '../core/util';
 
 export type Valores = Record<string, string>;
+
+export type CamposCalculoTributo = { base: string; aliquota: string; valor: string };
+export const CALCULO_TRIBUTO: CamposCalculoTributo[] = [{ base: 'base', aliquota: 'aliquota', valor: 'valor' }];
+
+export function alterarCampoInclusao(valores: Valores, campo: string, texto: string, calculos: readonly CamposCalculoTributo[] = []): Valores {
+  const atualizados = { ...valores, [campo]: texto };
+  const calculo = calculos.find(({ base, aliquota }) => campo === base || campo === aliquota);
+  if (!calculo) return atualizados;
+  const base = normalizarNumero(atualizados[calculo.base]);
+  const aliquota = normalizarNumero(atualizados[calculo.aliquota]);
+  atualizados[calculo.valor] = '';
+  if (!base || !aliquota || base.startsWith('-') || aliquota.startsWith('-') || casasDecimais(base) > 2 || casasDecimais(aliquota) > 4) return atualizados;
+  const baseCentavos = centavos(base);
+  if (!Number.isSafeInteger(baseCentavos)) return atualizados;
+  const valor = mulAliq(baseCentavos, aliquota);
+  if (!Number.isSafeInteger(valor)) return atualizados;
+  const [inteiro, decimal = ''] = fmtCentavos(valor).split(',');
+  atualizados[calculo.valor] = inteiro + ',' + decimal.padEnd(2, '0');
+  return atualizados;
+}
 export type TipoCadastro = '0150' | '0190' | '0200' | '0400' | '0500';
 export const codigoCadastro: Record<TipoCadastro, string> = {
   '0150': 'COD_PART', '0190': 'UNID', '0200': 'COD_ITEM', '0400': 'COD_NAT', '0500': 'COD_CTA',

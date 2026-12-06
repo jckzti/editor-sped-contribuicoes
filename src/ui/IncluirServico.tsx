@@ -6,7 +6,7 @@ import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
 import { BotaoCadastro, Campos, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
-import { opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
+import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
 const valoresDo = (reg: string, campo: string) => leiaute.registros[reg].campos.find((c) => c.nome === campo)!.valores!;
@@ -190,8 +190,8 @@ export function IncluirServico({ escrituracoes, versao, aoFechar, aoIncluir }: {
             </div>
             <Campos campos={DADOS_ITEM} valores={item.dados} mudar={(dados) => mudarItem(i, { dados })} />
             <div className="inclusao-campos">
-              <fieldset><legend>PIS/Pasep</legend><Campos campos={TRIBUTO} valores={item.pis} mudar={(pis) => mudarItem(i, { pis })} /></fieldset>
-              <fieldset><legend>Cofins</legend><Campos campos={TRIBUTO} valores={item.cofins} mudar={(cofins) => mudarItem(i, { cofins })} /></fieldset>
+              <fieldset><legend>PIS/Pasep</legend><Campos campos={TRIBUTO} calculos={CALCULO_TRIBUTO} valores={item.pis} mudar={(pis) => mudarItem(i, { pis })} /></fieldset>
+              <fieldset><legend>Cofins</legend><Campos campos={TRIBUTO} calculos={CALCULO_TRIBUTO} valores={item.cofins} mudar={(cofins) => mudarItem(i, { cofins })} /></fieldset>
             </div>
             {itens.length > 1 && <button onClick={() => setItens((lista) => lista.filter((_, j) => j !== i))}>Remover item</button>}
           </fieldset>)}

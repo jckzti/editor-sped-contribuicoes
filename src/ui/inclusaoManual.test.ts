@@ -130,3 +130,18 @@ it('lista produtos do cadastro 0200 e mantém o produto do destino quando há co
   desfazer();
   desfazer();
 });
+
+it('calcula a contribuição em centavos e preserva a edição até mudar base ou alíquota', async () => {
+  const { alterarCampoInclusao, CALCULO_TRIBUTO } = await import('./inclusaoManual');
+  const mudar = (v: Record<string, string>, campo: string, texto: string) => alterarCampoInclusao(v, campo, texto, CALCULO_TRIBUTO);
+  const calculado = mudar({ base: '1,00' }, 'aliquota', '0,50');
+  expect(calculado.valor).toBe('0,01');
+  const manual = mudar(calculado, 'valor', '0,03');
+  expect(mudar(manual, 'cst', '50').valor).toBe('0,03');
+  expect(mudar(manual, 'base', '100,30').valor).toBe('0,50');
+  expect(mudar(manual, 'aliquota', '0').valor).toBe('0,00');
+  expect(mudar(manual, 'base', '').valor).toBe('');
+  expect(mudar(manual, 'aliquota', 'abc').valor).toBe('');
+  expect(alterarCampoInclusao({ PISBase: '100,30', COFINSValor: '4,00' }, 'PISAliquota', '1,65',
+    [{ base: 'PISBase', aliquota: 'PISAliquota', valor: 'PISValor' }])).toMatchObject({ PISValor: '1,65', COFINSValor: '4,00' });
+});

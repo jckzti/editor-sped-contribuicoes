@@ -6,7 +6,7 @@ import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
 import { BotaoCadastro, Campos, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
-import { opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
+import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
 const OPERACOES = {
@@ -130,8 +130,8 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
           </label>
         </fieldset>
         <div className="inclusao-campos">
-          <fieldset><legend>PIS/Pasep</legend><Campos campos={camposTributo} valores={pis} mudar={setPis} /></fieldset>
-          <fieldset><legend>Cofins</legend><Campos campos={camposTributo} valores={cofins} mudar={setCofins} /></fieldset>
+          <fieldset><legend>PIS/Pasep</legend><Campos campos={camposTributo} calculos={CALCULO_TRIBUTO} valores={pis} mudar={setPis} /></fieldset>
+          <fieldset><legend>Cofins</legend><Campos campos={camposTributo} calculos={CALCULO_TRIBUTO} valores={cofins} mudar={setCofins} /></fieldset>
         </div>
         {operacao === '0' && <fieldset><legend>Crédito</legend>
           <label>Natureza da base de crédito *
