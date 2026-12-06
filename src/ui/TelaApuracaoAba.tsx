@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 /**
  * Aba Apuração: o antes e o depois de crédito, contribuição e valor a recolher,
  * mês a mês, mais o botão de recalcular o bloco M, as opções da apuração e as
@@ -80,12 +81,13 @@ export interface TelaApuracaoAbaProps {
   aoRevisarErroApuracao: (revisao: RevisaoErroApuracao) => void;
   aoRevisarSpedFiscal: (tipo: TipoPendenciaSpedFiscal) => void;
   subaba: SubabaApuracao;
+  ramosDaAba?: HTMLElement | null;
   aoTrocarSubaba: (subaba: SubabaApuracao) => void;
   criterios?: ReactNode;
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
@@ -178,8 +180,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
   const erroVisivel = erro ?? erroExterno;
   const totalMensagens = grupos.length + [desatualizada, naoRecalculados.length, alertaNaoConferidos, pendCriterios.length, erroVisivel, pendencias.length, revisarFiscal.length].filter(Boolean).length;
 
-  return (
-    <div className="apuracao">
+  const navegacao = (
       <div className="barra-secao envolve subabas-apuracao" ref={abas} role="tablist" aria-label="Subabas de Apuração">
         {SUBABAS.map(({ id, rotulo }, i) => (
           <button key={id} id={'apuracao-aba-' + id} role="tab" aria-controls={'apuracao-painel-' + id} aria-selected={subaba === id}
@@ -196,6 +197,11 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
           </button>
         ))}
       </div>
+  );
+
+  return (
+    <div className="apuracao">
+      {ramosDaAba ? createPortal(navegacao, ramosDaAba) : navegacao}
       <section className="apuracao" role="tabpanel" id="apuracao-painel-bloco-m" aria-labelledby="apuracao-aba-bloco-m" hidden={subaba !== 'bloco-m'}>
         <div className="barra-secao envolve">
           <button className="primario" data-tour="recalcular-apuracao" onClick={recalcularAgora} disabled={!escrituracoes.length}>

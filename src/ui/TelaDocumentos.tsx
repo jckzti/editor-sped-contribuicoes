@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 /**
  * Aba Documentos: a tela principal. Mostra todas as linhas de todos os meses
  * carregados em uma grade só, com filtros, totais e ação em lote.
@@ -83,6 +84,7 @@ export interface TelaDocumentosProps {
   aoMudarPrefs: (p: Partial<Preferencias>) => void;
   /** Tipos de linha oferecidos no seletor desta tela (Documentos ou Cadastros). */
   tipos: readonly TipoLinhaTodos[];
+  ramosDaAba?: HTMLElement | null;
   /** Tipo mostrado agora e troca (cada tela guarda o seu nas preferências). */
   tipo: TipoLinhaTodos;
   aoTrocarTipo: (t: TipoLinhaTodos) => void;
@@ -91,7 +93,7 @@ export interface TelaDocumentosProps {
   aoSalvarComoRegra: (tipo: TipoLinhaTodos, filtros: FormFiltro[], busca: string, acoes: Acao[]) => void;
 }
 
-export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
+export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, ramosDaAba, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
   const { filtros, busca, ordem, aplicado } = estado;
   const setFiltros = (f: FormFiltro[]) => {
     setSelecao(selecaoVazia());
@@ -237,16 +239,31 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
 
   if (!escrituracoes.length) return null;
 
+  const botaoTipo = (t: TipoLinhaTodos) => (
+    <button key={t} type="button" aria-pressed={t === tipo} className={t === tipo ? 'ativa' : ''} onClick={() => trocarTipo(t)}>
+      {ROTULO_TIPO[t]} <span className="num">({inteiro(contagens[t])})</span>
+    </button>
+  );
+  const grupos = [
+    { bloco: 'A', tipos: ['servico'] },
+    { bloco: 'C', tipos: ['item', 'nota', 'energia'] },
+    { bloco: 'D', tipos: ['frete'] },
+    { bloco: 'F', tipos: ['f100', 'imobDepreciacao', 'imobAquisicao'] },
+  ] as const;
+
   return (
     <>
-      <div className="barra-secao envolve">
-        <div className="seletor" data-tour="tipo-linha">
-          {tipos.map((t) => (
-            <button key={t} className={t === tipo ? 'ativa' : ''} onClick={() => trocarTipo(t)}>
-              {ROTULO_TIPO[t]} <span className="num">({inteiro(contagens[t])})</span>
-            </button>
+      {ramosDaAba ? createPortal(
+        <div className="seletor arvore-tipos" data-tour="tipo-linha">
+          {cadastro ? tipos.map(botaoTipo) : grupos.map(({ bloco, tipos: registros }) => (
+            <div key={bloco} className="arvore-grupo">
+              <span>Bloco {bloco}</span>
+              {registros.filter((t) => tipos.includes(t)).map(botaoTipo)}
+            </div>
           ))}
-        </div>
+        </div>, ramosDaAba,
+      ) : <div className="seletor" data-tour="tipo-linha">{tipos.map(botaoTipo)}</div>}
+      <div className="barra-secao envolve">
         <span className="espaco" />
         <details className="menu-colunas">
           <summary>Colunas ({visiveis.length} de {todasColunas.length})</summary>

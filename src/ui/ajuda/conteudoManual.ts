@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 57;
+export const VERSAO_MANUAL = 58;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -225,6 +225,7 @@ export const SECOES: Secao[] = [
         'Arraste a borda direita do cabeçalho para alargar a coluna. Passe o mouse no cabeçalho para ver a descrição do campo.',
       ),
       sub('Filtros e busca'),
+      p('Use a **Árvore fiscal** à esquerda para acessar as áreas do editor. Em **Documentos**, os registros são agrupados nos blocos A, C, D e F. Os ramos de **Cadastros** e **Apuração** aparecem ao abrir a respectiva seção. Em telas estreitas, a navegação fica acima da grade.'),
       p(
         '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos. Ao adicionar ou alterar um filtro, ou mudar a busca, as linhas marcadas são desmarcadas antes de atualizar a grade.',
       ),

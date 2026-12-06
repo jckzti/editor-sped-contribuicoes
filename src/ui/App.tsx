@@ -1,6 +1,6 @@
 /**
  * Casca da aplicação: barra superior (o que está carregado, desfazer/refazer,
- * baixar) e as quatro abas — Documentos, Regras, Apuração e Conferência.
+ * gerar o SPED) e navegação lateral por seções da escrituração.
  *
  * Tudo roda no navegador: os arquivos não saem da máquina.
  */
@@ -34,6 +34,10 @@ import { TelaRegras, type RascunhoRegra } from './TelaRegras';
 import { useSessao } from './useSessao';
 import { ControleTour } from './ajuda/ControleTour';
 import { TelaManual } from './ajuda/TelaManual';
+
+const BLOCOS_DA_ABA: Record<string, string> = {
+  documentos: 'Blocos A, C, D e F', cadastros: 'Bloco 0', apuracao: 'Bloco M', 'saldos-credores': 'Bloco 1',
+};
 
 const ABAS = [
   { id: 'documentos', rotulo: 'Documentos' },
@@ -72,6 +76,7 @@ export function App() {
   const [regras, setRegras] = useState<Regra<TipoLinhaTodos>[]>(lerRegrasSalvas);
   const [rascunho, setRascunho] = useState<RascunhoRegra | null>(null);
   const [download, setDownload] = useState<AvisoDownload | null>(null);
+  const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
   const [secaoManual, setSecaoManual] = useState<string | undefined>();
   const [pedidoTour, setPedidoTour] = useState(0);
@@ -279,7 +284,7 @@ export function App() {
   return (
     <div className="app">
       <div className="barra">
-        <span className="titulo">Editor SPED Contribuições</span>
+        <span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span>
         {resumo ? (
           <span className="fraco resumo-carga" title={`${plural(resumo.meses, 'mês', 'meses')} · ${resumo.intervalo} · ${resumo.empresa}`}>
             {plural(resumo.meses, 'mês', 'meses')} · {resumo.intervalo} · {resumo.empresa}
@@ -355,18 +360,6 @@ export function App() {
           pedidoAbrir={pedidoTour}
         />
 
-        <div className="abas" role="tablist">
-          {ABAS.map((a) => (
-            <button key={a.id} data-tour={`aba-${a.id}`} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativa' : ''} onClick={() => {
-              if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
-              if (a.id === 'apuracao' && aba !== 'apuracao') setSubabaApuracao('bloco-m');
-              mudarPrefs({ aba: a.id });
-            }}>
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
-
         <button
           className="primario"
           data-tour="baixar-arquivos"
@@ -378,7 +371,28 @@ export function App() {
         </button>
       </div>
 
-      <div className="conteudo">
+      <div className="espaco-escrituracao">
+        <nav className="abas arvore-fiscal" aria-label="Escrituração">
+          <span className="arvore-titulo">Escrituração</span>
+          {ABAS.map((a) => (
+            <div className="arvore-secao" key={a.id}>
+              <button data-tour={`aba-${a.id}`} aria-current={aba === a.id ? 'page' : undefined}
+                data-bloco={BLOCOS_DA_ABA[a.id]} className={aba === a.id ? 'ativa' : ''} onClick={() => {
+                  if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
+                  if (a.id === 'apuracao' && aba !== 'apuracao') setSubabaApuracao('bloco-m');
+                  mudarPrefs({ aba: a.id });
+                }}>
+                {a.rotulo}
+              </button>
+              {aba === a.id && !!escrituracoes.length && <div ref={setRamosDaAba} className="arvore-ramos" />}
+            </div>
+          ))}
+        </nav>
+        <main className="conteudo">
+          {escrituracoes.length > 0 && <header className="cabecalho-escrituracao">
+            {BLOCOS_DA_ABA[aba] && <div className="fraco">{BLOCOS_DA_ABA[aba]}</div>}
+            <h1>{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+          </header>}
         {s.restaurando && <div className="aviso info estado">Restaurando a sessão salva neste navegador...</div>}
         {s.erroPersistencia && <div className="aviso alerta estado">A sessão não pôde ser salva neste navegador: {s.erroPersistencia} Seus arquivos continuam disponíveis enquanto esta aba estiver aberta.</div>}
         {s.carregando && <div className="aviso info estado">{s.carregando}</div>}
@@ -459,6 +473,7 @@ export function App() {
             aoMudarPrefs={mudarPrefs}
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_DOCUMENTOS}
+            ramosDaAba={ramosDaAba}
             tipo={TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item'}
             aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
@@ -476,6 +491,7 @@ export function App() {
             aoMudarPrefs={mudarPrefs}
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_CADASTROS}
+            ramosDaAba={ramosDaAba}
             tipo={TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante'}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />
@@ -507,6 +523,7 @@ export function App() {
             pendencias={pendencias}
             aoAbrirCriterios={() => abrirCriterios()}
             subaba={subabaApuracao}
+            ramosDaAba={ramosDaAba}
             aoTrocarSubaba={(subaba) => {
               if (subaba === subabaApuracao && (subaba !== 'criterios' || rotina)) return;
               if (subaba === 'criterios') abrirCriterios();
@@ -536,6 +553,7 @@ export function App() {
             aoAbrirCriterios={() => abrirCriterios()}
           />
         )}
+        </main>
       </div>
     </div>
   );

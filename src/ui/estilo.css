@@ -302,15 +302,90 @@ button:focus-visible {
   letter-spacing: -0.01em;
 }
 
-.abas {
-  display: flex;
-  gap: 2px;
-  margin-left: 8px;
+.marca-editor {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+  border-radius: 6px;
+  background: #142942;
+  color: #f2f6ff;
+  font-size: 12px;
+  vertical-align: middle;
 }
 
-.abas button {
-  border-radius: 6px 6px 0 0;
-  padding: 6px 14px;
+.espaco-escrituracao { flex: 1; min-height: 0; display: flex; }
+.arvore-fiscal {
+  flex: 0 0 234px;
+  overflow: auto;
+  padding: 14px 10px;
+  background: #142942;
+  color: #f2f6ff;
+  border-right: 1px solid #253b57;
+}
+.arvore-titulo {
+  display: block;
+  padding: 0 10px 12px;
+  color: #b7cbe2;
+  font-size: 12px;
+  font-weight: 600;
+}
+.arvore-secao { margin-bottom: 3px; }
+.arvore-fiscal button,
+.arvore-fiscal .seletor button {
+  display: block;
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.arvore-fiscal button:hover:not(:disabled) { background: #253e5d; }
+.arvore-fiscal button.ativa,
+.arvore-fiscal button.primario { background: #e4efff; color: #183b65; border-color: #c3d8f1; font-weight: 600; }
+.arvore-fiscal button.ativa:hover:not(:disabled),
+.arvore-fiscal button.primario:hover:not(:disabled) { background: #f0f6ff; }
+.arvore-secao > button[data-bloco]::before { content: attr(data-bloco); display: block; font-size: 11px; opacity: .86; }
+.arvore-ramos:not(:empty) { margin: 5px 0 8px 8px; padding-left: 7px; border-left: 1px solid #607b9c; }
+.arvore-fiscal .arvore-tipos,
+.arvore-fiscal .subabas-apuracao {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.arvore-grupo > span {
+  display: block;
+  color: #b7cbe2;
+  padding: 6px 9px 0;
+  font-size: 11px;
+}
+.arvore-ramos button { font-size: 13px; }
+.conteudo { min-width: 0; }
+.cabecalho-escrituracao { flex: none; padding: 3px 0 5px; }
+.cabecalho-escrituracao h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+.cabecalho-escrituracao .fraco { font-size: 12px; margin-bottom: 3px; }
+
+@media (max-width: 850px) {
+  .espaco-escrituracao { flex-direction: column; }
+  .arvore-fiscal { flex: none; display: flex; gap: 4px; padding: 5px 8px; flex-wrap: wrap; }
+  .arvore-titulo, .arvore-secao > button[data-bloco]::before, .arvore-grupo > span { display: none; }
+  .arvore-secao { display: contents; }
+  .arvore-fiscal .arvore-secao > button { width: auto; white-space: nowrap; }
+  .arvore-fiscal .arvore-tipos, .arvore-fiscal .subabas-apuracao { display: flex; width: max-content; }
+  .arvore-fiscal .arvore-tipos { gap: 0; }
+  .arvore-grupo { display: flex; }
+  .arvore-ramos:not(:empty) { order: 1; flex-basis: 100%; min-width: 0; overflow-x: auto; border: 0; padding: 0; margin: 3px 0 0; }
+  .arvore-fiscal .arvore-ramos button { width: auto; white-space: nowrap; }
 }
 
 .conteudo {
@@ -1142,12 +1217,6 @@ button.ligacao {
   .barra .botao-arquivo {
     padding: 3px 8px;
     font-size: 12px;
-  }
-  .abas {
-    margin-left: 0;
-  }
-  .abas button {
-    padding: 3px 8px;
   }
   .conteudo {
     padding: 6px 8px;

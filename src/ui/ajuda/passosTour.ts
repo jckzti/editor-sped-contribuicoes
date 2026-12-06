@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 47;
+export const VERSAO_TOUR = 48;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'A aba **Documentos** junta todos os meses numa grade só. Escolha o que olhar: itens de nota, notas, fretes, energia/água/gás, outras operações (F100), serviços (NFS-e) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro no bloco correspondente: itens de nota, notas, fretes, energia/água/gás, outras operações (F100), serviços (NFS-e) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  48: { resumo: 'A Árvore fiscal organiza as telas e os registros pelos blocos da escrituração.', passos: ['tipo-linha', 'cadastros', 'recalcular'] },
   47: { resumo: 'F120 e F130 têm formulários de inclusão próprios com revisão das bases e dos créditos.', passos: ['tipo-linha'] },
   46: { resumo: 'Na inclusão manual, selecione os CSTs de PIS e Cofins pelo código e pela descrição.', passos: ['cadastros'] },
   45: { resumo: 'Na inclusão manual, base e alíquota preenchem os valores de PIS e Cofins com duas casas decimais.', passos: ['cadastros'] },
