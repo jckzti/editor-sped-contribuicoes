@@ -388,6 +388,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
       )}
 
       <Grade
+        quebrarCabecalho={tipo === 'imobDepreciacao' || tipo === 'imobAquisicao'}
         colunas={colunasGrade}
         totalLinhas={linhas.length}
         valor={(i, colunaId) => textoDaCelula(linhas[i], colunaId, alvos.get(colunaId))}

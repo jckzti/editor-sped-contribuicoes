@@ -46,6 +46,7 @@ export interface GradeProps {
   /** Linha de totais fixa no rodapé (por coluna). */
   rodape?: (colunaId: string) => string;
   alturaLinha?: number;
+  quebrarCabecalho?: boolean;
   /** Mensagem quando não há linhas. */
   vazio?: React.ReactNode;
 }
@@ -71,6 +72,7 @@ export function Grade({
   aoOrdenar,
   rodape,
   alturaLinha = 28,
+  quebrarCabecalho = false,
   vazio,
 }: GradeProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -224,7 +226,7 @@ export function Grade({
           <strong>Valor recusado:</strong> {editando.erro} <span className="fraco">(corrija e tecle Enter, ou Esc para cancelar)</span>
         </div>
       )}
-      <div className="grade-cabecalho" ref={cabecalhoRef} style={{ width: larguraTotal }}>
+      <div className={quebrarCabecalho ? 'grade-cabecalho grade-cabecalho-quebrado' : 'grade-cabecalho'} ref={cabecalhoRef} style={{ width: larguraTotal }}>
         <div className="grade-celula marcador" data-tour="selecionar-tudo" style={{ width: LARGURA_MARCADOR }}>
           <input
             type="checkbox"
