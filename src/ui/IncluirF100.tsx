@@ -5,7 +5,7 @@ import { leiaute, type Escrituracao } from '../core/modelo';
 import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { BotaoCadastro, Campos, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
+import { BotaoCadastro, Campos, CST_PIS_COFINS, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
 import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
@@ -15,7 +15,7 @@ const OPERACOES = {
   '2': 'Receita não tributada',
 } as const;
 const campos = [['data', 'Data da operação *', 'date'], ['valor', 'Valor da operação *'], ['centroCusto', 'Centro de custo']];
-const camposTributo = [['cst', 'CST *'], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
+const camposTributo = [['cst', 'CST *', CST_PIS_COFINS], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
 const naturezas = Object.entries(tabelas.natBcCred).sort(([a], [b]) => a.localeCompare(b));
 const origens = leiaute.registros.F100.campos.find((c) => c.nome === 'IND_ORIG_CRED')!.valores!;
 type Seletor = 'operacao' | '0150' | '0200' | '0500';

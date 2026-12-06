@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { indices } from '../core/cadastros';
 import type { DocumentoImport, ItemImport, NotaImport } from '../core/importacao.tipos';
 import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/modelo';
+import tabelas from '../core/tabelas.json';
 import { periodoIso, spedParaIso } from '../core/util';
 import { naturezaDoCfop, SelecionarCfop } from './SelecionarCfop';
 import { Dialogo } from './Dialogo';
@@ -23,10 +24,12 @@ const CAMPOS_NOTA = [ ['dataDocumento', 'Data do documento', 'date'], ['dataEntr
   ['mercadorias', 'Valor das mercadorias'], ['desconto', 'Desconto'], ['frete', 'Frete'], ['seguro', 'Seguro'], ['outrasDespesas', 'Outras despesas'],
 ];
 const CALCULO_ITEM = ['PIS', 'COFINS'].map((t) => ({ base: t + 'Base', aliquota: t + 'Aliquota', valor: t + 'Valor' }));
+export const CST_PIS_COFINS = 'cst-pis-cofins';
+const opcoesCst = Object.entries(tabelas.cst).sort(([a], [b]) => a.localeCompare(b));
 const CAMPOS_ITEM = [
   ['quantidade', 'Quantidade'], ['valorItem', 'Valor total do item'], ['valorDesconto', 'Desconto'],
   ...['PIS', 'COFINS', 'ICMS', 'IPI'].flatMap((t) => [
-    [t + 'Cst', 'CST ' + t], [t + 'Base', 'Base ' + t], [t + 'Aliquota', 'Alíquota ' + t], [t + 'Valor', 'Valor ' + t],
+    [t + 'Cst', 'CST ' + t, t === 'PIS' || t === 'COFINS' ? CST_PIS_COFINS : 'text'], [t + 'Base', 'Base ' + t], [t + 'Aliquota', 'Alíquota ' + t], [t + 'Valor', 'Valor ' + t],
   ]),
   ['ICMSBaseSt', 'Base ICMS ST'], ['ICMSValorSt', 'Valor ICMS ST'],
 ];
@@ -37,12 +40,13 @@ export function Campos({ campos, valores, mudar, registro, calculos }: {
   campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro; calculos?: readonly CamposCalculoTributo[];
 }) {
   return <div className="inclusao-campos">{campos.map(([id, rotulo, tipo]) => {
-    const opcoes = registro && leiaute.registros[registro].campos.find((c) => c.nome === id)?.valores;
+    const valoresCadastro = registro && leiaute.registros[registro].campos.find((c) => c.nome === id)?.valores;
+    const opcoes = tipo === CST_PIS_COFINS ? opcoesCst : valoresCadastro && Object.entries(valoresCadastro);
     const alterar = (valor: string) => mudar(alterarCampoInclusao(valores, id, valor, calculos));
     return <label key={id}>{rotulo}
       {opcoes ? <select value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)}>
         <option value="">Selecione</option>
-        {Object.entries(opcoes).map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
+        {opcoes.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
       </select> : <input type={tipo || 'text'} value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)} />}
     </label>;
   })}</div>;

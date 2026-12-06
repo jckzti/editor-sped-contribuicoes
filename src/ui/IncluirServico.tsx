@@ -5,7 +5,7 @@ import { get, leiaute, type Escrituracao } from '../core/modelo';
 import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { BotaoCadastro, Campos, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
+import { BotaoCadastro, Campos, CST_PIS_COFINS, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
 import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
@@ -28,7 +28,7 @@ const DADOS_NOTA = [
 ];
 const DADOS_ITEM = [['descricaoComplementar', 'Descrição complementar'], ['valorItem', 'Valor do item *'],
   ['valorDesconto', 'Desconto'], ['centroCusto', 'Centro de custo']];
-const TRIBUTO = [['cst', 'CST *'], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
+const TRIBUTO = [['cst', 'CST *', CST_PIS_COFINS], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
 const inicial = () => ({ produto: VAZIA, conta: VAZIA, dados: {} as Valores, pis: {} as Valores, cofins: {} as Valores });
 type Item = ReturnType<typeof inicial>;
 type Seletor = { tipo: 'nota'; campo: keyof typeof OPCOES_NOTA }
