@@ -75,6 +75,16 @@ function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valore
   </div>;
 }
 
+export function ControleCadastro({ rotulo, valor, abrir }: { rotulo: string; valor?: string; abrir: () => void }) {
+  const texto = valor || 'Selecionar';
+  return <div className="inclusao-campo-seletor">
+    <span>{rotulo}</span>
+    <button type="button" aria-haspopup="dialog" aria-label={rotulo + ': ' + texto} onClick={abrir}>
+      <span title={texto}>{texto}</span>
+    </button>
+  </div>;
+}
+
 export function BotaoCadastro({ rotulo, valor, abrir, tipo = '0190' }: { rotulo: string; valor: Referencia; abrir: () => void; tipo?: TipoCadastro }) {
   return <button type="button" onClick={abrir}>{rotulo}: {valor.novo?.[codigoCadastro[tipo]] || valor.codigo || 'Selecionar'}</button>;
 }
@@ -226,7 +236,6 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
   const [selecionandoParticipante, setSelecionandoParticipante] = useState(false);
   const [selecionandoProduto, setSelecionandoProduto] = useState<number | null>(null);
   const [selecionandoCadastroItem, setSelecionandoCadastroItem] = useState<{ tipo: CadastroItem; item: number | 'inventario' } | null>(null);
-  const [selecionandoCfop, setSelecionandoCfop] = useState<number | null>(null);
   const [itens, setItens] = useState<ItemForm[]>([itemInicial()]);
   const [dadosCadastro, setDadosCadastro] = useState<Referencia>({ codigo: '', novo: {} });
   const [erro, setErro] = useState('');
@@ -316,12 +325,6 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
     aoEscolher={(produto) => { atualizarItem(selecionandoProduto, { produto }); setSelecionandoProduto(null); }}
     aoVoltar={() => setSelecionandoProduto(null)} />;
 
-  if (selecionandoCfop !== null) return <SelecionarCfop cfopNatBc={cfopNatBc}
-    aoVoltar={() => setSelecionandoCfop(null)}
-    aoEscolher={(cfop) => {
-      atualizarItem(selecionandoCfop, { valores: { ...itens[selecionandoCfop].valores, cfop } });
-      setSelecionandoCfop(null);
-    }} />;
   if (selecionandoCadastroItem && alvo) {
     const { tipo, item } = selecionandoCadastroItem;
     const campo = CAMPO_ITEM[tipo];
@@ -409,14 +412,16 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
         </label>}
         {!notaSemItens && <>
         {itens.map((item, i) => <fieldset key={i}><legend>Item {i + 1}</legend>
-          <div className="inclusao-botoes-item">
-            <button type="button" onClick={() => setSelecionandoProduto(i)}>
-              Produto ou serviço: {item.produto.novo?.DESCR_ITEM || item.produto.codigo || 'Selecionar'}
-            </button>
-            {(Object.keys(CAMPO_ITEM) as CadastroItem[]).map((tipo) => <BotaoCadastro key={tipo} tipo={tipo} rotulo={nomeCadastro[tipo]}
-              valor={item[CAMPO_ITEM[tipo]]} abrir={() => setSelecionandoCadastroItem({ tipo, item: i })} />)}
+          <div className="inclusao-campos">
+            <ControleCadastro rotulo="Produto ou serviço" valor={item.produto.novo?.DESCR_ITEM || item.produto.codigo} abrir={() => setSelecionandoProduto(i)} />
+            {(Object.keys(CAMPO_ITEM) as CadastroItem[]).map((tipo) => {
+              const valor = item[CAMPO_ITEM[tipo]];
+              return <ControleCadastro key={tipo} rotulo={nomeCadastro[tipo]} valor={valor.novo?.[codigoCadastro[tipo]] || valor.codigo}
+                abrir={() => setSelecionandoCadastroItem({ tipo, item: i })} />;
+            })}
+            <SelecionarCfop cfop={item.valores.cfop ?? ''} cfopNatBc={cfopNatBc}
+              aoEscolher={(cfop) => atualizarItem(i, { valores: { ...item.valores, cfop } })} />
           </div>
-          <button onClick={() => setSelecionandoCfop(i)}>CFOP: {item.valores.cfop || 'Selecionar'}</button>
           {item.valores.cfop && <p className="fraco">Natureza de crédito pelo CFOP (quando aplicável): {naturezaDoCfop(item.valores.cfop, cfopNatBc)}</p>}
           <Campos campos={CAMPOS_ITEM} calculos={CALCULO_ITEM} valores={item.valores} mudar={(valores) => atualizarItem(i, { valores })} />
           {itens.length > 1 && <button onClick={() => setItens(itens.filter((_, j) => j !== i))}>Remover item</button>}

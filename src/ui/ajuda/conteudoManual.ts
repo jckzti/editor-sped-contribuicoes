@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 54;
+export const VERSAO_MANUAL = 55;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -524,8 +524,8 @@ export const SECOES: Secao[] = [
       p('Em **Indicador de pagamento** e **Indicador de frete**, escolha pelo código e descrição do C100. Os padrões são pagamento a prazo (1) e sem ocorrência de transporte (9). Esses campos aparecem nas notas com itens.'),
       p('Em cada item da nota, use **Produto ou serviço: Selecionar** para abrir o cadastro 0200 das escriturações abertas. Pesquise por código, descrição ou NCM, selecione um produto ou use **Criar novo cadastro**. Um cadastro de outro mês ou estabelecimento pode ser copiado para o destino. No formulário de produto, escolha o **Tipo de item** (como revenda, embalagem ou serviços) e selecione ou crie a unidade de inventário.'),
       p('Use **Unidade de medida: Selecionar** no item ou **Unidade de inventário: Selecionar** no produto para abrir a lista de unidades das escriturações abertas. Busque por código ou descrição. Para cadastrar uma unidade (0190), use **Criar nova unidade** e preencha o código e a descrição. A unidade é gravada ao confirmar a inclusão.'),
-      p('Ao incluir um item de nota, clique em **CFOP: Selecionar** e busque pelo código ou descrição. A lista mostra a natureza de crédito da configuração da apuração para cada CFOP, quando aplicável. A natureza da operação é escolhida separadamente, no cadastro 0400.'),
-      p('No item, use **Natureza da operação** ou **Conta contábil** para abrir a lista e buscar por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
+      p('Ao incluir um item de nota, escolha o código e a descrição na lista **CFOP** do formulário. A natureza de crédito configurada aparece após a escolha, quando aplicável. A natureza da operação é escolhida separadamente, no cadastro 0400.'),
+      p('No item, os campos **Produto ou serviço**, **Unidade de medida**, **Natureza da operação** e **Conta contábil** abrem as listas dos respectivos cadastros. Em **Natureza da operação** e **Conta contábil**, busque por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
       p('Na grade **Outras operações (F100)**, clique em **Incluir** para abrir o formulário do F100. Use as subtelas de **Tipo de operação**, **Participante** e **Código do item** para selecionar os dados. Preencha a data, o valor e a tributação de PIS e Cofins. A natureza da base e a origem do crédito aparecem nas operações com crédito. Revise e confirme para gravar.'),
       p('Na grade **Serviços (NFS-e)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Cada seletor abre uma subtela para escolher participante, código do item, tipo de operação, indicador de emitente, situação, pagamento, natureza da base de cálculo, origem do crédito ou conta contábil. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
