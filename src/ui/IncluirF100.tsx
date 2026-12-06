@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { indices } from '../core/cadastros';
 import type { OutraOperacaoImport } from '../core/importacao.tipos';
 import { leiaute, type Escrituracao } from '../core/modelo';
+import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
 import { BotaoCadastro, Campos, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
@@ -15,6 +16,7 @@ const OPERACOES = {
 } as const;
 const campos = [['data', 'Data da operação *', 'date'], ['valor', 'Valor da operação *'], ['centroCusto', 'Centro de custo']];
 const camposTributo = [['cst', 'CST *'], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
+const naturezas = Object.entries(tabelas.natBcCred).sort(([a], [b]) => a.localeCompare(b));
 const origens = leiaute.registros.F100.campos.find((c) => c.nome === 'IND_ORIG_CRED')!.valores!;
 type Seletor = 'operacao' | '0150' | '0200' | '0500';
 
@@ -132,7 +134,12 @@ export function IncluirF100({ escrituracoes, versao, aoFechar, aoIncluir }: {
           <fieldset><legend>Cofins</legend><Campos campos={camposTributo} valores={cofins} mudar={setCofins} /></fieldset>
         </div>
         {operacao === '0' && <fieldset><legend>Crédito</legend>
-          <Campos campos={[['natBcCred', 'Natureza da base de crédito *']]} valores={dados} mudar={setDados} />
+          <label>Natureza da base de crédito *
+            <select required value={dados.natBcCred ?? ''} onChange={(ev) => setDados({ ...dados, natBcCred: ev.target.value })}>
+              <option value="">Selecione</option>
+              {naturezas.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} — {descricao}</option>)}
+            </select>
+          </label>
           <label>Origem do crédito
             <select value={dados.indOrigCred ?? '0'} onChange={(ev) => setDados({ ...dados, indOrigCred: ev.target.value })}>
               {Object.entries(origens).map(([codigo, nome]) => <option key={codigo} value={codigo}>{codigo} · {nome}</option>)}
