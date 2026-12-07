@@ -23,11 +23,14 @@ export const CAMPOS_PLANILHA = [
 ];
 const IDS = new Set(CAMPOS_PLANILHA.map(({ id }) => id));
 const CHAVE_NOTA = ['IND_OPER', 'IND_EMIT', 'COD_MOD', 'SER', 'NUM_DOC', 'COD_PART'];
+const SITUACOES_IMPORTAVEIS_SEM_ITENS = new Set(['02', '04', '05']);
+const CAMPOS_NOTA_SEM_ITENS = new Set(['IND_OPER', 'IND_EMIT', 'COD_MOD', 'COD_SIT', 'SER', 'NUM_DOC', 'CHV_NFE']);
 const SITUACOES_SEM_ITENS = new Set(['02', '03', '04', '05']);
 const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 const semZeros = (s: string) => s.replace(/^0+(?=\d)/, '');
 const numeroNota = (ler: (campo: string) => string) => JSON.stringify(CHAVE_NOTA.map((c) =>
   c === 'SER' || c === 'NUM_DOC' ? semZeros(ler(c)) : ler(c)));
+const numeroSemParticipante = (ler: (campo: string) => string) => numeroNota((campo) => campo === 'COD_PART' ? '' : ler(campo));
 const chaveCompleta = (ler: (campo: string) => string) => CHAVE_NOTA.every((c) => c === 'SER' || ler(c));
 
 export function abrirPlanilhaPropria(bytes: ArrayBuffer) {
@@ -123,7 +126,7 @@ export interface PendenciaCadastroPlanilha { registro: '0150' | '0200'; codigo: 
 interface LinhaPrevia {
   cnpj: string; periodo: string; chaveAcesso: string; cadastros?: PendenciaCadastroPlanilha[]; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
 interface Grupo {
-  e: Escrituracao; cnpj: string; doc?: Registro;
+  e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean;
   cabecalho: Campos; edicoes: PassoEdicao[]; novos: Campos[];
   itens: Map<string, Registro | null>;
 }
@@ -160,11 +163,12 @@ export function formatoPlanilha(id: string, valor: string): string {
   return valor;
 }
 
-function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg) {
+function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg, permitidos?: ReadonlySet<string>) {
   const campos: Campos = {};
   mapa.forEach((id, i) => {
     if (!id.startsWith(reg + '.') || !folha.campos[i]) return;
     const campo = id.slice(5);
+    if (permitidos && !permitidos.has(campo)) return;
     const origem = campo.startsWith('DT_') ? folha.datas.get(i) ?? folha.campos[i] : folha.campos[i];
     const valor = formatoPlanilha(id, origem);
     if (!valor) return;
@@ -196,11 +200,8 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
     throw new Error('Use cada campo do editor uma única vez no mapeamento.');
   }
   const posicoes = new Map(mapa.map((id, i) => [id, i]));
-  if (!['cnpj', 'periodo', 'C170.NUM_ITEM'].every((id) => posicoes.has(id))) {
-    throw new Error('Mapeie o CNPJ do estabelecimento, o período e o número sequencial do item.');
-  }
-  if (!posicoes.has('C100.CHV_NFE') && !CHAVE_NOTA.every((c) => posicoes.has('C100.' + c))) {
-    throw new Error('Mapeie a chave de acesso ou todos os campos da chave da nota sem acesso.');
+  if (!['cnpj', 'periodo'].every((id) => posicoes.has(id))) {
+    throw new Error('Mapeie o CNPJ do estabelecimento e o período.');
   }
 
   const colunaCnpj = posicoes.get('cnpj')!;
@@ -214,6 +215,7 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
 
   const destinos = new Map<string, Escrituracao[]>();
   const docs = new Map<string, Registro[]>();
+  const docsEmConflito = new Set<Registro>();
   for (const e of abertas) {
     for (const cnpj of indices(e).estabs.keys()) {
       const identificador = cnpj + '|' + periodoIso(e.periodo);
@@ -224,7 +226,8 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
         for (const doc of estab.filhos.filter((r) => r.reg === 'C100')) {
           const prefixo = JSON.stringify([e.id, get(estab, 'CNPJ')]);
           const acesso = get(doc, 'CHV_NFE').trim();
-          for (const chave of [acesso && 'acesso:' + acesso, 'numero:' + numeroNota((c) => get(doc, c).trim())]) {
+          for (const chave of [acesso && 'acesso:' + acesso, 'numero:' + numeroNota((c) => get(doc, c).trim()),
+            'sem-participante:' + numeroSemParticipante((c) => get(doc, c).trim())]) {
             if (chave) docs.set(prefixo + chave, [...docs.get(prefixo + chave) ?? [], doc]);
           }
         }
@@ -265,10 +268,53 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       const candidatos = destinos.get(cnpj + '|' + periodo);
       if (!candidatos || candidatos.length !== 1) throw new Error('Informe um estabelecimento e período (AAAA-MM ou DD/MM/AAAA) de uma única escrituração em aberto.');
       const e = candidatos[0];
-      const acesso = previa.chaveAcesso;
+      const situacao = formatoPlanilha('C100.COD_SIT', ler('C100.COD_SIT'));
+      const semItens = SITUACOES_IMPORTAVEIS_SEM_ITENS.has(situacao);
+      const acesso = semItens && situacao === '05' ? '' : previa.chaveAcesso;
+      if (!acesso && semItens) previa.chaveAcesso = '';
       if (acesso && (origem.numeros.has(posicoes.get('C100.CHV_NFE')!) || !/^\d{44}$/.test(acesso))) {
         throw new Error('Informe a chave de acesso como texto de 44 dígitos no Excel.');
       }
+      const prefixo = JSON.stringify([e.id, cnpj]);
+      if (semItens) {
+        const cabecalho = lerCampos(origem, mapa, 'C100', situacao === '05'
+          ? new Set([...CAMPOS_NOTA_SEM_ITENS].filter((c) => c !== 'CHV_NFE')) : CAMPOS_NOTA_SEM_ITENS);
+        for (const campo of ['IND_OPER', 'IND_EMIT', 'COD_MOD', 'NUM_DOC']) {
+          if (!cabecalho[campo]) throw new Error('Informe ' + campo + ' para identificar o documento sem itens.');
+        }
+        const identidade = prefixo + 'sem-participante:' + numeroSemParticipante((c) => cabecalho[c] ?? '');
+        const peloNumero = docs.get(identidade) ?? [];
+        const pelaChave = acesso ? docs.get(prefixo + 'acesso:' + acesso) ?? [] : [];
+        const achados = pelaChave.length ? pelaChave : peloNumero;
+        if (achados.length > 1) throw new Error('Mais de um documento corresponde à identificação da nota sem itens.');
+        const atual = achados[0];
+        if (atual) {
+          if (atual.filhos.length || get(atual, 'COD_SIT') !== situacao) {
+            docsEmConflito.add(atual);
+            throw new Error('O documento já existe com itens ou situação diferente. Revise a nota existente antes de importar.');
+          }
+          if (acao === 'incluir') throw new Error('O documento sem itens já existe.');
+          const mesmaIdentidade = numeroSemParticipante((c) => get(atual, c).trim()) === numeroSemParticipante((c) => cabecalho[c] ?? '');
+          if (!mesmaIdentidade || (acesso && get(atual, 'CHV_NFE') !== acesso)) {
+            throw new Error('A identificação da planilha diverge da nota sem itens localizada.');
+          }
+          return { ...previa, item: '', resultado: 'Sem alterações', detalhe: 'C100 sem itens já escriturado.' };
+        }
+        if (acao === 'alterar') throw new Error('Documento sem itens não localizado para alteração.');
+        const grupoAnterior = grupos.get(identidade);
+        if (grupoAnterior) {
+          grupoPorLinha.set(origem.linha, grupoAnterior);
+          if (grupoAnterior.cabecalho.COD_SIT !== situacao || grupoAnterior.cabecalho.CHV_NFE !== cabecalho.CHV_NFE) {
+            throw new Error('A mesma nota sem itens tem situações ou chaves conflitantes na planilha.');
+          }
+          return { ...previa, item: '', resultado: 'Sem alterações', detalhe: 'Outra linha da mesma nota. Será incluído um único C100.' };
+        }
+        const grupo: Grupo = { e, cnpj, cabecalho, semItens: true, edicoes: [], novos: [], itens: new Map() };
+        grupos.set(identidade, grupo);
+        grupoPorLinha.set(origem.linha, grupo);
+        return { ...previa, item: '', resultado: 'Incluir nota sem itens', detalhe: 'Situação ' + situacao + '. Somente o C100 será incluído.' };
+      }
+      if (!posicoes.has('C170.NUM_ITEM')) throw new Error('Mapeie o número sequencial para documentos com itens.');
       const cab = lerCampos(origem, mapa, 'C100');
       const dados = lerCampos(origem, mapa, 'C170');
       const cad = indices(e).estabs.get(cnpj)!;
@@ -283,7 +329,6 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       if (!acesso && (!CHAVE_NOTA.every((c) => posicoes.has('C100.' + c)) || !chaveCompleta(campoNota))) {
         throw new Error('Preencha os campos da chave da nota sem acesso. A série pode ficar vazia quando não existir.');
       }
-      const prefixo = JSON.stringify([e.id, cnpj]);
       const chave = prefixo + (acesso ? 'acesso:' + acesso : 'numero:' + numeroNota(campoNota));
       const achados = docs.get(chave) ?? [];
       if (achados.length > 1) throw new Error('Mais de uma nota corresponde à chave informada.');
@@ -371,14 +416,30 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
   });
 
   const numerosNovos = new Map<string, Grupo>();
+  const chavesNovas = new Map<string, Grupo>();
   for (const grupo of grupos.values()) {
-    if (grupo.doc || !grupo.novos.length) continue;
+    if (grupo.doc || (!grupo.novos.length && !grupo.semItens)) continue;
     try {
-      exigirCampos('C100', grupo.cabecalho);
+      if (!grupo.semItens) exigirCampos('C100', grupo.cabecalho);
       const { CHV_NFE, COD_MOD } = grupo.cabecalho;
-      if (COD_MOD === '55' && !CHV_NFE) throw new Error('NF-e (modelo 55) exige chave de acesso.');
+      if (COD_MOD === '55' && grupo.cabecalho.COD_SIT !== '05' && !CHV_NFE) throw new Error('NF-e (modelo 55) exige chave de acesso.');
       if (CHV_NFE && !chaveValida(CHV_NFE)) throw new Error('A chave de acesso da nova nota tem dígito verificador inválido.');
-      const identidade = JSON.stringify([grupo.e.id, grupo.cnpj]) + 'numero:' + numeroNota((c) => grupo.cabecalho[c] ?? '');
+      const prefixo = JSON.stringify([grupo.e.id, grupo.cnpj]);
+      const campo = (c: string) => grupo.cabecalho[c] ?? '';
+      const numeroSimples = prefixo + 'sem-participante:' + numeroSemParticipante(campo);
+      const especial = grupos.get(numeroSimples);
+      if (especial && especial !== grupo) {
+        gruposRecusados.set(especial, 'O mesmo documento consta na planilha com e sem itens.');
+        throw new Error('O mesmo documento consta na planilha com e sem itens.');
+      }
+      const chaveNova = prefixo + (CHV_NFE ?? '');
+      const mesmaChave = CHV_NFE ? chavesNovas.get(chaveNova) : undefined;
+      if (mesmaChave) {
+        gruposRecusados.set(mesmaChave, 'A mesma chave de acesso identifica mais de uma nota.');
+        throw new Error('A mesma chave de acesso identifica mais de uma nota.');
+      }
+      if (CHV_NFE) chavesNovas.set(chaveNova, grupo);
+      const identidade = prefixo + 'numero:' + numeroNota(campo);
       const outra = numerosNovos.get(identidade);
       if (outra) gruposRecusados.set(outra, 'Há outra nota com os mesmos dados de identificação.');
       if (outra || docs.has(identidade)) {
@@ -393,10 +454,10 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
   for (const linha of linhas) {
     const grupo = grupoPorLinha.get(linha.linha);
     if (!grupo || linha.erro) continue;
-    const erro = gruposRecusados.get(grupo);
+    const erro = gruposRecusados.get(grupo) ?? (grupo.doc && docsEmConflito.has(grupo.doc) ? 'A planilha contém uma situação sem itens conflitante para esta nota.' : undefined);
     if (erro) Object.assign(linha, { resultado: 'Pendência', detalhe: erro, erro: true });
   }
-  const gruposAptos = [...grupos.values()].filter((g) => !gruposRecusados.has(g) && (g.doc || g.novos.length));
+  const gruposAptos = [...grupos.values()].filter((g) => !gruposRecusados.has(g) && (g.doc ? !docsEmConflito.has(g.doc) : g.novos.length || g.semItens));
   const pendencias = linhas.filter((l) => l.erro).length;
   const notasNovas = gruposAptos.filter((g) => !g.doc).length;
   return {
