@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 53;
+export const VERSAO_TOUR = 54;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro no bloco correspondente: Itens de Nota (C170), Notas (C100), Fretes (D100), Energia (C500), Outras operações (F100), Serviços (A100) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro no bloco correspondente: Itens de Nota (C170), Notas (C100), Fretes (D100), Energia (C500), Outras operações (F100), Serviços (A100) ou imobilizado (F120/F130). O cabeçalho mostra o registro ativo.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  54: { resumo: 'O cabeçalho mostra o nome da subaba ativa.', passos: ['tipo-linha'] },
   53: { resumo: 'Importe vários TXT do SPED Fiscal de uma vez, com conferência dos períodos em aberto.', passos: ['cadastros'] },
   52: { resumo: 'A árvore fiscal identifica a grade de fretes como Fretes (D100).', passos: ['tipo-linha'] },
   51: { resumo: 'A árvore fiscal mostra os códigos A100, C170, C100 e C500 nos rótulos dos documentos.', passos: ['tipo-linha'] },

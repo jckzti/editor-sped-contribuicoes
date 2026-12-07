@@ -395,6 +395,8 @@ button:focus-visible {
 .arvore-ramos button { font-size: 13px; }
 .conteudo { min-width: 0; }
 .cabecalho-escrituracao { flex: none; padding: 3px 0 5px; }
+.titulo-escrituracao { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
+.subaba-escrituracao { padding-inline-start: 14px; border-inline-start: 1px solid #b7c4d5; color: #234970; font-weight: 600; }
 .cabecalho-escrituracao h1 { margin: 0; font-size: 22px; line-height: 1.2; }
 .cabecalho-escrituracao .fraco { font-size: 12px; margin-bottom: 3px; }
 

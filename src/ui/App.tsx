@@ -15,7 +15,7 @@ import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
 import { Biblioteca } from './Biblioteca';
-import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural } from './formato';
+import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural, ROTULO_TIPO } from './formato';
 import type { FormFiltro } from './filtros';
 import {
   gravarCriteriosLembrados,
@@ -26,7 +26,7 @@ import {
   lerRegrasSalvas,
   type Preferencias,
 } from './preferencias';
-import { TelaApuracaoAba, type SubabaApuracao } from './TelaApuracaoAba';
+import { SUBABAS as SUBABAS_APURACAO, TelaApuracaoAba, type SubabaApuracao } from './TelaApuracaoAba';
 import { TelaConferencia } from './TelaConferencia';
 import { TelaSaldosCredores } from './TelaSaldosCredores';
 import { estadoDocumentosInicial, TelaDocumentos, type EstadoDocumentos } from './TelaDocumentos';
@@ -48,6 +48,8 @@ const ABAS = [
   { id: 'conferencia', rotulo: 'Conferência' },
   { id: 'manual', rotulo: 'Ajuda' },
 ] as const;
+
+const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
 const TIPOS_DOCUMENTOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO];
@@ -79,7 +81,7 @@ export function App() {
   const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
   const [secaoManual, setSecaoManual] = useState<string | undefined>();
-  const [subabaAjuda, setSubabaAjuda] = useState<'manual' | 'tour'>('manual');
+  const [subabaAjuda, setSubabaAjuda] = useState<keyof typeof SUBABAS_AJUDA>('manual');
   const [pedidoTour, setPedidoTour] = useState(0);
   const [subabaApuracao, setSubabaApuracao] = useState<SubabaApuracao>('bloco-m');
   const [rotina, setRotina] = useState<{ motivo?: string; acao?: AcaoPosCriterios; preenchidas?: Record<string, EscolhasCriterios> } | null>(null);
@@ -96,6 +98,16 @@ export function App() {
   const entrada = useRef<HTMLInputElement>(null);
 
   const aba = ABAS.some((a) => a.id === prefs.aba) ? prefs.aba : 'documentos';
+
+  const tipoDocumento = TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item';
+  const tipoCadastro = TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante';
+  const rotulosSubabas: Partial<Record<typeof aba, string>> = {
+    documentos: ROTULO_TIPO[tipoDocumento],
+    cadastros: ROTULO_TIPO[tipoCadastro],
+    apuracao: SUBABAS_APURACAO.find(({ id }) => id === subabaApuracao)?.rotulo,
+    manual: SUBABAS_AJUDA[subabaAjuda],
+  };
+  const rotuloSubaba = rotulosSubabas[aba];
 
   const mudarPrefs = useCallback((p: Partial<Preferencias>) => {
     setPrefs((atual) => {
@@ -392,9 +404,12 @@ export function App() {
           ))}
         </nav>
         <main className="conteudo">
-          {escrituracoes.length > 0 && <header className="cabecalho-escrituracao">
+          {(escrituracoes.length > 0 || aba === 'manual') && <header className="cabecalho-escrituracao">
             {BLOCOS_DA_ABA[aba] && <div className="fraco">{BLOCOS_DA_ABA[aba]}</div>}
-            <h1>{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+            <div className="titulo-escrituracao">
+              <h1>{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+              {rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
+            </div>
           </header>}
         {s.restaurando && <div className="aviso info estado">Restaurando a sessão salva neste navegador...</div>}
         {s.erroPersistencia && <div className="aviso alerta estado">A sessão não pôde ser salva neste navegador: {s.erroPersistencia} Seus arquivos continuam disponíveis enquanto esta aba estiver aberta.</div>}
@@ -463,9 +478,9 @@ export function App() {
           <>
             <nav className="barra-secao envolve ajuda-subabas" aria-label="Seções de Ajuda">
               <button type="button" aria-pressed={subabaAjuda === 'manual'} className={subabaAjuda === 'manual' ? 'ativa' : ''}
-                onClick={() => setSubabaAjuda('manual')}>Manual</button>
+                onClick={() => setSubabaAjuda('manual')}>{SUBABAS_AJUDA.manual}</button>
               <button type="button" aria-pressed={subabaAjuda === 'tour'} className={subabaAjuda === 'tour' ? 'ativa' : ''}
-                onClick={() => setSubabaAjuda('tour')}>Tour guiado</button>
+                onClick={() => setSubabaAjuda('tour')}>{SUBABAS_AJUDA.tour}</button>
             </nav>
             {subabaAjuda === 'manual' ? <TelaManual secaoInicial={secaoManual} /> : (
               <section className="ajuda-tour" aria-labelledby="titulo-tour-ajuda">
@@ -491,7 +506,7 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_DOCUMENTOS}
             ramosDaAba={ramosDaAba}
-            tipo={TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item'}
+            tipo={tipoDocumento}
             aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
         ) : aba === 'cadastros' ? (
@@ -509,7 +524,7 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_CADASTROS}
             ramosDaAba={ramosDaAba}
-            tipo={TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante'}
+            tipo={tipoCadastro}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />
         ) : aba === 'regras' ? (

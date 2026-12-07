@@ -22,7 +22,7 @@ import { brl, cnpjLegivel, inteiro, periodoLegivel, plural } from './formato';
 import { TelaApuracao, type MesApuracao } from './TelaApuracao';
 import { TelaCreditosNatureza } from './TelaCreditosNatureza';
 
-const SUBABAS = [
+export const SUBABAS = [
   { id: 'bloco-m', rotulo: 'Bloco M' },
   { id: 'mensagens', rotulo: 'Mensagens' },
   { id: 'criterios', rotulo: 'Critérios da apuração' },
