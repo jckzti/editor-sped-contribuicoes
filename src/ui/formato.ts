@@ -114,6 +114,7 @@ export const ROTULO_TIPO: Record<string, string> = {
   imobDepreciacao: 'Imobilizado: depreciação (F120)',
   nfce: 'NFC-e (C175)',
   imobAquisicao: 'Imobilizado: aquisição (F130)',
+  conta: 'Plano de Contas (0500)',
   participante: 'Participantes (0150)',
   produto: 'Produtos e serviços (0200)',
 };
@@ -165,6 +166,7 @@ const REGISTROS_DO_TIPO: Record<string, string> = {
   imobDepreciacao: 'bens do imobilizado com crédito sobre a depreciação (F120)',
   nfce: 'registros analíticos de NFC-e (C175)',
   imobAquisicao: 'bens do imobilizado com crédito sobre a aquisição (F130)',
+  conta: 'Plano de Contas (0500)',
   participante: 'participantes (0150)',
   produto: 'produtos e serviços (0200)',
 };

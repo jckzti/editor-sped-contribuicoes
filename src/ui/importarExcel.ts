@@ -9,6 +9,7 @@ import { inserir, registrarAcao } from '../core/mutacao';
 import { executar, simular } from '../core/operacao';
 import { cnpjValido, cpfValido } from '../core/util';
 import { chaveDeEdicao } from './celulas';
+import { chaveConta0500, chavesContas0500 } from './inclusaoManual';
 import { CAMPOS_C175, inserirC175, montarC175, notasNfce } from './nfce';
 import { exportarExcel } from './exportarExcel';
 
@@ -54,7 +55,7 @@ function camposCadastro(reg: string): string[] {
 
 export function exportarGradeExcel(nome: string, aba: string, tipo: TipoLinhaTodos, linhas: LinhaQualquer[]): void {
   const extras: Record<string, string[]> = tipo === 'nfce' ? { [ABA_NOVOS_C175]: COLUNAS_NOVOS_C175 } : aba === 'Documentos' ? PLANILHAS_INCLUSAO : {
-    'Novos cadastros': ['CNPJ estabelecimento', 'Período', ...camposCadastro(tipo === 'participante' ? '0150' : '0200')],
+    'Novos cadastros': ['CNPJ estabelecimento', 'Período', ...camposCadastro(tipo === 'conta' ? '0500' : tipo === 'participante' ? '0150' : '0200')],
   };
   const campos = colunas(tipo);
   exportarExcel(nome, aba, [CHAVE, REVISAO, ...campos.map(titulo)], linhas.map((l) => [idLinha(l), revisao(l, campos), ...campos.map((c) => valorExibicao(l, c.id))]), extras);
@@ -143,8 +144,8 @@ export interface PreviaExcel {
 
 function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoes: Escrituracao[], erros: string[]) {
   const [titulos, ...linhas] = lerAba(pasta, 'Novos cadastros');
-  const reg = tipo === 'participante' ? '0150' : '0200';
-  const campoCodigo = reg === '0150' ? 'COD_PART' : 'COD_ITEM';
+  const reg = tipo === 'conta' ? '0500' : tipo === 'participante' ? '0150' : '0200';
+  const campoCodigo = reg === '0500' ? 'COD_CTA' : reg === '0150' ? 'COD_PART' : 'COD_ITEM';
   const plano: { e: Escrituracao; pai: Registro; cnpj: string; r: Registro; referencia: string }[] = [];
   if (!titulos) return plano;
   const campos = camposCadastro(reg);
@@ -163,10 +164,14 @@ function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoe
     }
     const e = candidatas[0];
     const cad = cadastrosDe(e, cnpj);
-    const pai = cad.r0140!;
+    const pai = reg === '0500' ? e.raiz.filhos.find((r) => r.reg === '0001') : cad.r0140;
+    if (!pai) {
+      erros.push(`${referencia}: bloco de cadastro indisponível.`);
+      return;
+    }
     const codigo = v(campoCodigo);
     const codigos = vistos.get(pai) ?? new Set<string>();
-    if ((reg === '0150' ? cad.part : cad.item).has(codigo) || codigos.has(codigo)) {
+    if (reg !== '0500' && ((reg === '0150' ? cad.part : cad.item).has(codigo) || codigos.has(codigo))) {
       erros.push(`${referencia}: o código ${codigo} já existe ou está repetido.`);
       return;
     }
@@ -181,10 +186,15 @@ function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoe
       erros.push(`${referencia}: informe apenas um CNPJ ou CPF válido.`);
     }
     if (erros.length !== antes) return;
+    const identidade = reg === '0500' ? chaveConta0500(codigo, valores.DT_ALT, valores.COD_CTA_REF) : codigo;
+    if (reg === '0500' && (chavesContas0500(e).has(identidade) || codigos.has(identidade))) {
+      erros.push(`${referencia}: já existe uma conta com o mesmo código, data e conta referencial.`);
+      return;
+    }
     const r = novoRegistro(reg, valores);
     r.cadastroAvulso = true;
     r.origemInclusao = 'excel';
-    codigos.add(codigo);
+    codigos.add(identidade);
     vistos.set(pai, codigos);
     plano.push({ e, pai, cnpj, r, referencia });
   });
@@ -292,7 +302,7 @@ export function prepararExcel(bytes: ArrayBuffer, arquivo: string, aba: string, 
   const jaIncluido = () => pacotes.length > 0 && escrituracoes.some((e) => lotesIncluidos.get(e)?.has(lote));
   if (jaIncluido()) erros.push('As inclusões desta planilha já foram aplicadas nesta sessão. Exporte uma nova planilha para continuar.');
   const cadastros = aba === 'Cadastros' ? novosCadastros(pasta, tipo, escrituracoes, erros) : [];
-  for (const c of cadastros) mudancas.push(`${c.referencia}: incluir cadastro ${get(c.r, c.r.reg === '0150' ? 'COD_PART' : 'COD_ITEM')}`);
+  for (const c of cadastros) mudancas.push(`${c.referencia}: incluir cadastro ${get(c.r, c.r.reg === '0500' ? 'COD_CTA' : c.r.reg === '0150' ? 'COD_PART' : 'COD_ITEM')}`);
   const importar = () => pacotes.map((p) => importarPacote(escrituracoes, p, { origemInclusao: 'excel' }));
   if (pacotes.length && !erros.length) {
     for (const [i, res] of simular(() => { aplicarPlano(plano); return importar(); }).entries()) {

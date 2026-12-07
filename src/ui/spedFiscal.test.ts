@@ -9,6 +9,7 @@ import { colunas, linhasDe, valor } from '../core/linhas';
 import { get, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
 import { abrirEscrituracao } from '../core/sessao';
+import { prepararInclusao } from './inclusaoManual';
 import { prepararLoteSpedFiscal, prepararSpedFiscal } from './spedFiscal';
 
 const cnpj = '12345678000195';
@@ -299,4 +300,30 @@ it('confere cada período aberto, ignora duplicatas entre arquivos e desfaz o lo
   desfazer();
   expect(listar(janeiro, 'C100')).toHaveLength(1);
   expect(listar(fevereiro, 'C100')).toHaveLength(0);
+});
+
+it('importa contas 0500 por código e data sem remover contas avulsas nem duplicar arquivos', () => {
+  const e = destino();
+  prepararInclusao(e, cnpj, [{ tipo: '0500', avulso: true, valores: {
+    COD_CTA: '1.01', DT_ALT: '2025-01-01', COD_NAT_CC: '01', IND_CTA: 'A', NIVEL: '1', NOME_CTA: 'Conta local', COD_CTA_REF: 'REF',
+  } }]).confirmar();
+  const bytes = utf8([
+    `|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', '|0500|01012025|01|A|1|1.01|Existente|', '|0500|02012025|01|A|1|1.01|Outra data|',
+    '|0500|01012025|01|A|1|1.02|Nova|', '|0500|01012025|01|X|1|1.03|Tipo inválido|', '|0990|6|', '|9999|8|',
+  ]);
+  const previa = prepararLoteSpedFiscal([{ nome: 'contas.txt', bytes }, { nome: 'copia.txt', bytes }], [e], [], 'contas');
+  expect(previa.arquivos[0].previa).toMatchObject({ prontas: 2, duplicadas: 1, pendentes: [{ numero: '1.03' }] });
+  expect(previa.arquivos[1].previa).toMatchObject({ prontas: 0, duplicadas: 3 });
+  expect(linhasDe(e, 'conta')).toHaveLength(1);
+  previa.aplicar();
+  const linhas = linhasDe(e, 'conta');
+  expect(linhas.map((l) => [valor(l, '0500.NOME_CTA'), valor(l, 'origemInclusao')])).toEqual([
+    ['Conta local', 'Manual'], ['Outra data', 'SPED Fiscal'], ['Nova', 'SPED Fiscal'],
+  ]);
+  expect(get(linhas[1].reg, 'CNPJ_EST')).toBe('');
+  expect(get(linhas[0].reg, 'COD_CTA_REF')).toBe('REF');
+  desfazer();
+  expect(linhasDe(e, 'conta')).toHaveLength(1);
+  desfazer();
 });

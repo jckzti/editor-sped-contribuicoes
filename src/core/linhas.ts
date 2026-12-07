@@ -28,8 +28,8 @@ export const TIPOS_LINHA: readonly TipoLinha[] = ['item', 'nota', 'frete', 'ener
 export type TipoLinhaDocumento = 'nfce' | 'servico' | 'imobDepreciacao' | 'imobAquisicao';
 export const TIPOS_LINHA_DOCUMENTO: readonly TipoLinhaDocumento[] = ['nfce', 'servico', 'imobDepreciacao', 'imobAquisicao'];
 /** Cadastros: participante (0150) e produto/serviço (0200), sob o 0140 de cada estabelecimento. */
-export type TipoLinhaCadastro = 'participante' | 'produto';
-export const TIPOS_LINHA_CADASTRO: readonly TipoLinhaCadastro[] = ['participante', 'produto'];
+export type TipoLinhaCadastro = 'participante' | 'produto' | 'conta';
+export const TIPOS_LINHA_CADASTRO: readonly TipoLinhaCadastro[] = ['participante', 'produto', 'conta'];
 /** Todos os tipos de linha. */
 export type TipoLinhaTodos = TipoLinha | TipoLinhaDocumento | TipoLinhaCadastro;
 export const TIPOS_LINHA_TODOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO, ...TIPOS_LINHA_CADASTRO];
@@ -45,6 +45,7 @@ export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
   servico: 'Serviços (A100)',
   imobDepreciacao: 'Imobilizado — crédito sobre depreciação (F120)',
   imobAquisicao: 'Imobilizado — crédito sobre aquisição (F130)',
+  conta: 'Plano de Contas (0500)',
   participante: 'Participantes (0150)',
   produto: 'Produtos e serviços (0200)',
 };
@@ -52,7 +53,7 @@ export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
 /** Registro principal de cada tipo de linha. */
 export const REG_PRINCIPAL: Record<TipoLinhaTodos, string> = {
   item: 'C170', nota: 'C100', frete: 'D100', energia: 'C500', f100: 'F100',
-  nfce: 'C175', servico: 'A170', imobDepreciacao: 'F120', imobAquisicao: 'F130', participante: '0150', produto: '0200',
+  nfce: 'C175', servico: 'A170', imobDepreciacao: 'F120', imobAquisicao: 'F130', participante: '0150', produto: '0200', conta: '0500',
 };
 /** Registros de PIS/COFINS pareados (frete e energia). */
 export const REG_COMPLEMENTO: Partial<Record<TipoLinhaTodos, { pis: string; cofins: string }>> = {
@@ -145,6 +146,14 @@ const ROTULOS: Record<string, string> = {
 
 /** Rótulos específicos por registro (prevalecem sobre os genéricos). */
 const ROTULOS_REG: Record<string, string> = {
+  '0500.DT_ALT': 'Data da alteração',
+  '0500.COD_NAT_CC': 'Natureza',
+  '0500.IND_CTA': 'Tipo de conta',
+  '0500.NIVEL': 'Nível',
+  '0500.COD_CTA': 'Código da conta',
+  '0500.NOME_CTA': 'Nome da conta',
+  '0500.COD_CTA_REF': 'Conta referencial',
+  '0500.CNPJ_EST': 'CNPJ específico',
   'C175.VL_OPR': 'Valor da operação',
   'C175.QUANT_BC_PIS': 'Base PIS em quantidade',
   'C175.ALIQ_PIS_QUANT': 'Alíq. PIS por unidade',
@@ -297,10 +306,10 @@ function construirCatalogo(tipo: TipoLinhaTodos): Catalogo {
 
   // escrituração
   add({ id: 'periodo', rotulo: 'Período', tipo: 'codigo', editavel: false, largura: 80, origem: 'escrituracao' }, (l) => periodoIso(l.e.periodo));
-  const cadastro = tipo === 'participante' || tipo === 'produto';
+  const cadastro = TIPOS_LINHA_CADASTRO.some((c) => c === tipo);
   const iCnpj0140 = idx('0140', 'CNPJ');
   add({ id: 'cnpjEstab', rotulo: 'CNPJ estabelecimento', tipo: 'codigo', editavel: false, largura: 130, origem: 'escrituracao' }, (l) =>
-    l.est?.reg === '0140' ? l.est.campos[iCnpj0140] ?? '' : l.est?.campos[1] ?? '',
+    l.tipo === 'conta' ? l.e.cnpj : l.est?.reg === '0140' ? l.est.campos[iCnpj0140] ?? '' : l.est?.campos[1] ?? '',
   );
 
   if (cadastro || tipo === 'nfce' || tipo === 'item' || tipo === 'nota' || tipo === 'frete' || tipo === 'energia') {
@@ -339,7 +348,7 @@ function construirCatalogo(tipo: TipoLinhaTodos): Catalogo {
   // registro principal (no cadastro, o código não é editável: renomear exigiria mexer em todos os documentos)
   for (const campo of camposDe(principal)) {
     const i = idx(principal, campo);
-    const editavel = !(cadastro && (campo === 'COD_PART' || campo === 'COD_ITEM'));
+    const editavel = !(cadastro && (campo === 'COD_PART' || campo === 'COD_ITEM' || campo === 'COD_CTA'));
     add(colunaCampo(principal, campo, 'registro', editavel), (l) => l.reg.campos[i] ?? '');
   }
 
@@ -486,6 +495,9 @@ function montar(e: Escrituracao, tipo: TipoLinhaTodos): LinhaQualquer[] {
           if (est.reg !== 'A010') continue;
           for (const doc of est.filhos) if (doc.reg === 'A100') for (const it of doc.filhos) if (it.reg === 'A170') out.push({ tipo, e, reg: it, doc, est });
         }
+      break;
+    case 'conta':
+      for (const b of blocos(e, '0001')) for (const r of b.filhos) if (r.reg === '0500') out.push({ tipo, e, reg: r, doc: r, est: null });
       break;
     case 'participante':
     case 'produto': {

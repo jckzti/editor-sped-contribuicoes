@@ -1,4 +1,6 @@
 import { garantirUnidade, indices, type CadastrosEstab } from '../core/cadastros';
+import { normalizarCampo } from '../core/edicao';
+import { chaveConta0500 } from './inclusaoManual';
 import { centavos, fmtCentavos } from '../core/dec';
 import { importarPacote, validarDocumento } from '../core/importar';
 import type { EnergiaImport, FreteImport, ItemImport, NotaImport, ParticipanteImport, TributoImport } from '../core/importacao.tipos';
@@ -9,7 +11,7 @@ import { fixarResiduosAtuais } from '../core/totais';
 import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { cnpjValido, periodoIso, spedParaIso } from '../core/util';
 
-export type TipoSpedFiscal = 'nota' | 'frete' | 'energia' | 'cadastros';
+export type TipoSpedFiscal = 'nota' | 'frete' | 'energia' | 'cadastros' | 'contas';
 const REG_CADASTRO = { '0150': 'COD_PART', '0200': 'COD_ITEM' } as const;
 
 interface NotaFiscal { nota: Registro; linha: number; operacao: string }
@@ -32,7 +34,7 @@ function decodificar(bytes: Uint8Array): string {
 
 export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'): ArquivoFiscal {
   const bloco = tipo === 'frete' ? 'D' : 'C';
-  const regDoc = tipo === 'cadastros' ? undefined : REGISTRO_FISCAL[tipo];
+  const regDoc = tipo in REGISTRO_FISCAL ? REGISTRO_FISCAL[tipo as keyof typeof REGISTRO_FISCAL] : undefined;
   const linhas = decodificar(bytes).split(/\r?\n/);
   const campos = (linha: string) => linha.startsWith('|') ? linha.split('|').slice(1, -1) : [];
   const cab = campos(linhas[0]);
@@ -62,7 +64,7 @@ export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'):
     if (reg === bloco + '990') { dentroDoBloco = false; nota = null; continue; }
     const dados: Registro = { reg, campos: partes, filhos: [], pai: null };
     if (Object.hasOwn(cadastros, reg)) cadastros[reg as keyof typeof cadastros].set(partes[1], dados);
-    if (tipo === 'cadastros' && dentroDoBlocoZero && Object.hasOwn(REG_CADASTRO, reg)) arquivo.cadastros.push({ nota: dados, linha: i + 1 });
+    if (dentroDoBlocoZero && (tipo === 'contas' ? reg === '0500' : tipo === 'cadastros' && Object.hasOwn(REG_CADASTRO, reg))) arquivo.cadastros.push({ nota: dados, linha: i + 1 });
     if (!regDoc || !dentroDoBloco) continue;
     if (reg === regDoc) {
       // O C500 da EFD ICMS/IPI tem posições diferentes do C500 das Contribuições.
@@ -255,6 +257,51 @@ function prepararCadastrosFiscais(destino: Escrituracao, arquivo: ArquivoFiscal,
 
 export interface RegistroFiscalRecusado { linha: number; registro: string; numero: string; motivo: string; item?: string }
 export interface NotaIncluidaFiscal { nota: Registro; linha: number }
+function prepararContasFiscais(arquivo: ArquivoFiscal, destino: Escrituracao) {
+  const pai = destino.raiz.filhos.find((r) => r.reg === '0001');
+  if (!pai) throw new Error('Bloco 0 indisponível na escrituração de destino.');
+  const chave = (r: Registro) => chaveConta0500(get(r, 'COD_CTA'), get(r, 'DT_ALT'));
+  const chaves = () => new Set(pai.filhos.filter((r) => r.reg === '0500').map(chave));
+  const existentes = chaves();
+  const pendentes: RegistroFiscalRecusado[] = [];
+  const prontas: NotaIncluidaFiscal[] = [];
+  let duplicadas = 0;
+  for (const { nota, linha } of arquivo.cadastros) {
+    const numero = ler(nota, 'COD_CTA');
+    try {
+      // No leiaute da EFD ICMS/IPI, o 0500 termina em NOME_CTA.
+      const campos: Record<string, string> = {};
+      for (const campo of ['DT_ALT', 'COD_NAT_CC', 'IND_CTA', 'NIVEL', 'COD_CTA', 'NOME_CTA']) {
+        const bruto = ler(nota, campo);
+        const valor = normalizarCampo('0500', campo, campo === 'DT_ALT' ? spedParaIso(bruto) : bruto);
+        if ('erro' in valor) throw new Error(valor.erro);
+        campos[campo] = valor.valor;
+      }
+      const novo = novoRegistro('0500', campos);
+      const id = chave(novo);
+      if (existentes.has(id)) { duplicadas++; continue; }
+      existentes.add(id);
+      novo.cadastroAvulso = true;
+      novo.origemInclusao = 'sped-fiscal';
+      prontas.push({ nota: novo, linha });
+    } catch (erro) {
+      pendentes.push({ linha, registro: '0500', numero, motivo: (erro as Error).message });
+    }
+  }
+  return {
+    cnpj: arquivo.cnpj, periodo: periodoIso(arquivo.periodo), total: arquivo.cadastros.length, duplicadas,
+    pendentes, recusados: pendentes, prontas: prontas.length, tributacaoPendente: 0, avisos: [],
+    aplicar: () => executar('Importar plano de contas do SPED Fiscal', () => {
+      const atuais = chaves();
+      for (const { nota } of prontas) {
+        if (atuais.has(chave(nota))) throw new Error('O plano de contas mudou desde a prévia. Selecione o TXT novamente.');
+        inserir(destino, pai, nota);
+      }
+      return prontas;
+    }),
+  };
+}
+
 function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao, outras: Escrituracao[]) {
   const cad = indices(destino).estabs.get(arquivo.cnpj)!;
   const codigos = { '0150': new Set(cad.part.keys()), '0200': new Set(cad.item.keys()) };
@@ -321,6 +368,7 @@ function destinoFiscal(arquivo: ArquivoFiscal, abertas: Escrituracao[]) {
 function prepararArquivoFiscal(arquivo: ArquivoFiscal, destino: Escrituracao, abertas: Escrituracao[],
   outras: Escrituracao[], tipo: TipoSpedFiscal, manterNaSimulacao = false) {
   const frete = tipo === 'frete';
+  if (tipo === 'contas') return prepararContasFiscais(arquivo, destino);
   if (tipo === 'cadastros') return prepararCadastrosAvulsos(arquivo, destino, [...abertas, ...outras].filter((e) => e !== destino));
   const regDoc = REGISTRO_FISCAL[tipo];
   const regEstab = frete ? 'D010' : 'C010';
@@ -445,7 +493,7 @@ export function prepararLoteSpedFiscal(entradas: EntradaSpedFiscal[], abertas: E
     }
     // A próxima prévia enxerga os registros inseridos pelos arquivos anteriores.
     const previa = prepararArquivoFiscal(arquivo, destino, abertas, outras, tipo, true);
-    if (tipo === 'cadastros') previa.aplicar();
+    if (tipo === 'cadastros' || tipo === 'contas') previa.aplicar();
     return { nome, previa };
   }));
   return {

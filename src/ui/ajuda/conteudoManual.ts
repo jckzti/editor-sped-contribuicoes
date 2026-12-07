@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 68;
+export const VERSAO_MANUAL = 69;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -453,8 +453,10 @@ export const SECOES: Secao[] = [
     id: 'cadastros',
     titulo: 'Cadastros de participantes (0150) e produtos (0200)',
     grupo: 'documentos',
-    resumo: 'Aba Cadastros, com "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
+    resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
+      p('Em **Plano de Contas (0500)**, **Importar do SPED Fiscal** traz contas dos TXT compatíveis com as escriturações abertas. A prévia ignora contas com o mesmo código e data já escriturados. Conta referencial e CNPJ específico podem ser preenchidos no editor. Após confirmar, use **Baixar relatório Excel** para conferir inclusões e recusas.'),
       p('Em **Cadastros**, use **Importar do SPED Fiscal** para trazer participantes (0150) e itens (0200) do TXT do mesmo estabelecimento e período. Códigos existentes são ignorados. Se faltar uma unidade de inventário, o editor também traz o 0190 correspondente do TXT. A coluna **Origem** identifica como o registro entrou e o botão **Baixar relatório Excel** lista os cadastros incluídos.'),
       p(
         'O 0150 traz os participantes (fornecedores e clientes) e o 0200 os produtos e serviços usados nos documentos, sob o 0140 de cada estabelecimento. Na aba **Cadastros**, os tipos de linha **Participantes (0150)** e **Produtos e serviços (0200)** mostram esses cadastros de todos os meses, com filtro, ordenação e CSV; no produto, uma coluna diz quantos registros 0205, 0206 e 0208 ele tem. **Exportar Excel** baixa todas as linhas filtradas do tipo atual, com todas as colunas do tipo, inclusive as ocultas na tela.',
@@ -1084,6 +1086,7 @@ export const COBERTURA: {
         ['imobAquisicao', 'imobilizado'],
         ['participante', 'cadastros'],
         ['produto', 'cadastros'],
+        ['conta', 'cadastros'],
       ] satisfies [TipoLinhaTodos, string][]
     ).map(([t, secao]) => [t, { secao, termo: ROTULO_TIPO[t] }]),
   ) as Record<TipoLinhaTodos, Mencao>,

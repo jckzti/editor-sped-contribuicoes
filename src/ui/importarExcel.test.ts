@@ -125,3 +125,28 @@ it('exporta, edita e inclui C175 pelo Excel sem duplicar grupos nem trocar de pe
   expect(get(original, 'VL_OPR')).toBe('100');
   desfazer();
 });
+
+it('exporta, inclui e atualiza o Plano de Contas pelo Excel', () => {
+  const e = escrituracao();
+  const primeira = planilha(e, 'Cadastros', 'conta');
+  const dados = { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', DT_ALT: '2025-01-01',
+    COD_NAT_CC: '01', IND_CTA: 'A', NIVEL: '2', COD_CTA: '001', NOME_CTA: 'Conta teste' };
+  primeira.acrescentar('Novos cadastros', dados);
+  const inclusao = primeira.previa();
+  expect(inclusao.erros).toEqual([]);
+  inclusao.aplicar();
+  expect(linhasDe(e, 'conta')).toHaveLength(1);
+  expect(listar(e, '0500')[0].pai?.reg).toBe('0001');
+  expect(listar(e, '0500')[0].origemInclusao).toBe('excel');
+  expect(primeira.previa().erros[0]).toContain('mesmo código');
+  const segunda = planilha(e, 'Cadastros', 'conta');
+  const nome = segunda.titulos.findIndex((c) => c.endsWith('[0500.NOME_CTA]'));
+  XLSX.utils.sheet_add_aoa(segunda.pasta.Sheets.Cadastros, [['Nome revisado']], { origin: { r: 1, c: nome } });
+  const alteracao = segunda.previa();
+  expect(alteracao.erros).toEqual([]);
+  alteracao.aplicar();
+  expect(get(listar(e, '0500')[0], 'NOME_CTA')).toBe('Nome revisado');
+  desfazer();
+  desfazer();
+  expect(listar(e, '0500')).toHaveLength(0);
+});

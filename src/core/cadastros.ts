@@ -204,7 +204,7 @@ export function sincronizarCadastros(e: Escrituracao): Aviso[] {
     for (const f of [...b.filhos]) {
       if (f.reg !== '0500') continue;
       const cod = f.campos[I.codCta];
-      if (!uso.contas.has(cod) && (orig.contas.has(cod) || f.estado === 'novo')) {
+      if (!uso.contas.has(cod) && !f.cadastroAvulso && (orig.contas.has(cod) || f.estado === 'novo')) {
         st.removidosCadastro.set(chaveRemovido('0500', '', cod), { registro: f, pai: b });
         remover(e, f);
       } else contasPresentes.add(cod);

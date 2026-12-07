@@ -2,7 +2,7 @@ import { indices } from '../core/cadastros';
 import { normalizarCampo } from '../core/edicao';
 import { importarPacote } from '../core/importar';
 import type { DocumentoImport } from '../core/importacao.tipos';
-import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
+import { get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { inserir } from '../core/mutacao';
 import { executar, simular } from '../core/operacao';
 import { centavos, fmtCentavos, mulAliq } from '../core/dec';
@@ -52,7 +52,16 @@ export function opcoesCadastro(e: Escrituracao, cnpj: string, tipo: TipoCadastro
 
 export type Referencia = { codigo: string; novo?: Valores; unidade?: Referencia };
 
+export function chaveConta0500(codigo: string, data: string, referencial = '') {
+  return JSON.stringify([codigo.trim(), data.trim(), referencial.trim()]);
+}
+
+export function chavesContas0500(e: Escrituracao) {
+  return new Set(listar(e, '0500').map((r) => chaveConta0500(get(r, 'COD_CTA'), get(r, 'DT_ALT'), get(r, 'COD_CTA_REF'))));
+}
+
 export interface NovoCadastro {
+  avulso?: boolean;
   tipo: TipoCadastro;
   valores: Valores;
 }
@@ -68,7 +77,7 @@ export function resolverCadastro(novos: NovoCadastro[], tipo: TipoCadastro, valo
   return codigo;
 }
 
-export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores }: NovoCadastro): Registro {
+export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores, avulso }: NovoCadastro): Registro {
   const campos: Valores = {};
   for (const campo of leiaute.registros[tipo].campos.slice(1)) {
     const resultado = normalizarCampo(tipo, campo.nome, valores[campo.nome] ?? '');
@@ -77,7 +86,10 @@ export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores }
   }
   const codigo = campos[codigoCadastro[tipo]];
   if (!codigo) throw new Error('Informe o código do cadastro.');
-  if (opcoesCadastro(e, cnpj, tipo)?.has(codigo)) throw new Error(`O código ${codigo} já está cadastrado.`);
+  const repetido = tipo === '0500' && avulso
+    ? chavesContas0500(e).has(chaveConta0500(codigo, campos.DT_ALT, campos.COD_CTA_REF))
+    : opcoesCadastro(e, cnpj, tipo)?.has(codigo);
+  if (repetido) throw new Error(`O código ${codigo} já está cadastrado.`);
   if (tipo === '0150' && ((campos.CNPJ && !cnpjValido(campos.CNPJ)) || (campos.CPF && !cpfValido(campos.CPF)) || (campos.CNPJ && campos.CPF))) {
     throw new Error('Informe apenas um CNPJ ou CPF válido.');
   }
@@ -87,7 +99,7 @@ export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores }
   const pai = tipo === '0500' ? e.raiz.filhos.find((r) => r.reg === '0001') : indices(e).estabs.get(cnpj)?.r0140;
   if (!pai) throw new Error('Estabelecimento indisponível para cadastro.');
   const registro = novoRegistro(tipo, campos);
-  registro.cadastroAvulso = true;
+  if (tipo !== '0500' || avulso) registro.cadastroAvulso = true;
   registro.origemInclusao = 'manual';
   inserir(e, pai, registro);
   return registro;
