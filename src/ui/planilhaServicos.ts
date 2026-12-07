@@ -52,13 +52,6 @@ export function camposPlanilhaServico(tipo: TipoFolhaServico) {
 }
 
 export function sugerirMapaServico(titulos: string[], atual: string[], tipo: TipoFolhaServico) {
-  const alternativas = new Map<string, Set<string>>();
-  const adicionar = (chave: string, id: string) => {
-    const normal = normalizarTitulo(chave);
-    const ids = alternativas.get(normal) ?? new Set();
-    ids.add(id);
-    alternativas.set(normal, ids);
-  };
   const apelidos: Record<string, string[]> = {
     cnpj: ['CNPJ', 'Estabelecimento', 'CNPJ Estab'], periodo: ['Competência', 'Período', 'Data Ini'],
     'A100.CHV_NFSE': ['Chave NFS-e', 'Chave de acesso', 'Código de verificação'],
@@ -66,11 +59,24 @@ export function sugerirMapaServico(titulos: string[], atual: string[], tipo: Tip
     'A170.NUM_ITEM': ['Nº da linha', 'Número do item', 'Sequencial do item'],
     'A170.COD_ITEM': ['Produto', 'Código do serviço', 'Código do item'], sequencial: ['Sequencial', 'Ordem A120'],
   };
-  for (const { id, nome } of camposPlanilhaServico(tipo)) {
+  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaServico(tipo), apelidos, { A100: 'c', A170: 'i' });
+}
+
+export function sugerirMapaPorCampos(titulos: string[], atual: string[], campos: { id: string; nome: string }[],
+  apelidos: Record<string, string[]>, prefixos: Record<string, string>,
+) {
+  const alternativas = new Map<string, Set<string>>();
+  const adicionar = (chave: string, id: string) => {
+    const normal = normalizarTitulo(chave);
+    const ids = alternativas.get(normal) ?? new Set();
+    ids.add(id);
+    alternativas.set(normal, ids);
+  };
+  for (const { id, nome } of campos) {
     for (const titulo of [id, nome, ...apelidos[id] ?? []]) adicionar(titulo, id);
     const [reg, campo] = id.split('.');
     if (!campo) continue;
-    const prefixo = reg === 'A100' ? 'c' : reg === 'A170' ? 'i' : reg;
+    const prefixo = prefixos[reg] ?? reg;
     for (const variante of [campo, campo.replace(/^COD_/, '')]) {
       for (const titulo of [variante, prefixo + '_' + variante, reg + '_' + variante]) adicionar(titulo, id);
     }

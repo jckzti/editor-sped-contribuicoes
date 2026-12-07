@@ -136,7 +136,8 @@ interface Grupo {
 }
 
 export const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
-const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2 };
+const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2,
+  'D100.COD_SIT': 2, 'D100.COD_MOD': 2, 'D101.CST_PIS': 2, 'D105.CST_COFINS': 2, 'D101.NAT_BC_CRED': 2, 'D105.NAT_BC_CRED': 2 };
 const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
 export function formatoPlanilha(id: string, valor: string): string {
@@ -145,7 +146,7 @@ export function formatoPlanilha(id: string, valor: string): string {
   const largura = LARGURAS_CODIGO[id];
   if (id === 'A100.NUM_DOC') return valor;
   if (largura && /^\d+$/.test(valor)) return valor.padStart(largura, '0');
-  if (id === 'cnpj' || ['CHV_NFE', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
+  if (id === 'cnpj' || ['CHV_NFE', 'CHV_CTE', 'CHV_CTE_REF', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
     return /^[+-]/.test(valor) ? valor : semSeparadores(valor);
   }
   if (id === 'periodo' || campo?.startsWith('DT_')) {
