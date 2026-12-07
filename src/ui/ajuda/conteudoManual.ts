@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 92;
+export const VERSAO_MANUAL = 93;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -593,12 +593,12 @@ export const SECOES: Secao[] = [
     resumo: 'Recalcular apuração refaz o bloco M e o bloco 1; quadro do antes e depois por mês, PIS e COFINS.',
     blocos: [
       p('**Exportar Excel** baixa o resumo mensal de PIS/Pasep ou COFINS, conforme o tributo selecionado. A planilha inclui os valores originais e atuais, as variações, o saldo credor e os avisos sobre valores desatualizados ou meses não recalculados.'),
-      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Bloco M** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule. Quando um erro indicar operações editáveis, como itens de crédito com CFOP sem natureza, o botão **Ver Itens de Nota (C170)** ou o botão da grade correspondente mostra os registros atingidos naquele mês.'),
+      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Recálculo Apuração** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule. Quando um erro indicar operações editáveis, como itens de crédito com CFOP sem natureza, o botão **Ver Itens de Nota (C170)** ou o botão da grade correspondente mostra os registros atingidos naquele mês.'),
       p(
-        'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Bloco M**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
+        'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Recálculo Apuração**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),
       p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Rateio (0111)**, consulte a receita bruta declarada de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
-      p('No **Bloco M**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
+      p('Em **Recálculo Apuração**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
       p('Clique no valor da **Variação** em um cartão ou na tabela para abrir a composição daquele mês e tributo. O relatório compara o Bloco M original com o atual e mostra os componentes do total. Para crédito e contribuição, também compara bases e valores por tipo e alíquota.'),
       p('A biblioteca guarda a referência de apuração original para manter a comparação ao reabrir. Ao incluir crédito de serviço, com os demais dados de crédito iguais aos originais, o editor confere o crédito anterior à inclusão. Se a conferência falhar, o Bloco M fica como estava e a aba Mensagens informa o motivo.'),
       p('Os cartões mostram somente o mês selecionado. Por padrão, aparece o mês mais recente. Clique em outro mês na tabela para trocar o resumo. A seleção continua ao alternar entre PIS/Pasep e Cofins. **Exportar Excel** inclui todos os meses da tabela.'),
@@ -1072,7 +1072,7 @@ export const COBERTURA: {
     'saldos-credores': { secao: 'apuracao-saldo', termo: 'Controle Saldo Credor' },
     conferencia: { secao: 'conferencia', termo: 'Conferência' },
     manual: { secao: 'sobre-ajuda', termo: 'Ajuda' },
-    'bloco-m': { secao: 'apuracao', termo: 'Bloco M' },
+    'bloco-m': { secao: 'apuracao', termo: 'Recálculo Apuração' },
     mensagens: { secao: 'apuracao', termo: 'Mensagens' },
     criterios: { secao: 'apuracao', termo: 'Critérios da apuração' },
     rateio: { secao: 'apuracao', termo: 'Rateio (0111)' },

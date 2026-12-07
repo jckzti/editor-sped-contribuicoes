@@ -23,7 +23,7 @@ import { TelaApuracao, type MesApuracao } from './TelaApuracao';
 import { TelaCreditosNatureza } from './TelaCreditosNatureza';
 
 export const SUBABAS = [
-  { id: 'bloco-m', rotulo: 'Bloco M' },
+  { id: 'bloco-m', rotulo: 'Recálculo Apuração' },
   { id: 'mensagens', rotulo: 'Mensagens' },
   { id: 'criterios', rotulo: 'Critérios da apuração' },
   { id: 'rateio', rotulo: 'Rateio (0111)' },
@@ -224,7 +224,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
             {relatorios
               ? 'Houve edição ou mudança de opção depois do último recálculo. Os valores do Bloco M ainda são os de antes dela.'
               : 'Houve edição depois da carga. Os valores ainda são os do bloco M original.'}{' '}
-            Use "Recalcular apuração" na subaba Bloco M para ver o efeito das edições.
+            Use "Recalcular apuração" na subaba Recálculo Apuração para ver o efeito das edições.
           </div>
         )}
 

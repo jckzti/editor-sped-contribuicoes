@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 77;
+export const VERSAO_TOUR = 78;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
+      'Em **Recálculo Apuração**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, abra a grade filtrada pelos atalhos do aviso. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  78: { resumo: 'A subaba Bloco M agora se chama Recálculo Apuração.', passos: ['recalcular'] },
   77: { resumo: 'A aba do Bloco 1 agora se chama Controle Saldo Credor.', passos: ['saldos-credores'] },
   76: { resumo: 'A aba Conferência abre diretamente nos controles de verificação e download.', passos: ['conferencia'] },
   75: { resumo: 'A inclusão de participante tem rótulos curtos e campos separados em Identificação e Endereço.', passos: ['cadastros'] },
@@ -298,15 +299,15 @@ export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
     passos: ['recalcular'],
   },
   10: {
-    resumo: 'Apuração agora tem quatro subabas: Bloco M, Mensagens, Critérios da apuração e Rateio (0111).',
+    resumo: 'Apuração agora tem quatro subabas: Recálculo Apuração, Mensagens, Critérios da apuração e Rateio (0111).',
     passos: ['criterios', 'recalcular', 'rateio'],
   },
   11: {
-    resumo: 'O Bloco M separa os valores a recolher por regime e permite rolar a tabela de meses com o cabeçalho fixo.',
+    resumo: 'A subaba Recálculo Apuração separa os valores a recolher por regime e permite rolar a tabela de meses com o cabeçalho fixo.',
     passos: ['antes-depois'],
   },
   12: {
-    resumo: 'Os cartões do Bloco M mostram o resumo do mês selecionado na tabela.',
+    resumo: 'Os cartões de Recálculo Apuração mostram o resumo do mês selecionado na tabela.',
     passos: ['antes-depois'],
   },
   13: {
