@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 59;
+export const VERSAO_TOUR = 60;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  60: { resumo: 'Os campos do cabeçalho da nota fiscal se reorganizam em telas estreitas.', passos: ['tipo-linha'] },
   59: { resumo: 'Na inclusão de serviços, os campos com códigos usam listas iguais às do CST.', passos: ['tipo-linha'] },
   58: { resumo: 'Escolha o país e busque o município ao incluir participantes.', passos: ['cadastros'] },
   57: { resumo: 'Unidades Medida (0190) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },

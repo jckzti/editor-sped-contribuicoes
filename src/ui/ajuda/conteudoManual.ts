@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 72;
+export const VERSAO_MANUAL = 73;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -537,6 +537,7 @@ export const SECOES: Secao[] = [
       p('Ao incluir um item de nota, escolha o código e a descrição na lista **CFOP** do formulário. A natureza de crédito configurada aparece após a escolha, quando aplicável. A natureza da operação é escolhida separadamente, no cadastro 0400.'),
       p('No item, os campos **Produto ou serviço**, **Unidade de medida**, **Natureza da operação** e **Conta contábil** abrem as listas dos respectivos cadastros. Em **Natureza da operação** e **Conta contábil**, busque por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
       p('Na grade **Outras operações (F100)**, clique em **Incluir** para abrir o formulário do F100. Use as subtelas de **Tipo de operação**, **Participante** e **Código do item** para selecionar os dados. Preencha a data, o valor e a tributação de PIS e Cofins. A natureza da base e a origem do crédito aparecem nas operações com crédito. Revise e confirme para gravar.'),
+      p('Na inclusão de nota fiscal (C100), os controles de operação, emissão, participante e situação ficam separados. Em telas estreitas, passam para as linhas seguintes.'),
       p('Na grade **Serviços (A100)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Tipo de operação, emitente, situação, pagamento, natureza da base de cálculo e origem do crédito usam listas com código e descrição, como o CST. Participante, código do item e conta contábil abrem suas subtelas de cadastro. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
       p('Em **Itens de Nota (C170)** ou **Notas (C100)**, use **Importar do SPED Fiscal** e selecione um ou mais TXT da EFD ICMS/IPI. Em todas as telas com esse botão, a prévia confere o período e o estabelecimento de cada arquivo contra as escriturações abertas. Arquivos sem correspondência ficam de fora com um aviso. Os compatíveis podem ser confirmados juntos, com conferência de duplicatas também entre os arquivos selecionados. A prévia separa notas aptas, duplicadas e com identificação ou dados do documento insuficientes. Uma nota já lançada é ignorada junto com seus itens.'),

@@ -604,6 +604,8 @@ button:focus-visible {
 
 .inclusao-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin: 8px 0; }
 .seletor-municipio { display: grid; gap: 8px; min-width: 0; }
+.inclusao-dados-nota { align-items: end; }
+.inclusao-dados-nota button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .inclusao-campos label { display: grid; gap: 4px; min-width: 0; }
 .inclusao-campos input, .inclusao-campos select { width: 100%; min-width: 0; }
 .dialogo-corpo fieldset:has(.inclusao-campos) { min-width: 0; }

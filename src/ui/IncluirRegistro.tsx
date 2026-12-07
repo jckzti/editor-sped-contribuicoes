@@ -391,22 +391,24 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
           </select>
         </label>
         {modo === 'nota' ? <fieldset><legend>Dados da nota fiscal</legend>
-          <label>Operação<select value={nota.operacao} onChange={(ev) => setNota({ ...nota, operacao: ev.target.value })}>
-            <option value="entrada">Entrada</option><option value="saida">Saída</option>
-          </select></label>
-          <label>Emissão<select value={nota.emissao} onChange={(ev) => setNota({ ...nota, emissao: ev.target.value })}>
-            <option value="terceiros">Terceiros</option><option value="propria">Própria</option>
-          </select></label>
-          {!notaSemItens && <button type="button" onClick={() => setSelecionandoParticipante(true)}>
-            Participante: {participante.novo?.NOME || (registroParticipante ? participante.codigo + ' · ' + get(registroParticipante, 'NOME') : 'Selecionar')}
-          </button>}
-          <label>Situação
-            <select value={nota.situacao} onChange={(ev) => setNota({ ...nota, situacao: ev.target.value })}>
-              {SITUACOES_C100.map(([codigo, descricao]) => (
-                <option key={codigo} value={codigo}>{codigo} · {descricao}</option>
-              ))}
-            </select>
-          </label>
+          <div className="inclusao-campos inclusao-dados-nota">
+            <label>Operação<select value={nota.operacao} onChange={(ev) => setNota({ ...nota, operacao: ev.target.value })}>
+              <option value="entrada">Entrada</option><option value="saida">Saída</option>
+            </select></label>
+            <label>Emissão<select value={nota.emissao} onChange={(ev) => setNota({ ...nota, emissao: ev.target.value })}>
+              <option value="terceiros">Terceiros</option><option value="propria">Própria</option>
+            </select></label>
+            {!notaSemItens && <button type="button" onClick={() => setSelecionandoParticipante(true)}>
+              Participante: {participante.novo?.NOME || (registroParticipante ? participante.codigo + ' · ' + get(registroParticipante, 'NOME') : 'Selecionar')}
+            </button>}
+            <label>Situação
+              <select value={nota.situacao} onChange={(ev) => setNota({ ...nota, situacao: ev.target.value })}>
+                {SITUACOES_C100.map(([codigo, descricao]) => (
+                  <option key={codigo} value={codigo}>{codigo} · {descricao}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           <Campos campos={IDENTIFICACAO_NOTA} valores={nota} mudar={setNota} />
           {!notaSemItens && <>
             <div className="inclusao-campos">
