@@ -5,6 +5,7 @@ import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/
 import tabelas from '../core/tabelas.json';
 import { periodoIso, spedParaIso } from '../core/util';
 import { naturezaDoCfop, SelecionarCfop } from './SelecionarCfop';
+import { SeletorMunicipio, SeletorPais } from './SeletoresLocalidade';
 import { Dialogo } from './Dialogo';
 import { alterarCampoInclusao, type CamposCalculoTributo, codigoCadastro, copiarCadastro, copiarParticipante, listarCadastros, nomeCadastro, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type TipoCadastro, type Valores } from './inclusaoManual';
 
@@ -43,6 +44,8 @@ export function Campos({ campos, valores, mudar, registro, calculos }: {
     const valoresCadastro = registro && leiaute.registros[registro].campos.find((c) => c.nome === id)?.valores;
     const opcoes = tipo === CST_PIS_COFINS ? opcoesCst : valoresCadastro && Object.entries(valoresCadastro);
     const alterar = (valor: string) => mudar(alterarCampoInclusao(valores, id, valor, calculos));
+    if (id === 'COD_PAIS') return <SeletorPais key={id} valor={valores[id] ?? ''} aoAlterar={alterar} />;
+    if (id === 'COD_MUN') return <SeletorMunicipio key={id} valor={valores[id] ?? ''} aoAlterar={alterar} />;
     return <label key={id}>{rotulo}
       {opcoes ? <select value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)}>
         <option value="">Selecione</option>

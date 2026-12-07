@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 57;
+export const VERSAO_TOUR = 58;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para lançar registros. **Importar do SPED Fiscal** aceita vários TXT e avisa se o período e o estabelecimento do arquivo não estiverem abertos. Após confirmar, use **Baixar relatório Excel** junto ao arquivo. Escolha **Unidades Medida (0190)** para cadastrar ou importar unidades de medida.',
+      'Use **Incluir** para lançar registros. **Importar do SPED Fiscal** aceita vários TXT e avisa se o período e o estabelecimento do arquivo não estiverem abertos. Após confirmar, use **Baixar relatório Excel** junto ao arquivo. Ao incluir participantes, selecione o país e busque o município pelo nome ou código IBGE.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  58: { resumo: 'Escolha o país e busque o município ao incluir participantes.', passos: ['cadastros'] },
   57: { resumo: 'Unidades Medida (0190) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },
   56: { resumo: 'Plano de Contas (0500) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },
   55: { resumo: 'NFC-e (C175) tem grade, inclusão manual e importação e exportação por Excel.', passos: ['tipo-linha'] },
