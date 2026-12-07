@@ -134,6 +134,7 @@ const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
   const campo = id.split('.')[1];
+  if (id === 'C170.CST_ICMS' && /^\d{1,3}$/.test(valor)) return valor.padStart(3, '0');
   if (id === 'cnpj' || ['CHV_NFE', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
     return /^[+-]/.test(valor) ? valor : semSeparadores(valor);
   }
@@ -170,6 +171,7 @@ function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg) {
 function mudouCampo(r: Registro, campo: string, valor: string): boolean {
   const anterior = get(r, campo);
   if (anterior === valor) return false;
+  if (r.reg === 'C170' && campo === 'CST_ICMS') return true;
   const normal = normalizarCampo(r.reg, campo, anterior);
   return 'erro' in normal || normal.valor !== valor;
 }

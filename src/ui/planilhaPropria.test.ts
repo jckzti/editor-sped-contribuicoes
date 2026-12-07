@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { abrirPlanilhaPropria, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
+import { abrirPlanilhaPropria, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
 const cnpj = '12345678000195';
 function destino() {
@@ -189,4 +189,18 @@ it('interpreta o prefixo i_ como item da nota e preserva a prioridade do nome ex
     'C170.NUM_ITEM', 'C170.VL_DESC', '', 'C100.COD_MOD',
   ]);
   expect(sugerirMapa(['i_num_item', 'C170.NUM_ITEM'])).toEqual(['', 'C170.NUM_ITEM']);
+});
+
+it('mostra e grava CST ICMS com três dígitos sem preencher campos vazios nem truncar códigos', () => {
+  expect(['0', '20', '060', '', '1234'].map((v) => formatoPlanilha('C170.CST_ICMS', v))).toEqual(['000', '020', '060', '', '1234']);
+  const e = destino();
+  const [item] = listar(e, 'C170');
+  set(item, 'CST_ICMS', '0');
+  const titulos = [...cabecalhos, 'i_cst_icms'];
+  const previa = preparar(e, [[...linha('1', '1', 'Alterar', '100'), 0]], {}, titulos);
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  expect(get(item, 'CST_ICMS')).toBe('000');
+  desfazer();
+  expect(preparar(e, [[...linha('1', '1', 'Alterar', '100'), 1234]], {}, titulos).pendencias).toBe(1);
 });
