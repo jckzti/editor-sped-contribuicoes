@@ -185,9 +185,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas importadas. Confira a folha Cadastros pendentes do relatório.</p>}
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
     </>}
-    {!conclusao && !previaAtiva && <>
+    {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
       <p>Selecione um Excel com uma linha por item. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>
-      <div className="inclusao-campos">
+      <div className="planilha-arquivo-folha">
         <label>Arquivo Excel <input type="file" accept=".xlsx,.xls" disabled={lendo} onChange={async (ev) => {
           const selecionado = ev.currentTarget.files?.[0];
           if (!selecionado) return;
@@ -207,9 +207,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             {arquivo.pasta.SheetNames.map((nome) => <option key={nome}>{nome}</option>)}
           </select>
         </label>}
+        {folha && <span className="fraco">{folha.linhas.length} linha(s)</span>}
       </div>
       {folha && <>
-        <p>{arquivo?.nome} · {folha.linhas.length} linha(s)</p>
         <div className="planilha-barra-mapeamentos">
           <label>Escolher mapeamentos salvos
             <select value={idMapeamento} onChange={(ev) => {
@@ -229,6 +229,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               {mapeamentos.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
             </select>
           </label>
+          <button type="button" disabled={!modeloSelecionado} onClick={() => {
+            setAvisoMapa('Ajuste os vínculos na tabela. Clique em Salvar para confirmar os ajustes ou mudar o nome.');
+            tabelaMapa.current?.querySelector('select')?.focus();
+          }}>Editar</button>
+          <button type="button" disabled={!modeloSelecionado} onClick={() => abrirCaixaMapa('excluir')}>Excluir</button>
           <button type="button" onClick={() => {
             const sugerido = sugerirMapa(folha.titulos, mapa);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
@@ -236,14 +241,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
               : 'Nenhuma nova correspondência. Confira os campos e vincule manualmente o que faltar.');
           }}>Mapear automaticamente</button>
-          <button type="button" disabled={!modeloSelecionado} onClick={() => {
-            setAvisoMapa('Ajuste os vínculos na tabela. Clique em Salvar para confirmar os ajustes ou mudar o nome.');
-            tabelaMapa.current?.querySelector('select')?.focus();
-          }}>Editar</button>
-          <button type="button" disabled={!modeloSelecionado} onClick={() => abrirCaixaMapa('excluir')}>Excluir</button>
         </div>
         {avisoMapa && <p role="status">{avisoMapa}</p>}
-        <div className="participantes-lista"><table>
+        <div className="participantes-lista planilha-grade-mapeamento"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
           <tbody ref={tabelaMapa}>{CAMPOS_PLANILHA.map(({ id, nome }) => {
             const i = mapa.indexOf(id);
@@ -272,7 +272,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </table></div>
         <label><input type="checkbox" checked={lembrar} onChange={(ev) => setLembrar(ev.currentTarget.checked)} /> Lembrar o mapeamento para este formato de planilha</label>
       </>}
-    </>}
+    </section>}
     {previa && resumo && <>
       <p role="status">
         {previa.linhas.filter((l) => l.resultado === 'Alterar item').length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s) · {previa.pendencias} linha(s) não apta(s)

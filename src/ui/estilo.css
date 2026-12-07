@@ -1414,12 +1414,18 @@ fieldset.criterio p {
 .participantes-lista th { position: sticky; top: 0; background: #eef1f5; }
 .participantes-lista table { width: 100%; }
 
+.planilha-etapa-mapeamento { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 6px; }
+.planilha-etapa-mapeamento p { margin: 0; }
+.planilha-arquivo-folha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; }
+.planilha-arquivo-folha label { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
+.planilha-arquivo-folha select { width: min(180px, 100%); }
+.planilha-arquivo-folha .fraco { padding-bottom: 7px; }
+.planilha-grade-mapeamento { flex: 1; min-height: 8rem; max-height: none; }
 .planilha-barra-mapeamentos {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
-  margin-bottom: 10px;
 }
 .planilha-barra-mapeamentos label, .planilha-caixa-mapa label { display: grid; gap: 4px; min-width: 0; }
 .planilha-barra-mapeamentos label { width: min(100%, 240px); }
