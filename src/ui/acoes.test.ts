@@ -94,7 +94,7 @@ describe('resumo da regra inteira', () => {
       filtros: [{ coluna: 'C170.CFOP', op: 'igual', valor: '1101' }],
       acoes: [{ tipo: 'tributacao', cst: '50', aliqPis: '1,65' }],
     });
-    expect(resumirRegra(r)).toBe('Itens de nota: onde CFOP igual a 1101 → alterar tributação: CST 50, alíquota PIS 1,65%');
+    expect(resumirRegra(r)).toBe('Itens de Nota (C170): onde CFOP igual a 1101 → alterar tributação: CST 50, alíquota PIS 1,65%');
   });
 
   it('regra sem filtro diz que vale para todas as linhas', () => {

@@ -38,12 +38,13 @@ export interface ControleTourProps {
   aoAbrirManual?: (secao: string) => void;
   /** Pedido externo para abrir o tour (ex.: botão do Manual): mude o número para abrir. */
   pedidoAbrir?: number;
+  mostrarBotao?: boolean;
   /** Só para a demonstração e os testes: versão do roteiro e novidades (padrão: as de passosTour.ts). */
   versaoAtual?: number;
   novidades?: typeof NOVIDADES;
 }
 
-export function ControleTour({ temDados, aoIrPara, aoAbrirManual, pedidoAbrir, versaoAtual = VERSAO_TOUR, novidades = NOVIDADES }: ControleTourProps) {
+export function ControleTour({ temDados, aoIrPara, aoAbrirManual, pedidoAbrir, mostrarBotao = true, versaoAtual = VERSAO_TOUR, novidades = NOVIDADES }: ControleTourProps) {
   const [situacao, setSituacao] = useState(() => situacaoTour(versaoAtual));
   const [passos, setPassos] = useState<PassoTour[] | null>(null);
 
@@ -75,9 +76,9 @@ export function ControleTour({ temDados, aoIrPara, aoAbrirManual, pedidoAbrir, v
           </button>
         </span>
       )}
-      <button onClick={() => setPassos(PASSOS_TOUR)} data-tour="botao-tour" title="Mostra, passo a passo, como usar o sistema">
+      {mostrarBotao && <button onClick={() => setPassos(PASSOS_TOUR)} data-tour="botao-tour" title="Mostra, passo a passo, como usar o sistema">
         Tour guiado
-      </button>
+      </button>}
       {passos && <Tour passos={passos} temDados={temDados} aoIrPara={aoIrPara} aoAbrirManual={aoAbrirManual} aoFechar={fechar} />}
     </>
   );

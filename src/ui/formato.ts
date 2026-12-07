@@ -4,7 +4,7 @@
  *
  * Tudo aqui é função pura, para poder ser testado sem navegador.
  */
-import type { Totais } from '../core/linhas';
+import { ROTULO_TIPO_LINHA, type Totais } from '../core/linhas';
 import tabelas from '../core/tabelas.json';
 
 const fmt2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -105,14 +105,17 @@ export const TABELA_NAT_BC_CRED = NAT_BC;
 
 /** Rótulo do tipo de linha, como o contador chama. */
 export const ROTULO_TIPO: Record<string, string> = {
-  item: 'Itens de nota',
-  nota: 'Notas',
-  frete: 'Fretes (CT-e)',
-  energia: 'Energia, água e gás',
+  item: ROTULO_TIPO_LINHA.item,
+  nota: ROTULO_TIPO_LINHA.nota,
+  frete: ROTULO_TIPO_LINHA.frete,
+  energia: ROTULO_TIPO_LINHA.energia,
   f100: 'Outras operações (F100)',
-  servico: 'Serviços (NFS-e)',
+  servico: ROTULO_TIPO_LINHA.servico,
   imobDepreciacao: 'Imobilizado: depreciação (F120)',
+  nfce: 'NFC-e (C175)',
   imobAquisicao: 'Imobilizado: aquisição (F130)',
+  conta: 'Plano de Contas (0500)',
+  unidade: 'Unidades Medida (0190)',
   participante: 'Participantes (0150)',
   produto: 'Produtos e serviços (0200)',
 };
@@ -162,7 +165,10 @@ const REGISTROS_DO_TIPO: Record<string, string> = {
   f100: 'outras operações (F100)',
   servico: 'notas de serviço (A100/A170, bloco A)',
   imobDepreciacao: 'bens do imobilizado com crédito sobre a depreciação (F120)',
+  nfce: 'registros analíticos de NFC-e (C175)',
   imobAquisicao: 'bens do imobilizado com crédito sobre a aquisição (F130)',
+  conta: 'Plano de Contas (0500)',
+  unidade: 'Unidades Medida (0190)',
   participante: 'participantes (0150)',
   produto: 'produtos e serviços (0200)',
 };
@@ -178,6 +184,8 @@ export function explicacaoTipoVazio(tipo: string, meses: number): string {
   const cadastro = tipo === 'participante' || tipo === 'produto';
   const comoIncluir = cadastro
     ? 'Os cadastros são criados quando um documento que precisa deles é importado.'
-    : 'Não é falha de leitura: esses registros não existem no arquivo original. Para incluir, use "Importar documentos".';
+    : tipo === 'imobDepreciacao' || tipo === 'imobAquisicao'
+      ? 'Use o botão Incluir para cadastrar um bem neste tipo de registro.'
+      : 'Não é falha de leitura: esses registros não existem no arquivo original. Para incluir, use "Importar documentos".';
   return `${onde} ${oQue}. ${comoIncluir}`;
 }

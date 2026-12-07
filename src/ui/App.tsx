@@ -1,6 +1,6 @@
 /**
  * Casca da aplicação: barra superior (o que está carregado, desfazer/refazer,
- * baixar) e as quatro abas — Documentos, Regras, Apuração e Conferência.
+ * gerar o SPED) e navegação lateral por seções da escrituração.
  *
  * Tudo roda no navegador: os arquivos não saem da máquina.
  */
@@ -15,7 +15,7 @@ import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
 import { Biblioteca } from './Biblioteca';
-import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural } from './formato';
+import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural, ROTULO_TIPO } from './formato';
 import type { FormFiltro } from './filtros';
 import {
   gravarCriteriosLembrados,
@@ -26,7 +26,7 @@ import {
   lerRegrasSalvas,
   type Preferencias,
 } from './preferencias';
-import { TelaApuracaoAba, type SubabaApuracao } from './TelaApuracaoAba';
+import { SUBABAS as SUBABAS_APURACAO, TelaApuracaoAba, type SubabaApuracao } from './TelaApuracaoAba';
 import { TelaConferencia } from './TelaConferencia';
 import { TelaSaldosCredores } from './TelaSaldosCredores';
 import { estadoDocumentosInicial, TelaDocumentos, type EstadoDocumentos } from './TelaDocumentos';
@@ -35,6 +35,10 @@ import { useSessao } from './useSessao';
 import { ControleTour } from './ajuda/ControleTour';
 import { TelaManual } from './ajuda/TelaManual';
 
+const BLOCOS_DA_ABA: Record<string, string> = {
+  documentos: 'Blocos A, C, D e F', cadastros: 'Bloco 0', apuracao: 'Bloco M', 'saldos-credores': 'Bloco 1',
+};
+
 const ABAS = [
   { id: 'documentos', rotulo: 'Documentos' },
   { id: 'cadastros', rotulo: 'Cadastros' },
@@ -42,8 +46,10 @@ const ABAS = [
   { id: 'apuracao', rotulo: 'Apuração' },
   { id: 'saldos-credores', rotulo: 'Saldos Credores' },
   { id: 'conferencia', rotulo: 'Conferência' },
-  { id: 'manual', rotulo: 'Manual' },
+  { id: 'manual', rotulo: 'Ajuda' },
 ] as const;
+
+const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
 const TIPOS_DOCUMENTOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO];
@@ -72,8 +78,10 @@ export function App() {
   const [regras, setRegras] = useState<Regra<TipoLinhaTodos>[]>(lerRegrasSalvas);
   const [rascunho, setRascunho] = useState<RascunhoRegra | null>(null);
   const [download, setDownload] = useState<AvisoDownload | null>(null);
+  const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
   const [secaoManual, setSecaoManual] = useState<string | undefined>();
+  const [subabaAjuda, setSubabaAjuda] = useState<keyof typeof SUBABAS_AJUDA>('manual');
   const [pedidoTour, setPedidoTour] = useState(0);
   const [subabaApuracao, setSubabaApuracao] = useState<SubabaApuracao>('bloco-m');
   const [rotina, setRotina] = useState<{ motivo?: string; acao?: AcaoPosCriterios; preenchidas?: Record<string, EscolhasCriterios> } | null>(null);
@@ -90,6 +98,16 @@ export function App() {
   const entrada = useRef<HTMLInputElement>(null);
 
   const aba = ABAS.some((a) => a.id === prefs.aba) ? prefs.aba : 'documentos';
+
+  const tipoDocumento = TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item';
+  const tipoCadastro = TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante';
+  const rotulosSubabas: Partial<Record<typeof aba, string>> = {
+    documentos: ROTULO_TIPO[tipoDocumento],
+    cadastros: ROTULO_TIPO[tipoCadastro],
+    apuracao: SUBABAS_APURACAO.find(({ id }) => id === subabaApuracao)?.rotulo,
+    manual: SUBABAS_AJUDA[subabaAjuda],
+  };
+  const rotuloSubaba = rotulosSubabas[aba];
 
   const mudarPrefs = useCallback((p: Partial<Preferencias>) => {
     setPrefs((atual) => {
@@ -215,8 +233,12 @@ export function App() {
       return false;
     }
     const r = s.recalcularApuracao();
-    if (faltouCriterio(r)) abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
-    return true;
+    if (faltouCriterio(r)) {
+      abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
+      return false;
+    }
+    if (r.some((m) => m.apuracao?.recalculada === false)) setSubabaApuracao('mensagens');
+    return r.some((m) => m.apuracao?.recalculada);
   }, [s, abrirCriterios]);
 
   // Ação que estava esperando os critérios: roda depois da confirmação, com a sessão já atualizada.
@@ -257,6 +279,7 @@ export function App() {
   if (!s.empresaAtiva) {
     return (
       <div className="app">
+        <header className="barra"><span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span></header>
         <Biblioteca
           catalogo={s.catalogo}
           carregando={s.carregando}
@@ -265,6 +288,7 @@ export function App() {
           errosArquivo={s.errosArquivo}
           aoImportar={(arquivos) => void s.importarNaBiblioteca(arquivos)}
           aoAbrir={(ids) => void s.abrirPeriodos(ids)}
+          aoExcluir={s.excluirDaBiblioteca}
           aoLimparErro={s.limparErrosArquivo}
         />
       </div>
@@ -274,7 +298,7 @@ export function App() {
   return (
     <div className="app">
       <div className="barra">
-        <span className="titulo">Editor SPED Contribuições</span>
+        <span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span>
         {resumo ? (
           <span className="fraco resumo-carga" title={`${plural(resumo.meses, 'mês', 'meses')} · ${resumo.intervalo} · ${resumo.empresa}`}>
             {plural(resumo.meses, 'mês', 'meses')} · {resumo.intervalo} · {resumo.empresa}
@@ -344,36 +368,49 @@ export function App() {
             mudarPrefs({ aba: t });
           }}
           aoAbrirManual={(secao) => {
+            setSubabaAjuda('manual');
             setSecaoManual(secao);
             mudarPrefs({ aba: 'manual' });
           }}
+          mostrarBotao={false}
           pedidoAbrir={pedidoTour}
         />
-
-        <div className="abas" role="tablist">
-          {ABAS.map((a) => (
-            <button key={a.id} data-tour={`aba-${a.id}`} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativa' : ''} onClick={() => {
-              if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
-              if (a.id === 'apuracao' && aba !== 'apuracao') setSubabaApuracao('bloco-m');
-              mudarPrefs({ aba: a.id });
-            }}>
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
-
-        <button
-          className="primario"
-          data-tour="baixar-arquivos"
-          onClick={() => baixar(escrituracoes)}
-          disabled={!escrituracoes.length}
-          title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
-        >
-          Gerar SPED
-        </button>
       </div>
 
-      <div className="conteudo">
+      <div className="espaco-escrituracao">
+        <nav className="abas arvore-fiscal" aria-label="Escrituração">
+          <span className="arvore-titulo">Escrituração</span>
+          {ABAS.map((a) => (
+            <div className="arvore-secao" key={a.id}>
+              {a.id === 'manual' && <button
+                className="arvore-gerar"
+                data-tour="baixar-arquivos"
+                onClick={() => baixar(escrituracoes)}
+                disabled={!escrituracoes.length}
+                title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
+              >
+                Gerar SPED
+              </button>}
+              <button data-tour={`aba-${a.id}`} aria-current={aba === a.id ? 'page' : undefined}
+                data-bloco={BLOCOS_DA_ABA[a.id]} className={aba === a.id ? 'ativa' : ''} onClick={() => {
+                  if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
+                  if (a.id === 'apuracao' && aba !== 'apuracao') setSubabaApuracao('bloco-m');
+                  mudarPrefs({ aba: a.id });
+                }}>
+                {a.rotulo}
+              </button>
+              {aba === a.id && !!escrituracoes.length && <div ref={setRamosDaAba} className="arvore-ramos" />}
+            </div>
+          ))}
+        </nav>
+        <main className="conteudo">
+          {(escrituracoes.length > 0 || aba === 'manual') && <header className="cabecalho-escrituracao">
+            {BLOCOS_DA_ABA[aba] && <div className="fraco">{BLOCOS_DA_ABA[aba]}</div>}
+            <div className="titulo-escrituracao">
+              <h1>{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+              {rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
+            </div>
+          </header>}
         {s.restaurando && <div className="aviso info estado">Restaurando a sessão salva neste navegador...</div>}
         {s.erroPersistencia && <div className="aviso alerta estado">A sessão não pôde ser salva neste navegador: {s.erroPersistencia} Seus arquivos continuam disponíveis enquanto esta aba estiver aberta.</div>}
         {s.carregando && <div className="aviso info estado">{s.carregando}</div>}
@@ -438,12 +475,27 @@ export function App() {
         )}
 
         {aba === 'manual' ? (
-          <TelaManual secaoInicial={secaoManual} aoAbrirTour={() => setPedidoTour((n) => n + 1)} />
+          <>
+            <nav className="barra-secao envolve ajuda-subabas" aria-label="Seções de Ajuda">
+              <button type="button" aria-pressed={subabaAjuda === 'manual'} className={subabaAjuda === 'manual' ? 'ativa' : ''}
+                onClick={() => setSubabaAjuda('manual')}>{SUBABAS_AJUDA.manual}</button>
+              <button type="button" aria-pressed={subabaAjuda === 'tour'} className={subabaAjuda === 'tour' ? 'ativa' : ''}
+                onClick={() => setSubabaAjuda('tour')}>{SUBABAS_AJUDA.tour}</button>
+            </nav>
+            {subabaAjuda === 'manual' ? <TelaManual secaoInicial={secaoManual} /> : (
+              <section className="ajuda-tour" aria-labelledby="titulo-tour-ajuda">
+                <h2 id="titulo-tour-ajuda">Tour guiado</h2>
+                <p>Conheça as principais telas do editor, da abertura dos períodos à geração do SPED.</p>
+                <button className="primario" data-tour="botao-tour" onClick={() => setPedidoTour((n) => n + 1)}>Iniciar tour</button>
+              </section>
+            )}
+          </>
         ) : !escrituracoes.length ? (
           <Carregar aoEscolher={(arquivos) => void s.carregarArquivos(arquivos)} carregando={s.restaurando ? 'Restaurando a sessão salva neste navegador...' : s.carregando} desabilitado={s.restaurando} />
         ) : aba === 'documentos' ? (
           <TelaDocumentos
             key="documentos"
+            cfopNatBc={config.cfopNatBc}
             estado={estadoDocs}
             aoMudarEstado={mudarEstadoDocs}
             escrituracoes={escrituracoes}
@@ -453,12 +505,14 @@ export function App() {
             aoMudarPrefs={mudarPrefs}
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_DOCUMENTOS}
-            tipo={TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item'}
-            aoTrocarTipo={(t) => mudarPrefs({ tipoLinha: t })}
+            ramosDaAba={ramosDaAba}
+            tipo={tipoDocumento}
+            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
             key="cadastros"
+            cfopNatBc={config.cfopNatBc}
             cadastro
             estado={estadoCad}
             aoMudarEstado={mudarEstadoCad}
@@ -469,7 +523,8 @@ export function App() {
             aoMudarPrefs={mudarPrefs}
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_CADASTROS}
-            tipo={TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante'}
+            ramosDaAba={ramosDaAba}
+            tipo={tipoCadastro}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />
         ) : aba === 'regras' ? (
@@ -489,9 +544,18 @@ export function App() {
             relatorios={s.relatorios}
             desatualizada={s.apuracaoDesatualizada}
             aoRecalcular={recalcularOuPedirCriterios}
+            aoRevisarErroApuracao={(revisao) => {
+              mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined });
+              mudarPrefs({ aba: 'documentos', tipoLinha: revisao.tipo });
+            }}
+            aoRevisarSpedFiscal={(tipo) => {
+              mudarEstadoDocs({ filtros: [], busca: '', revisarErroApuracao: undefined, revisarSpedFiscal: tipo });
+              mudarPrefs({ aba: 'documentos', tipoLinha: tipo });
+            }}
             pendencias={pendencias}
             aoAbrirCriterios={() => abrirCriterios()}
             subaba={subabaApuracao}
+            ramosDaAba={ramosDaAba}
             aoTrocarSubaba={(subaba) => {
               if (subaba === subabaApuracao && (subaba !== 'criterios' || rotina)) return;
               if (subaba === 'criterios') abrirCriterios();
@@ -521,6 +585,7 @@ export function App() {
             aoAbrirCriterios={() => abrirCriterios()}
           />
         )}
+        </main>
       </div>
     </div>
   );

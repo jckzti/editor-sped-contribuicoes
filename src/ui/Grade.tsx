@@ -17,7 +17,7 @@ export interface ColunaGrade {
   editavel?: boolean;
   /** Dica exibida ao passar o mouse no cabeçalho. */
   ajuda?: string;
-  /** O sistema recalcula esta coluna a partir de outras (marcada com ƒ no cabeçalho). */
+  /** O sistema recalcula esta coluna a partir de outras. */
   calculada?: boolean;
 }
 
@@ -35,7 +35,7 @@ export interface GradeProps {
   /** Destaque da célula (campo alterado, registro novo, erro de validação). */
   estadoCelula?: (linha: number, colunaId: string) => EstadoCelula;
   /** Destaque da linha inteira (ex.: registro novo ou excluído). */
-  estadoLinha?: (linha: number) => 'normal' | 'nova' | 'editada';
+  estadoLinha?: (linha: number) => 'normal' | 'nova' | 'editada' | 'pendente';
   selecao: SelecaoLinhas;
   aoMudarSelecao: (s: SelecaoLinhas) => void;
   /** Chamado ao confirmar a edição de uma célula. Devolva uma mensagem de erro para recusar. */
@@ -171,6 +171,7 @@ export function Grade({
         key={i}
         className={`grade-linha${sel ? ' sel' : ''}${est !== 'normal' ? ' l-' + est : ''}`}
         style={{ top: i * alturaLinha, height: alturaLinha }}
+        title={est === 'pendente' ? 'PIS ou Cofins pendentes no registro importado do SPED Fiscal' : undefined}
         onClick={(ev) => clicarLinha(i, ev)}
         // Shift + clique não pode também selecionar o texto entre as duas linhas
         onMouseDown={(ev) => {
@@ -244,7 +245,7 @@ export function Grade({
             title={c.ajuda ?? c.rotulo}
             onClick={() => aoOrdenar?.(c.id)}
           >
-            <span>{c.calculada ? `ƒ ${c.rotulo}` : c.rotulo}</span>
+            <span>{c.rotulo}</span>
             {ordem?.coluna === c.id && <span className="seta">{ordem.desc ? '▼' : '▲'}</span>}
             <span className="puxador" onMouseDown={(ev) => redimensionar(c.id, ev)} />
           </div>

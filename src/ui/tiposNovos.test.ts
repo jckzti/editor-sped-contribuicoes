@@ -10,7 +10,8 @@ describe('tipos de linha novos (serviço, imobilizado, cadastros)', () => {
       expect(ROTULO_TIPO[t]).toBeTruthy();
       const ids = new Set(colunas(t).map((c) => c.id));
       const padrao = colunasPadrao(t);
-      expect(padrao.length).toBeGreaterThan(5);
+      if (t === 'unidade') expect(padrao).toEqual(['periodo', 'origemInclusao', 'cnpjEstab', '0190.UNID', '0190.DESCR']);
+      else expect(padrao.length).toBeGreaterThan(5);
       expect(padrao.every((id) => ids.has(id))).toBe(true);
     }
   });

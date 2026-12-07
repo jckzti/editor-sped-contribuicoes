@@ -56,7 +56,11 @@ export function idx(reg: string, nome: string): number {
 
 export type EstadoRegistro = 'original' | 'editado' | 'novo';
 
+export type OrigemInclusao = 'sped-fiscal' | 'manual' | 'excel';
+
 export interface Registro {
+  /** Origem indicada pelo fluxo que incluiu o registro no editor. */
+  origemInclusao?: OrigemInclusao;
   /** Código do registro, ex.: "C170". Igual a campos[0]. */
   reg: string;
   /** Campos na ordem do leiaute; campos[0] é o próprio REG. */

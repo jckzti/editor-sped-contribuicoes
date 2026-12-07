@@ -2,7 +2,10 @@
  * Textos e agrupamentos da apuração e do histórico para a tela (funções puras,
  * testadas em `apuracaoUi.test.ts`).
  */
-import type { Aviso } from '../core/modelo';
+import type { Aviso, Escrituracao, Registro } from '../core/modelo';
+import { extrairFontes, operacoesComErro, ERROS_COM_OPERACOES } from '../core/apuracao/fontes';
+import { PIS, COFINS } from '../core/apuracao/tributos';
+import { linhasDe, type TipoLinhaTodos } from '../core/linhas';
 import type { UsoHistorico } from '../core/operacao';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import { periodoLegivel } from './formato';
@@ -29,6 +32,7 @@ export interface MesNaoRecalculado {
   periodo: string;
   nomeArquivo: string;
   motivos: string[];
+  codigosEditaveis: string[];
 }
 
 /**
@@ -45,10 +49,24 @@ export function mesesNaoRecalculados(relatorios: RelatorioRecalculo[] | null): M
       escrituracaoId: r.escrituracaoId,
       periodo: r.periodo,
       nomeArquivo: r.nomeArquivo,
+      codigosEditaveis: [...new Set(r.apuracao.avisos.filter((a) => a.nivel === 'erro' && ERROS_COM_OPERACOES.has(a.codigo)).map((a) => a.codigo))],
       motivos: motivos.length ? motivos : ['O motor não informou o motivo.'],
     });
   }
   return out;
+}
+
+export interface RevisaoErroApuracao { escrituracaoId: string; codigos: string[]; tipo: TipoLinhaTodos }
+
+export function registrosPendentesDeApuracao(e: Escrituracao, cfopNatBc: Record<string, string>, codigos: string[]) {
+  return new Set([PIS, COFINS].flatMap((t) => {
+    const fontes = extrairFontes(e, t, cfopNatBc);
+    return codigos.flatMap((codigo) => operacoesComErro(fontes, codigo).map((op) => op.reg));
+  }));
+}
+
+export function linhasPendentesDeApuracao(e: Escrituracao, tipo: TipoLinhaTodos, afetados: ReadonlySet<Registro>) {
+  return linhasDe(e, tipo).filter((l) => afetados.has(l.reg) || (l.pis && afetados.has(l.pis)) || (l.cofins && afetados.has(l.cofins)));
 }
 
 /** Título legível de cada código de aviso do recálculo (o resto aparece pela mensagem). */

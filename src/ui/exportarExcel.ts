@@ -5,7 +5,7 @@ export function exportarExcel(
   nomeAba: string,
   cabecalhos: readonly string[],
   linhas: readonly (readonly (string | number)[])[],
-  abasExtras: Readonly<Record<string, readonly string[]>> = {},
+  abasExtras: Readonly<Record<string, readonly string[] | { titulos: readonly string[]; linhas: readonly (readonly (string | number)[])[] }>> = {},
 ): void {
   const dados = [
     [...cabecalhos],
@@ -28,8 +28,9 @@ export function exportarExcel(
     .slice(0, 31) || 'Dados';
 
   XLSX.utils.book_append_sheet(pasta, planilha, nomeSeguroAba);
-  for (const [nome, titulos] of Object.entries(abasExtras)) {
-    XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...titulos]]), nome);
+  for (const [nome, aba] of Object.entries(abasExtras)) {
+    const dados = 'titulos' in aba ? [[...aba.titulos], ...aba.linhas.map((linha) => [...linha])] : [[...aba]];
+    XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet(dados), nome);
   }
 
   const nomeSeguroArquivo = nomeArquivo

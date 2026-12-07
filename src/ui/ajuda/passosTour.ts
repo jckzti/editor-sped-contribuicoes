@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 17;
+export const VERSAO_TOUR = 63;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -46,7 +46,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'carregar',
     titulo: '1. Carregar os arquivos',
     texto:
-      'Adicione os .txt da EFD-Contribuições, escolha uma empresa e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos** dentro da empresa.',
+      'Use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
     textoSemDados:
       'Comece adicionando os .txt, escolhendo uma empresa e marcando os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Enquanto isso, o tour segue em modo demonstrativo.',
     tela: null,
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'A aba **Documentos** junta todos os meses numa grade só. Escolha o que olhar: itens de nota, notas, fretes, energia/água/gás, outras operações (F100), serviços (NFS-e) ou imobilizado (F120/F130). O número mostra quantas linhas há.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. Em Itens de Nota (C170), **Importar planilha própria** mapeia e gera relatório.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. A busca livre procura qualquer texto ou código.',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas.',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Participantes (0150) e produtos (0200) ficam na aba **Cadastros**. Em Documentos e Cadastros, use **Exportar Excel** para baixar as linhas filtradas com todas as colunas do tipo. Depois de editar a planilha ou preencher as abas de inclusão, use **Importar de Excel** para revisar e aplicar as mudanças.',
+      'Use **Incluir** para lançar registros. **Importar do SPED Fiscal** aceita vários TXT e avisa se o período e o estabelecimento do arquivo não estiverem abertos. Após confirmar, use **Baixar relatório Excel** junto ao arquivo. Ao incluir participantes, selecione o país e busque o município pelo nome ou código IBGE.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Os avisos e as pendências ficam na subaba **Mensagens**.',
+      'Em **Bloco M**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, use os atalhos do aviso para abrir a grade filtrada. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -140,7 +140,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'antes-depois',
     titulo: '10. Ler o antes e o depois',
     texto:
-      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. **Exportar Excel** inclui todos os meses do tributo selecionado.',
+      'Clique no mês na tabela para ver seus valores nos cartões. Troque entre PIS/Pasep e Cofins para comparar o mesmo mês. Se os meses não couberem na tabela, use **Rolar para baixo**. Clique na variação para comparar com a apuração original, que fica salva. **Exportar Excel** inclui todos os meses.',
     tela: 'apuracao',
     ancoras: ['apuracao-quadro'],
     secaoManual: 'apuracao',
@@ -182,7 +182,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'baixar',
     titulo: '12. Baixar e levar ao PVA',
     texto:
-      '**Gerar SPED** gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
+      '**Gerar SPED**, na árvore fiscal, gera um .txt por mês (vários vão num .zip) e recalcula antes, se precisar. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
     tela: null,
     ancoras: ['baixar-arquivos'],
     secaoManual: 'baixar-pva',
@@ -191,7 +191,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'manual',
     titulo: 'Manual e este tour',
     texto:
-      'A aba **Manual** explica cada tela, opção e aviso, com busca. Para rever este tour, use o botão **Tour guiado** na barra de cima.',
+      'Em **Ajuda**, o **Manual** explica as telas, opções e avisos. Para rever este tour, abra a subaba **Tour guiado** e clique em **Iniciar tour**.',
     tela: null,
     ancoras: ['aba-manual', 'botao-tour'],
     secaoManual: 'sobre-ajuda',
@@ -203,6 +203,52 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  63: { resumo: 'A planilha própria é rejeitada se contiver um CNPJ de outra empresa.', passos: ['tipo-linha'] },
+  62: { resumo: 'Mapeie a planilha por campo do editor e baixe o relatório com o resultado da importação.', passos: ['tipo-linha'] },
+  61: { resumo: 'Importe planilhas próprias para alterar ou incluir notas e itens no mesmo arquivo.', passos: ['tipo-linha'] },
+  60: { resumo: 'Os campos do cabeçalho da nota fiscal se reorganizam em telas estreitas.', passos: ['tipo-linha'] },
+  59: { resumo: 'Na inclusão de serviços, os campos com códigos usam listas iguais às do CST.', passos: ['tipo-linha'] },
+  58: { resumo: 'Escolha o país e busque o município ao incluir participantes.', passos: ['cadastros'] },
+  57: { resumo: 'Unidades Medida (0190) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },
+  56: { resumo: 'Plano de Contas (0500) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },
+  55: { resumo: 'NFC-e (C175) tem grade, inclusão manual e importação e exportação por Excel.', passos: ['tipo-linha'] },
+  54: { resumo: 'O cabeçalho mostra o nome da subaba ativa.', passos: ['tipo-linha'] },
+  53: { resumo: 'Importe vários TXT do SPED Fiscal de uma vez, com conferência dos períodos em aberto.', passos: ['cadastros'] },
+  52: { resumo: 'A árvore fiscal identifica a grade de fretes como Fretes (D100).', passos: ['tipo-linha'] },
+  51: { resumo: 'A árvore fiscal mostra os códigos A100, C170, C100 e C500 nos rótulos dos documentos.', passos: ['tipo-linha'] },
+  50: { resumo: 'Gerar SPED fica na árvore fiscal. A seção Ajuda reúne Manual e Tour guiado.', passos: ['baixar', 'manual'] },
+  49: { resumo: 'A tela de empresas usa um seletor, uma tabela de períodos e um painel de importação.', passos: ['carregar'] },
+  48: { resumo: 'A Árvore fiscal organiza as telas e os registros pelos blocos da escrituração.', passos: ['tipo-linha', 'cadastros', 'recalcular'] },
+  47: { resumo: 'F120 e F130 têm formulários de inclusão próprios com revisão das bases e dos créditos.', passos: ['tipo-linha'] },
+  46: { resumo: 'Na inclusão manual, selecione os CSTs de PIS e Cofins pelo código e pela descrição.', passos: ['cadastros'] },
+  45: { resumo: 'Na inclusão manual, base e alíquota preenchem os valores de PIS e Cofins com duas casas decimais.', passos: ['cadastros'] },
+  44: { resumo: 'Na inclusão de F100, escolha a natureza da base de crédito pelo código e pela descrição.', passos: ['cadastros'] },
+  43: { resumo: 'Cadastros importa participantes e itens do SPED Fiscal, mostra a origem e gera relatório Excel.', passos: ['cadastros'] },
+  42: { resumo: 'Ao alterar o filtro ou a busca, a grade limpa a seleção e mostra o resultado sem travar.', passos: ['filtrar'] },
+  41: { resumo: 'CST 98 zerado é aceito na entrada. Mensagens abrem registros pendentes, e o Excel da importação é baixado por botão.', passos: ['recalcular', 'cadastros'] },
+  40: { resumo: 'A importação fiscal inclui cadastros faltantes, lista recusas no Excel e destaca pendências na grade.', passos: ['cadastros'] },
+  39: { resumo: 'Apuração indica quais registros do SPED Fiscal precisam de preenchimento e abre a grade filtrada.', passos: ['recalcular'] },
+  38: { resumo: 'Energia (C500) importa contas C500 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
+  37: { resumo: 'Fretes (D100) importa D100 do SPED Fiscal e gera relatório Excel.', passos: ['cadastros'] },
+  36: { resumo: 'Documentos importa notas e itens do SPED Fiscal e gera um relatório Excel.', passos: ['cadastros'] },
+  35: { resumo: 'A referência original da apuração é preservada ao reabrir os períodos.', passos: ['antes-depois'] },
+  34: { resumo: 'A biblioteca permite excluir uma empresa ou períodos selecionados, com confirmação.', passos: ['carregar'] },
+  33: { resumo: 'Clique na variação da apuração para ver sua composição no Bloco M.', passos: ['antes-depois'] },
+  32: { resumo: 'A inclusão de itens tem busca de CFOP e mostra a natureza de crédito configurada.', passos: ['cadastros'] },
+  31: { resumo: 'A grade Serviços (A100) tem formulário próprio para A100 e A170.', passos: ['cadastros'] },
+  30: { resumo: 'A grade F100 tem um formulário próprio de inclusão.', passos: ['cadastros'] },
+  29: { resumo: 'O item da nota tem subtelas para selecionar ou cadastrar natureza da operação e conta contábil.', passos: ['cadastros'] },
+  28: { resumo: 'A unidade de medida e de inventário pode ser escolhida ou cadastrada em uma subtela.', passos: ['cadastros'] },
+  27: { resumo: 'O cadastro de produto tem campos compactos e seletor de tipo de item.', passos: ['cadastros'] },
+  26: { resumo: 'Os itens da nota têm uma subtela para buscar e cadastrar produtos ou serviços.', passos: ['cadastros'] },
+  25: { resumo: 'Os indicadores de pagamento e frete da nota têm seletores por código e descrição.', passos: ['cadastros'] },
+  24: { resumo: 'A inclusão manual aceita notas nas situações 02 a 05 sem itens.', passos: ['cadastros'] },
+  23: { resumo: 'A situação da nota é escolhida pela tabela da EFD-Contribuições.', passos: ['cadastros'] },
+  22: { resumo: "A seleção de participante abre uma subtela com lista, busca e criação de cadastro.", passos: ["cadastros"] },
+  21: { resumo: 'A inclusão de notas tem busca de participantes.', passos: ['cadastros'] },
+  20: { resumo: 'A inclusão manual volta ao formulário de notas e itens.', passos: ['cadastros'] },
+  19: { resumo: 'A inclusão manual permite selecionar cadastros.', passos: ['cadastros'] },
+  18: { resumo: 'Documentos e Cadastros permitem incluir registros manualmente.', passos: ['cadastros'] },
   17: { resumo: 'O botão Gerar SPED gera os arquivos para o PVA.', passos: ['baixar'] },
   16: { resumo: 'A exportação para Excel inclui todas as colunas de Documentos e Cadastros.', passos: ['cadastros'] },
   2: {

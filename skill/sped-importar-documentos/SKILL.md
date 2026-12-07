@@ -70,6 +70,8 @@ Pergunte só o que faltar e mudar o resultado:
 
 ### Planilhas (Excel, CSV)
 
+Para Excel com uma linha por item e campos de C100 e C170, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. Para cada campo do editor, escolha a coluna do Excel. Informe estabelecimento, período e sequencial do item. Confira a prévia e baixe o relatório ao concluir, com alterações, inclusões, recusas e vínculos de cadastro pendentes.
+
 - `.xlsx`: tente `python3 -c "import openpyxl"`. Se não houver, **não instale globalmente**: crie um ambiente virtual numa pasta temporária (`python3 -m venv`) e instale lá, ou peça para a pessoa salvar como CSV. `.xls` antigo: peça para salvar como `.xlsx` ou CSV.
 - CSV: teste as codificações `utf-8-sig` e `cp1252`, e o separador (`;` é o mais comum no Brasil).
 - Olhe as primeiras 15 linhas: o cabeçalho pode não estar na linha 1; pode haver título, linhas em branco, linhas de total no fim, abas ocultas. Ignore linhas de total/subtotal.
@@ -210,6 +212,8 @@ Namespace `http://www.portalfiscal.inf.br/cte`. Pule os não autorizados (`cStat
 - Se há XML e PDF da mesma nota, use o XML.
 
 ### Energia, água e gás
+
+Para um ou mais TXT do SPED Fiscal, use **Importar do SPED Fiscal** em **Energia (C500)** para importar as contas de entrada C500 sem duplicar registros. O editor inclui os 0150 faltantes pelo código do estabelecimento e período. A prévia avisa quais arquivos não correspondem a um período e estabelecimento em aberto. Use **Baixar relatório Excel** junto ao arquivo desejado para obter a lista das contas incluídas, as pendências de PIS/Cofins em C501/C505 e os registros recusados com motivo, excluindo duplicatas.
 
 Em geral vêm em PDF. Extraia: concessionária (CNPJ, nome), número da conta, data de emissão, data de entrada (se não houver, pergunte), valor total, ICMS destacado. Modelo: `06` conta de energia em papel, `55`/`66` eletrônica, `28` gás, `29` água. Monte `creditos` com o CST, `natBcCred` e alíquotas confirmados no passo 2. **O editor não assume alíquota padrão**: crédito de frete ou energia sem `aliquotaPis`/`aliquotaCofins` entra com valor zero. Por isso pergunte as alíquotas; nunca as omita. Se a fatura destaca PIS e COFINS, mostre à pessoa e pergunte se usa esses percentuais ou os do regime.
 

@@ -1,0 +1,151 @@
+import * as XLSX from 'xlsx';
+import { expect, it } from 'vitest';
+import { lerSped } from '../core/leitor';
+import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
+import { desfazer } from '../core/operacao';
+import { abrirPlanilhaPropria, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
+
+const cnpj = '12345678000195';
+function destino() {
+  return lerSped(new TextEncoder().encode([
+    `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
+    '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
+    '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||',
+    '|0190|UN|UNIDADE|', '|0200|I1|ITEM|||UN|01|48211000||48|||', '|0990|6|',
+    '|C001|0|', `|C010|${cnpj}|2|`,
+    '|C100|0|1|P1|01|00|001|1||10012025|10012025|100|1|0|0|100|9|0|0|0|0|0|0|0|0|0|0|0|0|0|',
+    '|C170|1|I1||1|UN|100|0|0|000|1101||0|0|0|0|0|0|0|||0|0|0|50|100|1,65|||1,65|50|100|7,6|||7,6||',
+    '|C990|4|', '|M001|1|', '|M990|2|', '|9001|0|', '|9990|2|', '|9999|16|',
+  ].join('\n')), 'teste.txt');
+}
+
+const cabecalhos = ['Produto', 'Ação', 'Estabelecimento', 'Nº da linha', 'Número NF', 'Competência',
+  'C100.IND_OPER', 'C100.IND_EMIT', 'C100.COD_MOD', 'C100.SER', 'C100.COD_PART', 'C100.COD_SIT',
+  'C100.DT_DOC', 'C100.IND_PGTO', 'C100.IND_FRT', 'C100.VL_DOC',
+  'Valor total', 'C170.CFOP', 'C170.CST_PIS', 'C170.CST_COFINS', 'C170.UNID'];
+
+function linha(nota: string, item: string, acao: string, valor: string, total = '') {
+  return ['I1', acao, cnpj, item, nota, '2025-01', '0', '1', '01', '1', 'P1', '00', '10/01/2025', '1', '9',
+    total, valor, '1101', '50', '50', 'UN'];
+}
+
+function preparar(e: ReturnType<typeof destino>, linhas: (string | number)[][], acoes = {}, titulos = cabecalhos) {
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...linhas]), 'Itens');
+  const folha = lerFolhaPropria(pasta, 'Itens');
+  return prepararPlanilhaPropria(folha, sugerirMapa(folha.titulos), [e], acoes);
+}
+
+it('aplica edição, novo item com sequencial livre e nova nota a partir da mesma folha e desfaz tudo', () => {
+  const e = destino();
+  const linhas = [linha('1', '001', 'Alterar', '125'), linha('1', '5', 'Automático', '20'), linha('2', '3', 'Incluir', '40', '40')];
+  const previa = preparar(e, linhas);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Alterar item', 'Incluir item', 'Incluir nota e item']);
+  expect(listar(e, 'C170')).toHaveLength(1);
+  previa.aplicar();
+  const notas = listar(e, 'C100');
+  expect(notas.map((r) => [get(r, 'NUM_DOC'), r.filhos.map((f) => get(f, 'NUM_ITEM'))])).toEqual([['1', ['1', '5']], ['2', ['3']]]);
+  expect(get(notas[0].filhos[0], 'VL_ITEM')).toBe('125');
+  expect(get(notas[0].filhos[0], 'VL_PIS')).toBe('1,65');
+  expect(get(notas[1], 'VL_DOC')).toBe('40');
+  desfazer();
+  expect(listar(e, 'C170').map((r) => get(r, 'VL_ITEM'))).toEqual(['100']);
+  expect(listar(e, 'C100')).toHaveLength(1);
+});
+
+it('bloqueia ambiguidades, períodos fechados e chaves numéricas, e permite corrigir a ação na prévia', () => {
+  const e = destino();
+  const nova = linha('1', '7', 'Alterar', '20');
+  expect(preparar(e, [nova]).linhas[0].detalhe).toMatch(/não localizado/);
+  expect(preparar(e, [nova], { 2: 'incluir' }).linhas[0].resultado).toBe('Incluir item');
+  expect(preparar(e, [nova, nova], { 2: 'incluir' }).linhas[1].detalhe).toMatch(/repetidos/);
+  const fora = [...nova];
+  fora[5] = '2025-02';
+  expect(preparar(e, [fora]).linhas[0].detalhe).toMatch(/em aberto/);
+  const conflito = preparar(e, [linha('2', '1', 'Incluir', '20', '20'), linha('2', '2', 'Incluir', '30', '30')]);
+  expect(conflito.linhas[1].detalhe).toMatch(/conflitantes/);
+  expect(() => conflito.aplicar()).toThrow(/pendências/);
+  const chaveNumerica = preparar(e, [[...nova, 1e43]], {}, [...cabecalhos, 'Chave NF']);
+  expect(chaveNumerica.linhas[0].detalhe).toContain('texto de 44 dígitos');
+  expect(listar(e, 'C170')).toHaveLength(1);
+});
+
+it('localiza nota pela chave de acesso sem depender do cabeçalho ou da posição das colunas', () => {
+  const e = destino();
+  const chave = '52060433009911002506550120000007800267301615';
+  set(listar(e, 'C100')[0], 'CHV_NFE', chave);
+  const titulos = ['Valor do item [C170.VL_ITEM]', 'Chave NF', 'Competência', 'CNPJ estabelecimento [cnpjEstab]', 'Nº da linha'];
+  const previa = preparar(e, [['150', chave, '2025-01', cnpj, '1']], {}, titulos);
+  expect(previa.linhas[0]).toMatchObject({ nota: '1', item: '1', resultado: 'Alterar item' });
+  previa.aplicar();
+  expect(get(listar(e, 'C170')[0], 'VL_ITEM')).toBe('150');
+  desfazer();
+});
+
+it('normaliza datas, chaves e códigos com correspondência única e informa cadastros ausentes sem criar fichas', () => {
+  const e = destino();
+  const parte = listar(e, '0150')[0];
+  const original = listar(e, 'C100')[0];
+  const chave = '52060433009911002506550120000007800267301615';
+  set(original, 'CHV_NFE', chave);
+  set(parte, 'COD_PART', 'P-1');
+  set(original, 'COD_PART', 'P-1');
+  const existentes = [...linha('1', '0:1', 'Alterar', '101'), chave.match(/.{1,4}/g)!.join(' ')];
+  existentes[0] = 'I:1';
+  existentes[2] = '12.345.678/0001-95';
+  existentes[5] = '01/2025';
+  existentes[12] = '10.01.2025';
+  const nova = [...linha('8', '1', 'Incluir', '30', '30'), ''];
+  nova[0] = 'ITEM/SEM';
+  nova[10] = 'FOR-SEM';
+  nova[12] = '11:01:2025';
+  const previa = preparar(e, [existentes, nova], {}, [...cabecalhos, 'Chave NF']);
+  expect(previa.pendencias).toBe(0);
+  expect(previa.linhas[0]).toMatchObject({ resultado: 'Alterar item', cadastros: [] });
+  expect(previa.linhas[1].cadastros).toEqual([{ registro: '0150', codigo: 'FOR-SEM' }, { registro: '0200', codigo: 'ITEM/SEM' }]);
+  previa.aplicar();
+  const criada = listar(e, 'C100')[1];
+  expect([get(criada, 'DT_DOC'), get(criada, 'COD_PART'), get(criada.filhos[0], 'COD_ITEM')]).toEqual(['11012025', 'FOR-SEM', 'ITEM/SEM']);
+  expect(listar(e, '0150')).toHaveLength(1);
+  expect(listar(e, '0200')).toHaveLength(1);
+  desfazer();
+});
+
+it('recusa código ambíguo e ignora a nota inteira com cabeçalhos em conflito ao importar somente as aptas', () => {
+  const e = destino();
+  const estab = listar(e, '0140')[0];
+  inserirFilho(estab, novoRegistro('0200', { COD_ITEM: 'I-1', DESCR_ITEM: 'Outro item', UNID_INV: 'UN' }));
+  const ambiguo = linha('1', '1', 'Alterar', '120');
+  ambiguo[0] = 'I/1';
+  const ok = linha('3', '1', 'Incluir', '30', '30');
+  const previa = preparar(e, [ambiguo, linha('2', '1', 'Incluir', '20', '20'), linha('2', '2', 'Incluir', '21', '21'), ok]);
+  expect(previa.linhas[0].detalhe).toContain('ambíguo');
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Pendência', 'Pendência', 'Incluir nota e item']);
+  previa.aplicar(true);
+  expect(listar(e, 'C100').map((r) => get(r, 'NUM_DOC'))).toEqual(['1', '3']);
+  desfazer();
+});
+
+it.each(['2025-01', '31/01/2025', new Date(2025, 0, 31)])('usa mês e ano da competência %s', (periodo) => {
+  const e = destino();
+  const entrada: (string | Date)[] = linha('1', '1', 'Alterar', '110');
+  entrada[5] = periodo;
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([cabecalhos, entrada], { dateNF: 'm/d/yy' }), 'Itens');
+  const dados = lerFolhaPropria(abrirPlanilhaPropria(XLSX.write(pasta, { bookType: 'xlsx', type: 'array' })), 'Itens');
+  const previa = prepararPlanilhaPropria(dados, sugerirMapa(dados.titulos), [e]);
+  expect(previa.linhas[0]).toMatchObject({ periodo: '2025-01', resultado: 'Alterar item' });
+});
+
+it('rejeita toda a planilha se houver CNPJ de outra empresa, mesmo com linhas compatíveis', () => {
+  const e = destino();
+  const compativel = linha('1', '1', 'Alterar', '125');
+  const outraEmpresa = linha('1', '1', 'Alterar', '125');
+  outraEmpresa[2] = '11.222.333/0001-81';
+  expect(() => preparar(e, [compativel, outraEmpresa])).toThrow(/CNPJ-raiz 11222333 da linha 3/);
+  expect(get(listar(e, 'C170')[0], 'VL_ITEM')).toBe('100');
+
+  const filial = linha('1', '1', 'Alterar', '125');
+  filial[2] = '12.345.678/0002-76';
+  expect(preparar(e, [compativel, filial]).linhas.map((l) => l.resultado)).toEqual(['Alterar item', 'Pendência']);
+});

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 22;
+export const VERSAO_MANUAL = 77;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -168,8 +168,9 @@ export const SECOES: Secao[] = [
     resumo: 'Adicione arquivos, escolha uma empresa e marque os períodos que vai trabalhar; arquivo assinado é aceito.',
     blocos: [
       passos(
-        'Na tela inicial, clique em **Adicionar arquivos** e selecione um ou mais arquivos .txt da EFD-Contribuições. Eles ficam separados por empresa e período neste navegador.',
+        'Na tela inicial, use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ para ver somente os seus períodos salvos. Os arquivos ficam separados por empresa e período neste navegador.',
         'Na lista, marque uma empresa e os períodos que vai trabalhar. **Selecionar todos** marca todos os meses daquela empresa; os períodos de outras empresas não entram na sessão.',
+        'Para apagar arquivos da biblioteca e suas edições, marque os meses e use **Excluir períodos selecionados**, ou use **Excluir empresa** para apagar todos os períodos daquele CNPJ. Confira a lista no diálogo e clique em **Confirmar exclusão**. A remoção é local e não pode ser desfeita.',
         'Clique em **Abrir períodos**. Para trocar de cliente, use **Escolher empresa** na barra de cima; as edições são salvas antes de voltar à lista.',
         'Com a empresa aberta, use **Acrescentar arquivos** para incluir mais períodos dela. Um arquivo de outro CNPJ é recusado; volte à lista e abra a outra empresa.',
       ),
@@ -206,12 +207,13 @@ export const SECOES: Secao[] = [
       p('Os botões no alto escolhem o que a grade mostra; o número entre parênteses é a quantidade de linhas.'),
       tabela(
         ['Botão', 'Cada linha é', 'Registros'],
-        ['Itens de nota', 'um item de nota fiscal', 'C170 (com a nota C100)'],
-        ['Notas', 'uma nota inteira; alterar a tributação de uma nota vale para todos os itens dela', 'C100'],
-        ['Fretes (CT-e)', 'um par PIS/COFINS de um conhecimento de transporte', 'D100 com D101/D105'],
-        ['Energia, água e gás', 'um par PIS/COFINS de uma conta de energia, água ou gás', 'C500 com C501/C505'],
+        ['NFC-e (C175)', 'uma combinação de CFOP, CST e alíquotas de uma NFC-e', 'C175 (com a NFC-e C100, modelo 65)'],
+        ['Itens de Nota (C170)', 'um item de nota fiscal', 'C170 (com a nota C100)'],
+        ['Notas (C100)', 'uma nota inteira; alterar a tributação de uma nota vale para todos os itens dela', 'C100'],
+        ['Fretes (D100)', 'um par PIS/COFINS de um conhecimento de transporte', 'D100 com D101/D105'],
+        ['Energia (C500)', 'um par PIS/COFINS de uma conta de energia, água ou gás', 'C500 com C501/C505'],
         ['Outras operações (F100)', 'uma operação sem nota (aluguel, receita financeira etc.)', 'F100'],
-        ['Serviços (NFS-e)', 'um item de nota de serviço (ver [Notas de serviço](#servicos))', 'A170 (com a nota A100)'],
+        ['Serviços (A100)', 'um item de nota de serviço (ver [Notas de serviço](#servicos))', 'A170 (com a nota A100)'],
         ['Imobilizado: depreciação (F120)', 'um bem com crédito sobre depreciação ou amortização (ver [Imobilizado](#imobilizado))', 'F120'],
         ['Imobilizado: aquisição (F130)', 'um bem com crédito sobre o valor de aquisição', 'F130'],
       ),
@@ -224,8 +226,10 @@ export const SECOES: Secao[] = [
         'Arraste a borda direita do cabeçalho para alargar a coluna. Passe o mouse no cabeçalho para ver a descrição do campo.',
       ),
       sub('Filtros e busca'),
+      p('Em **Documentos → NFC-e (C175)**, use **Incluir** para selecionar a NFC-e já escriturada no C100, modelo 65, e preencher o C175. Para editar pelo Excel, altere as linhas na folha **NFC-e (C175)** da planilha exportada. Para incluir, preencha **Novos C175**, com CNPJ do estabelecimento, período (AAAA-MM), chave da NFC-e e campos do C175. Preserve a chave como texto e confira a prévia antes de aplicar.'),
+      p('Use a **Árvore fiscal** à esquerda para acessar as áreas do editor. Em **Documentos**, os registros são agrupados nos blocos A, C, D e F. Os ramos de **Cadastros** e **Apuração** aparecem ao abrir a respectiva seção. O cabeçalho mostra o nome da subaba ativa em Documentos, Cadastros, Apuração e Ajuda. Em telas estreitas, a navegação fica acima da grade.'),
       p(
-        '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos.',
+        '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos. Ao adicionar ou alterar um filtro, ou mudar a busca, as linhas marcadas são desmarcadas antes de atualizar a grade.',
       ),
       tabela(
         ['Operador', 'Como usar'],
@@ -334,7 +338,7 @@ export const SECOES: Secao[] = [
       p('Escolha um campo editável do tipo de linha e o novo valor (campos de código mostram a lista). Vale igual para todas as linhas selecionadas.'),
       sub('Excluir'),
       lista(
-        'Itens de nota: a opção "Excluir também as notas que ficarem sem nenhum item" vem marcada, porque nota sem item é recusada pelo PVA. Desmarque só se você vai incluir itens depois.',
+        'Itens de Nota (C170): a opção "Excluir também as notas que ficarem sem nenhum item" vem marcada, porque nota sem item é recusada pelo PVA. Desmarque só se você vai incluir itens depois.',
         'Fretes e energia: documento com um só par de PIS/COFINS sai inteiro; com vários pares, sai só o par selecionado.',
         'Notas: a nota sai com todos os itens.',
         'Dá para desfazer, e a [Conferência](#conferencia) tem "restaurar" para cada registro excluído.',
@@ -354,10 +358,10 @@ export const SECOES: Secao[] = [
     id: 'servicos',
     titulo: 'Notas de serviço (A100/A170)',
     grupo: 'documentos',
-    resumo: 'Tipo de linha "Serviços (NFS-e)" na aba Documentos: tributação, definir campo, excluir, regras; totais da nota acompanham os itens.',
+    resumo: 'Tipo de linha "Serviços (A100)" na aba Documentos: tributação, definir campo, excluir, regras; totais da nota acompanham os itens.',
     blocos: [
       p(
-        'O registro A100 é o documento fiscal de serviço (prestado ou contratado), emitido conforme as regras do município, eletrônico ou em papel; cada A100 tem pelo menos um A170 com os itens. Na aba Documentos, no tipo de linha **Serviços (NFS-e)**, cada linha é um item (A170), com os campos da nota, do participante e do produto (0200) ao lado.',
+        'O registro A100 é o documento fiscal de serviço (prestado ou contratado), emitido conforme as regras do município, eletrônico ou em papel; cada A100 tem pelo menos um A170 com os itens. Na aba Documentos, no tipo de linha **Serviços (A100)**, cada linha é um item (A170), com os campos da nota, do participante e do produto (0200) ao lado.',
       ),
       sub('O que dá para editar'),
       lista(
@@ -393,6 +397,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Dois tipos de linha (depreciação e aquisição): o que é dado de entrada e o que o sistema recalcula pela regra do Guia.',
     blocos: [
+      p('Nas grades F120 e F130, as colunas **Base de cálculo Pis** e **Base de cálculo Cofins** mostram as bases do mês.'),
       tabela(
         ['Tipo de linha', 'Registro', 'O que é', 'Base do crédito'],
         [
@@ -424,7 +429,7 @@ export const SECOES: Secao[] = [
         ],
       ),
       lista(
-        'Na tela, um quadro azul acima da grade resume essa regra. As colunas calculadas têm o cabeçalho em itálico, começando por **ƒ** (por exemplo, "ƒ Base PIS"), e a dica "Calculado pelo sistema: …". O mês e ano da aquisição aparecem como MM/AAAA.',
+        'Na tela, um quadro azul acima da grade resume essa regra. As colunas calculadas têm cabeçalho azul-claro e a dica "Calculado pelo sistema: …". O mês e ano da aquisição aparecem como MM/AAAA.',
         'Editar um dado de entrada recalcula na hora o que depende dele; dá para desfazer.',
         'Com IND_NR_PARC 9 ("outra periodicidade"), o Guia não diz quantos meses são: a **base do mês é digitada** por você, e o editor avisa.',
         'Em **Alterar tributação**, qualquer modo "Valor do item…" calcula a base pela regra acima. Natureza da base fora da tabela do registro (F120 só 09 ou 11; F130 só 10) não é gravada, e a ação avisa.',
@@ -448,8 +453,14 @@ export const SECOES: Secao[] = [
     id: 'cadastros',
     titulo: 'Cadastros de participantes (0150) e produtos (0200)',
     grupo: 'documentos',
-    resumo: 'Aba Cadastros, com "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
+    resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Ao incluir um participante (0150), escolha **País** pelo nome e código do Banco Central. Para **Município (IBGE)**, busque por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
+      p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
+      p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),
+      p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
+      p('Em **Plano de Contas (0500)**, **Importar do SPED Fiscal** traz contas dos TXT compatíveis com as escriturações abertas. A prévia ignora contas com o mesmo código e data já escriturados. Conta referencial e CNPJ específico podem ser preenchidos no editor. Após confirmar, use **Baixar relatório Excel** para conferir inclusões e recusas.'),
+      p('Em **Cadastros**, use **Importar do SPED Fiscal** para trazer participantes (0150) e itens (0200) do TXT do mesmo estabelecimento e período. Códigos existentes são ignorados. Se faltar uma unidade de inventário, o editor também traz o 0190 correspondente do TXT. A coluna **Origem** identifica como o registro entrou e o botão **Baixar relatório Excel** lista os cadastros incluídos.'),
       p(
         'O 0150 traz os participantes (fornecedores e clientes) e o 0200 os produtos e serviços usados nos documentos, sob o 0140 de cada estabelecimento. Na aba **Cadastros**, os tipos de linha **Participantes (0150)** e **Produtos e serviços (0200)** mostram esses cadastros de todos os meses, com filtro, ordenação e CSV; no produto, uma coluna diz quantos registros 0205, 0206 e 0208 ele tem. **Exportar Excel** baixa todas as linhas filtradas do tipo atual, com todas as colunas do tipo, inclusive as ocultas na tela.',
       ),
@@ -514,6 +525,29 @@ export const SECOES: Secao[] = [
     conferirAoIntegrar: 'A skill (SKILL.md, formato.md, validar_pacote.py) ainda não gera os tipos serviço e imobilizado do pacote; quando gerar, tire a frase "A skill ainda não gera..." e confira o trecho.',
     blocos: [
       sub('Editar e incluir pelo Excel'),
+      p('Em **Documentos**, use **Incluir** para escolher entre **Nota fiscal com itens** (nota de mercadorias) e **Itens em nota existente**. Escolha o período e o estabelecimento. Use **Participante: Selecionar** para abrir a lista de participantes das escriturações abertas. Pesquise por código, nome, CPF ou CNPJ. Se o participante estiver cadastrado em outro estabelecimento ou mês, o formulário permite revisar a cópia para a nota atual. Use **Criar novo cadastro** na mesma subtela para cadastrar um participante. Revise e confirme para gravar os registros juntos. Use **Desfazer** para reverter a inclusão.'),
+      p('Na inclusão manual de itens de nota, serviços e outras operações (F100), selecione separadamente o CST de PIS e de Cofins pelo código e pela descrição das tabelas 4.3.3 e 4.3.4 da EFD-Contribuições. Em janelas estreitas, os campos passam para menos colunas e a lista do seletor continua disponível ao abrir.'),
+      p('Na inclusão manual, preencher a base e a alíquota calcula o valor de PIS ou Cofins com duas casas decimais. O valor pode ser editado. Se a base ou a alíquota mudar, o editor refaz o cálculo.'),
+      p('Em **Imobilizado — depreciação (F120)**, **Incluir** abre o formulário do encargo do mês. Em **Imobilizado — aquisição (F130)**, informe a aquisição e a periodicidade. Digite o mês da aquisição como MMAAAA, sem separadores (por exemplo, 012025). Nos dois formulários, as bases mensais e os valores de PIS e Cofins aparecem à medida que você preenche os dados. O F130 também mostra a base total do crédito. Quando escolher outra periodicidade, informe também a base do mês. Em ambas as telas, a revisão mostra a base e os valores de PIS e Cofins calculados.'),
+      p('Em **Outras operações (F100)**, escolha o **Tipo de operação** no próprio formulário, em uma lista com código e descrição. Abra as subtelas pelos campos de participante, código do item e conta contábil. Ao incluir uma aquisição, custo ou despesa com crédito, selecione a **Natureza da base de crédito** pelo código e pela descrição da Tabela 4.3.7.'),
+      p('No formulário **Nota fiscal com itens**, escolha a **Situação** pelo código e descrição da Tabela 4.1.2. O padrão é 00 (documento regular). Ao escolher os códigos 02 a 05, o formulário exibe os campos de identificação e inclui somente o registro C100.'),
+      p('Em **Indicador de pagamento** e **Indicador de frete**, escolha pelo código e descrição do C100. Os padrões são pagamento a prazo (1) e sem ocorrência de transporte (9). Esses campos aparecem nas notas com itens.'),
+      p('Em cada item da nota, use **Produto ou serviço: Selecionar** para abrir o cadastro 0200 das escriturações abertas. Pesquise por código, descrição ou NCM, selecione um produto ou use **Criar novo cadastro**. Um cadastro de outro mês ou estabelecimento pode ser copiado para o destino. No formulário de produto, escolha o **Tipo de item** (como revenda, embalagem ou serviços) e selecione ou crie a unidade de inventário.'),
+      p('Use **Unidade de medida: Selecionar** no item ou **Unidade de inventário: Selecionar** no produto para abrir a lista de unidades das escriturações abertas. Busque por código ou descrição. Para cadastrar uma unidade (0190), use **Criar nova unidade** e preencha o código e a descrição. A unidade é gravada ao confirmar a inclusão.'),
+      p('Ao incluir um item de nota, escolha o código e a descrição na lista **CFOP** do formulário. A natureza de crédito configurada aparece após a escolha, quando aplicável. A natureza da operação é escolhida separadamente, no cadastro 0400.'),
+      p('No item, os campos **Produto ou serviço**, **Unidade de medida**, **Natureza da operação** e **Conta contábil** abrem as listas dos respectivos cadastros. Em **Natureza da operação** e **Conta contábil**, busque por código ou descrição. Use **Criar nova natureza** para cadastrar o 0400 ou **Criar nova conta** para cadastrar o 0500. O cadastro é gravado junto com a inclusão do item.'),
+      p('Na grade **Outras operações (F100)**, clique em **Incluir** para abrir o formulário do F100. Use as subtelas de **Tipo de operação**, **Participante** e **Código do item** para selecionar os dados. Preencha a data, o valor e a tributação de PIS e Cofins. A natureza da base e a origem do crédito aparecem nas operações com crédito. Revise e confirme para gravar.'),
+      p('Na inclusão de nota fiscal (C100), os controles de operação, emissão, participante e situação ficam separados. Em telas estreitas, passam para as linhas seguintes.'),
+      p('Na grade **Serviços (A100)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Tipo de operação, emitente, situação, pagamento, natureza da base de cálculo e origem do crédito usam listas com código e descrição, como o CST. Participante, código do item e conta contábil abrem suas subtelas de cadastro. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
+      p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
+      p('Em **Itens de Nota (C170)** ou **Notas (C100)**, use **Importar do SPED Fiscal** e selecione um ou mais TXT da EFD ICMS/IPI. Em todas as telas com esse botão, a prévia confere o período e o estabelecimento de cada arquivo contra as escriturações abertas. Arquivos sem correspondência ficam de fora com um aviso. Os compatíveis podem ser confirmados juntos, com conferência de duplicatas também entre os arquivos selecionados. A prévia separa notas aptas, duplicadas e com identificação ou dados do documento insuficientes. Uma nota já lançada é ignorada junto com seus itens.'),
+      p('A importação verifica o código do participante (0150) e do item (0200, quando houver) no mesmo estabelecimento e período. O editor copia do TXT os cadastros que faltam e reutiliza os já existentes. Após a importação, clique em **Baixar relatório Excel** junto ao arquivo desejado. A aba **Não incluídos** do Excel mostra a linha, o registro e o motivo de cada recusa. Duplicatas ficam na contagem da prévia. As linhas com PIS ou Cofins pendentes ficam vermelhas até o preenchimento. Em entradas do SPED Fiscal, CST 98 com base, alíquota e valor preenchidos com zero fica sem pendência e sem crédito para a contribuição correspondente.'),
+      p('Em **Energia (C500)**, **Importar do SPED Fiscal** traz contas de entrada (C500), conferindo duplicidade pela chave ou pelos dados da conta e do fornecedor. A grade mostra a origem. Preencha PIS (C501) e Cofins (C505) para liberar o recálculo. O Excel lista as contas incluídas e os complementos pendentes.'),
+      p('Na grade **Fretes (D100)**, **Importar do SPED Fiscal** traz CT-e e CT-e OS contratados (D100), conferindo duplicidade pela chave. O D190 do TXT não fornece os campos de crédito do D101 e D105. As linhas de PIS e Cofins ficam disponíveis para preencher na grade, e o recálculo aguarda a classificação. O Excel lista os fretes incluídos e as pendências.'),
+      p('O PIS ou a Cofins incompletos podem ser importados com os campos em branco. Complete os dados tributários antes de recalcular. Ao confirmar, o Excel lista as notas C100 e os itens C170 incluídos e suas pendências. A coluna **Origem** indica o fluxo que incluiu o registro.'),
+      p('Em **Itens de Nota (C170)**, use **Importar planilha própria** para selecionar a coluna do Excel correspondente a cada campo do editor, com uma linha por item. Informe CNPJ do estabelecimento, período em AAAA-MM ou DD/MM/AAAA e NUM_ITEM. Na data completa, o editor usa apenas o mês e o ano. Se houver CNPJ de outra raiz na coluna do estabelecimento, o editor rejeita a planilha inteira. Identifique a nota pela chave de acesso de 44 dígitos em texto ou, se ela não tiver chave, por operação, emissão, modelo, série, número e código de participante. A série só pode ficar vazia se a nota não tiver série.'),
+      p('Na prévia de **Importar planilha própria**, confira alterações, inclusões e pendências e ajuste a ação de uma linha quando necessário. Campos vazios conservam os dados existentes. As linhas de uma mesma nota precisam concordar nos dados do C100. A importação adapta a formatação de datas, chaves e identificadores. Para participante e produto, o código exato tem prioridade. Sem correspondência exata, a remoção de separadores pode identificar um único cadastro. Códigos sem cadastro 0150 ou 0200 são importados como pendências. Quando houver erros, **Aplicar linhas aptas** deixa de fora as linhas recusadas e as demais linhas das notas com conflito. A importação fica disponível em Desfazer como uma ação.'),
+      p('Ao concluir a importação da planilha própria, confira os totais e clique em **Baixar relatório Excel** para ver as alterações, inclusões, pendências de cadastro e linhas recusadas com o motivo.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),
       p('Preencha períodos como AAAA-MM e datas como AAAA-MM-DD nas abas de inclusão. Mantenha como texto os códigos, chaves e documentos com zeros à esquerda ou mais de 15 dígitos. Revise as alterações e avisos antes de aplicar. Se houver erros, corrija a planilha e importe de novo. Exporte novamente antes de continuar editando dados já alterados no editor.'),
@@ -557,11 +591,14 @@ export const SECOES: Secao[] = [
     resumo: 'Recalcular apuração refaz o bloco M e o bloco 1; quadro do antes e depois por mês, PIS e COFINS.',
     blocos: [
       p('**Exportar Excel** baixa o resumo mensal de PIS/Pasep ou COFINS, conforme o tributo selecionado. A planilha inclui os valores originais e atuais, as variações, o saldo credor e os avisos sobre valores desatualizados ou meses não recalculados.'),
+      p('Se houver tributação pendente de registros importados do SPED Fiscal, use os botões do aviso em **Bloco M** ou **Mensagens** para abrir somente os registros que precisam de preenchimento. Complete a tributação na grade, volte a Apuração e recalcule. Quando um erro indicar operações editáveis, como itens de crédito com CFOP sem natureza, o botão **Ver Itens de Nota (C170)** ou o botão da grade correspondente mostra os registros atingidos naquele mês.'),
       p(
         'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Bloco M**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),
       p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Rateio (0111)**, consulte a receita bruta declarada de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
       p('No **Bloco M**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
+      p('Clique no valor da **Variação** em um cartão ou na tabela para abrir a composição daquele mês e tributo. O relatório compara o Bloco M original com o atual e mostra os componentes do total. Para crédito e contribuição, também compara bases e valores por tipo e alíquota.'),
+      p('A biblioteca guarda a referência de apuração original para manter a comparação ao reabrir. Ao incluir crédito de serviço, com os demais dados de crédito iguais aos originais, o editor confere o crédito anterior à inclusão. Se a conferência falhar, o Bloco M fica como estava e a aba Mensagens informa o motivo.'),
       p('Os cartões mostram somente o mês selecionado. Por padrão, aparece o mês mais recente. Clique em outro mês na tabela para trocar o resumo. A seleção continua ao alternar entre PIS/Pasep e Cofins. **Exportar Excel** inclui todos os meses da tabela.'),
       sub('Créditos por Natureza'),
       p('Na subaba **Créditos por Natureza**, escolha o mês e o tributo e clique no código da tabela 4.3.7 para abrir o detalhamento por CST. A base exibida é a parcela usada para apurar o crédito no M105 ou M505. Quando um crédito do M100 ou M500 tem vários detalhes, seu valor é distribuído pelas bases escrituradas (ou pelas quantidades, se for crédito por unidade) com arredondamento em centavos.'),
@@ -816,7 +853,7 @@ export const SECOES: Secao[] = [
     resumo: 'Gerar SPED recalcula se preciso e gera .txt (um mês) ou .zip; depois importar, validar e transmitir no PVA.',
     blocos: [
       passos(
-        'Clique em **Gerar SPED** na barra superior. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
+        'Clique em **Gerar SPED** na árvore fiscal. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
         'Um mês sai como `EFD_CONTRIB_<CNPJ>_<período>_ajustado.txt`; dois ou mais saem juntos num .zip.',
         'Leia o aviso do topo: quantos arquivos, se a apuração foi recalculada, se algum mês saiu com o bloco M sem recalcular e se algum caractere fora do padrão do arquivo (ISO-8859-1) virou "?" (confira descrições e nomes com acento ou símbolo estranho).',
         'No PVA da EFD-Contribuições, importe cada arquivo.',
@@ -868,7 +905,7 @@ export const SECOES: Secao[] = [
         ['APURACAO_REGIME_NAO_SUPORTADO', 'Regime cumulativo ou misto; bloco M mantido.'],
         ['APURACAO_SEM_0110', 'Sem 0110; bloco M mantido.'],
         ['APURACAO_SEM_0111', 'Rateio proporcional sem 0111; bloco M mantido.'],
-        ['APURACAO_CFOP_SEM_NAT_BC', 'Item com CST de crédito em CFOP fora da tabela de base do crédito; bloco M mantido.'],
+        ['APURACAO_CFOP_SEM_NAT_BC', 'Item com CST de crédito em CFOP sem natureza vinculada. Use **Ver Itens de Nota (C170)** para localizar os registros e revisar a classificação.'],
         ['APURACAO_SEM_NAT_BC', 'Crédito de frete, energia ou F100 sem natureza da base do crédito; bloco M mantido.'],
         ['APURACAO_QUANTIDADE', 'Operação por quantidade (alíquota em reais); bloco M mantido.'],
         ['APURACAO_CST_03', 'Operação com CST 03; bloco M mantido.'],
@@ -886,6 +923,9 @@ export const SECOES: Secao[] = [
         ['APURACAO_PRESUMIDO_AMBIGUO', 'O original tem crédito presumido da agroindústria (x06) e de outras hipóteses (x07) e não dá para saber o tipo de um crédito presumido; bloco M mantido.'],
         ['APURACAO_ERRO', 'Erro inesperado no recálculo: o bloco M pode estar inconsistente. Não baixe sem entender.'],
         ['APURACAO_INDISPONIVEL', 'O motor de apuração não estava disponível; bloco M ficou como no original.'],
+        ['SPED_FISCAL_TRIBUTACAO_PENDENTE', 'Há itens, fretes ou contas de energia, água e gás importados do SPED Fiscal com PIS ou Cofins incompletos. Preencha a tributação antes de recalcular.'],
+        ['APURACAO_ORIGINAL_INDISPONIVEL', 'A sessão foi salva numa versão que não guardava a referência original e já passou por edição ou recálculo. O editor mantém o bloco M. Confira no PVA ou recomece a partir do TXT original.'],
+        ['APURACAO_CREDITO_NAO_CONCILIADO', 'Ao incluir crédito de serviço, o editor verificou que o crédito anterior à inclusão não pode ser conciliado com o original. O bloco M é mantido para conferência no PVA.'],
         ['APURACAO_SEM_ORIGINAL', 'O aprendizado (estornos, natureza da receita) foi feito sobre o arquivo já editado, não sobre o original.'],
         ['APURACAO_NAO_CONFERIDA', 'Partes apuradas só pela regra do Guia, ainda sem conferência contra arquivo real. Confira com atenção.'],
         ['ESTORNO_AUSENTE', 'Notas que teriam estorno pela regra do arquivo, mas não têm no original; mantidas sem. Ver [estornos](#apuracao-estornos).'],
@@ -983,10 +1023,10 @@ export const SECOES: Secao[] = [
     resumo: 'Como reabrir o tour, o convite "O sistema mudou" e o compromisso de manter tour e manual em dia.',
     blocos: [
       lista(
-        'O **tour guiado** abre sozinho na primeira visita. Para rever, clique em **Tour guiado** na barra de cima. Teclas: → ou Enter avança, ← volta, Esc fecha.',
+        'O **tour guiado** abre sozinho na primeira visita. Para rever, abra **Ajuda → Tour guiado** e clique em **Iniciar tour**. Teclas: → ou Enter avança, ← volta, Esc fecha.',
         'Sem arquivo carregado, o tour explica cada passo em modo demonstrativo, sem destacar a tela.',
         'Quando o sistema muda, quem já viu o tour recebe um convite discreto, **"O sistema mudou: ver o que há de novo"**, que mostra só os passos novos.',
-        'Este **Manual** fica na aba Manual: índice ao lado, busca no texto e um endereço para cada seção.',
+        'Este **Manual** fica em **Ajuda → Manual**: índice ao lado, busca no texto e um endereço para cada seção.',
       ),
       p('Tour e manual são atualizados junto com qualquer mudança de tela, rótulo, fluxo, opção ou comportamento fiscal. Se encontrar diferença, avise.'),
     ],
@@ -1032,7 +1072,7 @@ export const COBERTURA: {
     apuracao: { secao: 'apuracao', termo: 'Apuração' },
     'saldos-credores': { secao: 'apuracao-saldo', termo: 'Saldos Credores' },
     conferencia: { secao: 'conferencia', termo: 'Conferência' },
-    manual: { secao: 'sobre-ajuda', termo: 'Manual' },
+    manual: { secao: 'sobre-ajuda', termo: 'Ajuda' },
     'bloco-m': { secao: 'apuracao', termo: 'Bloco M' },
     mensagens: { secao: 'apuracao', termo: 'Mensagens' },
     criterios: { secao: 'apuracao', termo: 'Critérios da apuração' },
@@ -1044,6 +1084,7 @@ export const COBERTURA: {
       [
         ['item', 'grades'],
         ['nota', 'grades'],
+        ['nfce', 'grades'],
         ['frete', 'grades'],
         ['energia', 'grades'],
         ['f100', 'grades'],
@@ -1052,6 +1093,8 @@ export const COBERTURA: {
         ['imobAquisicao', 'imobilizado'],
         ['participante', 'cadastros'],
         ['produto', 'cadastros'],
+        ['conta', 'cadastros'],
+        ['unidade', 'cadastros'],
       ] satisfies [TipoLinhaTodos, string][]
     ).map(([t, secao]) => [t, { secao, termo: ROTULO_TIPO[t] }]),
   ) as Record<TipoLinhaTodos, Mencao>,
@@ -1092,7 +1135,7 @@ export const COBERTURA: {
       'APURACAO_APROPRIACAO_DIRETA', 'APURACAO_CREDITO_SUCESSAO', 'APURACAO_TIPO_CREDITO', 'APURACAO_COD_CONT', 'APURACAO_RATEIO_SEM_RECEITA', 'APURACAO_PRESUMIDO_AMBIGUO', 'APURACAO_CHAVE_REPETIDA', 'CHAVE_REPETIDA_CONSOLIDADA',
       'APURACAO_MISTO_ALIQUOTA', 'APURACAO_MISTO_BASE_COMPARTILHADA', 'APURACAO_MISTO_BASE_PRESERVADA',
       'APURACAO_SALDO_EDITADO',
-      'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_NAO_CONFERIDA',
+      'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'SPED_FISCAL_TRIBUTACAO_PENDENTE', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'PRESUMIDO_TIPO_SUPOSTO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',
       'CONTRIBUICAO_SO_COM_AJUSTE', 'CST01_ALIQ_DIFERENTE', 'RETENCAO_MAIOR_QUE_CONTRIBUICAO',

@@ -2,8 +2,10 @@ import * as XLSX from 'xlsx';
 import { expect, it, vi } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { colunas, linhasDe, type TipoLinhaTodos } from '../core/linhas';
-import { get, listar } from '../core/modelo';
-import { desfazer } from '../core/operacao';
+import { get, listar, set } from '../core/modelo';
+import { remover } from '../core/mutacao';
+import { desfazer, executar } from '../core/operacao';
+import { inserirC175, montarC175 } from './nfce';
 import { exportarExcel } from './exportarExcel';
 import { exportarGradeExcel, prepararExcel } from './importarExcel';
 
@@ -32,7 +34,7 @@ function planilha(e: ReturnType<typeof escrituracao>, aba: string, tipo: TipoLin
   expect(titulos.slice(2)).toHaveLength(colunas(tipo).length);
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...titulos], ...dados.map((l) => [...l])]), aba);
-  for (const [nome, cabecalho] of Object.entries(extras ?? {})) XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([[...cabecalho]]), nome);
+  for (const [nome, cabecalho] of Object.entries(extras ?? {})) XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet(['titulos' in cabecalho ? [...cabecalho.titulos] : [...cabecalho]]), nome);
   const acrescentar = (nome: string, valores: Record<string, string>) => {
     const folha = pasta.Sheets[nome];
     const [campos] = XLSX.utils.sheet_to_json<string[]>(folha, { header: 1 });
@@ -54,6 +56,7 @@ it('atualiza cadastros, mantém novos produtos sem uso e rejeita planilha desatu
   expect(listar(e, '0200')).toHaveLength(1);
   previa.aplicar();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['Descrição revisada', 'NOVO']);
+  expect(listar(e, '0200').map((r) => r.origemInclusao)).toEqual([undefined, 'excel']);
   expect(p.previa().erros.join(' ')).toMatch(/mudou após a exportação/);
   desfazer();
   expect(listar(e, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['ITEM UM']);
@@ -80,4 +83,86 @@ it('prevê uma nota inteira e um item em nota existente antes de aplicar juntos'
   desfazer();
   expect(listar(e, 'C100')).toHaveLength(1);
   expect(listar(e, 'C170')).toHaveLength(1);
+});
+
+it('exporta, edita e inclui C175 pelo Excel sem duplicar grupos nem trocar de período', () => {
+  const e = escrituracao();
+  const [nota] = listar(e, 'C100');
+  const chave = '1'.repeat(44);
+  set(nota, 'COD_MOD', '65');
+  set(nota, 'CHV_NFE', chave);
+  remover(e, listar(e, 'C170')[0]);
+
+  const original = montarC175({ CFOP: '5102', VL_OPR: '100', CST_COFINS: '06' });
+  original.origemInclusao = 'manual';
+  executar('Incluir C175', () => inserirC175(e, nota, original));
+  expect(linhasDe(e, 'nfce')[0].reg).toBe(original);
+  const aba = 'NFC-e (C175)';
+  const vinculo = { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', 'Chave da NFC-e': chave };
+  const novo = { CFOP: '5405', CST_COFINS: '06', VL_OPR: '50' };
+
+  const errado = planilha(e, aba, 'nfce');
+  errado.acrescentar('Novos C175', { ...vinculo, ...novo, 'Período': '2025-02' });
+  expect(errado.previa().erros[0]).toContain('modelo 65');
+
+  const repetido = planilha(e, aba, 'nfce');
+  repetido.acrescentar('Novos C175', { ...vinculo, ...novo });
+  repetido.acrescentar('Novos C175', { ...vinculo, ...novo });
+  expect(repetido.previa().erros[0]).toContain('mesmo CFOP, CST e alíquotas');
+  expect(nota.filhos).toEqual([original]);
+
+  const p = planilha(e, aba, 'nfce');
+  const valor = p.titulos.findIndex((c) => c.endsWith('[C175.VL_OPR]'));
+  XLSX.utils.sheet_add_aoa(p.pasta.Sheets[aba], [['110']], { origin: { r: 1, c: valor } });
+  p.acrescentar('Novos C175', { ...vinculo, ...novo });
+  const previa = p.previa();
+  expect(previa.erros).toEqual([]);
+  expect(get(original, 'VL_OPR')).toBe('100');
+  previa.aplicar();
+  expect(nota.filhos.map((r) => [get(r, 'VL_OPR'), r.origemInclusao])).toEqual([['110', 'manual'], ['50', 'excel']]);
+  desfazer();
+  expect(nota.filhos).toEqual([original]);
+  expect(get(original, 'VL_OPR')).toBe('100');
+  desfazer();
+});
+
+it('exporta, inclui e atualiza o Plano de Contas pelo Excel', () => {
+  const e = escrituracao();
+  const primeira = planilha(e, 'Cadastros', 'conta');
+  const dados = { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', DT_ALT: '2025-01-01',
+    COD_NAT_CC: '01', IND_CTA: 'A', NIVEL: '2', COD_CTA: '001', NOME_CTA: 'Conta teste' };
+  primeira.acrescentar('Novos cadastros', dados);
+  const inclusao = primeira.previa();
+  expect(inclusao.erros).toEqual([]);
+  inclusao.aplicar();
+  expect(linhasDe(e, 'conta')).toHaveLength(1);
+  expect(listar(e, '0500')[0].pai?.reg).toBe('0001');
+  expect(listar(e, '0500')[0].origemInclusao).toBe('excel');
+  expect(primeira.previa().erros[0]).toContain('mesmo código');
+  const segunda = planilha(e, 'Cadastros', 'conta');
+  const nome = segunda.titulos.findIndex((c) => c.endsWith('[0500.NOME_CTA]'));
+  XLSX.utils.sheet_add_aoa(segunda.pasta.Sheets.Cadastros, [['Nome revisado']], { origin: { r: 1, c: nome } });
+  const alteracao = segunda.previa();
+  expect(alteracao.erros).toEqual([]);
+  alteracao.aplicar();
+  expect(get(listar(e, '0500')[0], 'NOME_CTA')).toBe('Nome revisado');
+  desfazer();
+  desfazer();
+  expect(listar(e, '0500')).toHaveLength(0);
+});
+
+it('edita a descrição e inclui unidade 0190 pelo Excel no estabelecimento escolhido', () => {
+  const e = escrituracao();
+  const p = planilha(e, 'Cadastros', 'unidade');
+  const descricao = p.titulos.findIndex((c) => c.endsWith('[0190.DESCR]'));
+  XLSX.utils.sheet_add_aoa(p.pasta.Sheets.Cadastros, [['Unidade revisada']], { origin: { r: 1, c: descricao } });
+  p.acrescentar('Novos cadastros', { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', UNID: 'KG', DESCR: 'Quilograma' });
+  const previa = p.previa();
+  expect(previa.erros).toEqual([]);
+  previa.aplicar();
+  expect(linhasDe(e, 'unidade').map((l) => [get(l.reg, 'DESCR'), l.est?.reg, l.reg.origemInclusao])).toEqual([
+    ['Unidade revisada', '0140', undefined], ['Quilograma', '0140', 'excel'],
+  ]);
+  desfazer();
+  expect(listar(e, '0190').map((r) => get(r, 'DESCR'))).toEqual(['UNIDADE']);
 });

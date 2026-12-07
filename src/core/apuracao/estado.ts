@@ -56,6 +56,7 @@ export interface FatosSaldoOriginal {
 export interface EstadoApuracao {
   /** Fatos do original sobre saldo credor (indícios dos critérios). */
   fatosSaldo: FatosSaldoOriginal;
+  dadosCreditoOriginais?: Record<IdTributo, string[]>;
   resumoOriginal: ResumoApuracao;
   tributos: Record<IdTributo, EstadoTributo>;
   /** Receita por tipo calculada dos documentos originais (para o 0111 "ajustar-pelo-delta"). */
@@ -67,6 +68,15 @@ export interface EstadoApuracao {
 }
 
 const estados = new WeakMap<Escrituracao, EstadoApuracao>();
+const originaisIndisponiveis = new WeakSet<Escrituracao>();
+
+export function marcarOriginalIndisponivel(e: Escrituracao): void {
+  originaisIndisponiveis.add(e);
+}
+
+export function originalIndisponivel(e: Escrituracao): boolean {
+  return originaisIndisponiveis.has(e);
+}
 
 export function estadoDe(e: Escrituracao): EstadoApuracao | undefined {
   return estados.get(e);
