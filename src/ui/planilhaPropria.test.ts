@@ -136,3 +136,16 @@ it.each(['2025-01', '31/01/2025', new Date(2025, 0, 31)])('usa mês e ano da com
   const previa = prepararPlanilhaPropria(dados, sugerirMapa(dados.titulos), [e]);
   expect(previa.linhas[0]).toMatchObject({ periodo: '2025-01', resultado: 'Alterar item' });
 });
+
+it('rejeita toda a planilha se houver CNPJ de outra empresa, mesmo com linhas compatíveis', () => {
+  const e = destino();
+  const compativel = linha('1', '1', 'Alterar', '125');
+  const outraEmpresa = linha('1', '1', 'Alterar', '125');
+  outraEmpresa[2] = '11.222.333/0001-81';
+  expect(() => preparar(e, [compativel, outraEmpresa])).toThrow(/CNPJ-raiz 11222333 da linha 3/);
+  expect(get(listar(e, 'C170')[0], 'VL_ITEM')).toBe('100');
+
+  const filial = linha('1', '1', 'Alterar', '125');
+  filial[2] = '12.345.678/0002-76';
+  expect(preparar(e, [compativel, filial]).linhas.map((l) => l.resultado)).toEqual(['Alterar item', 'Pendência']);
+});

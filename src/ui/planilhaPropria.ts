@@ -148,6 +148,15 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
     throw new Error('Mapeie a chave de acesso ou todos os campos da chave da nota sem acesso.');
   }
 
+  const colunaCnpj = posicoes.get('cnpj')!;
+  const raizesAbertas = new Set(abertas.map((e) => e.cnpj.slice(0, 8)));
+  for (const linha of folha.linhas) {
+    const cnpj = formatoPlanilha('cnpj', linha.campos[colunaCnpj] ?? '');
+    if (/^\d{14}$/.test(cnpj) && !raizesAbertas.has(cnpj.slice(0, 8))) {
+      throw new Error(`Arquivo rejeitado. O CNPJ-raiz ${cnpj.slice(0, 8)} da linha ${linha.linha} não corresponde à empresa em aberto.`);
+    }
+  }
+
   const destinos = new Map<string, Escrituracao[]>();
   const docs = new Map<string, Registro[]>();
   for (const e of abertas) {
