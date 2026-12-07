@@ -96,6 +96,7 @@ for (const { id, nome } of CAMPOS_PLANILHA) {
   for (const variante of [tecnico, abreviado]) {
     indexarTitulo(variantesLeiaute, variante, id);
     indexarTitulo(variantesLeiaute, 'c ' + variante, id);
+    if (reg === 'C170') indexarTitulo(variantesLeiaute, 'i ' + variante, id);
     indexarTitulo(variantesLeiaute, reg.toLowerCase() + ' ' + variante, id);
   }
 }

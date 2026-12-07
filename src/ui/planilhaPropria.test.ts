@@ -183,3 +183,10 @@ it('reconhece abreviações do leiaute com prefixo de bloco ou registro e evita 
   expect(sugerirMapa(['c_mod', 'c_cod_mod'])).toEqual(['', '']);
   expect(sugerirMapa(['c_mod', 'COD_MOD'], ['', 'C100.COD_MOD'])).toEqual(['', 'C100.COD_MOD']);
 });
+
+it('interpreta o prefixo i_ como item da nota e preserva a prioridade do nome exato', () => {
+  expect(sugerirMapa(['i_num_item', 'i_vl_desc', 'i_cod_mod', 'COD_MOD'])).toEqual([
+    'C170.NUM_ITEM', 'C170.VL_DESC', '', 'C100.COD_MOD',
+  ]);
+  expect(sugerirMapa(['i_num_item', 'C170.NUM_ITEM'])).toEqual(['', 'C170.NUM_ITEM']);
+});
