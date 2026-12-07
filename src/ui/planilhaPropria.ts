@@ -74,29 +74,46 @@ const APELIDOS: Record<string, string> = {
   'codigo do participante': 'C100.COD_PART', 'valor total': 'C170.VL_ITEM', 'valor do item': 'C170.VL_ITEM',
 };
 
+function indexarTitulo(indice: Map<string, Set<string>>, titulo: string, id: string) {
+  const ids = indice.get(titulo) ?? new Set<string>();
+  ids.add(id);
+  indice.set(titulo, ids);
+}
+
 const titulosConhecidos = new Map<string, Set<string>>();
+const variantesLeiaute = new Map<string, Set<string>>();
 for (const { id, nome } of CAMPOS_PLANILHA) {
   const [reg, campo] = id.split('.');
   const rotulo = coluna('item', id)?.rotulo;
   const titulos = [id, nome, campo, rotulo, rotulo && reg + ' ' + rotulo];
   for (const titulo of titulos) {
     if (!titulo) continue;
-    const chave = normalizarTitulo(titulo);
-    const ids = titulosConhecidos.get(chave) ?? new Set<string>();
-    ids.add(id);
-    titulosConhecidos.set(chave, ids);
+    indexarTitulo(titulosConhecidos, normalizarTitulo(titulo), id);
+  }
+  if (!campo) continue;
+  const tecnico = normalizarTitulo(campo);
+  const abreviado = tecnico.replace(/^cod /, '');
+  for (const variante of [tecnico, abreviado]) {
+    indexarTitulo(variantesLeiaute, variante, id);
+    indexarTitulo(variantesLeiaute, 'c ' + variante, id);
+    indexarTitulo(variantesLeiaute, reg.toLowerCase() + ' ' + variante, id);
   }
 }
 
 export function sugerirMapa(titulos: string[], atual: string[] = []) {
   const ocupados = new Set(atual.filter(Boolean));
-  const sugestoes = titulos.map((titulo, i) => {
+  const chaves = titulos.map((titulo) => normalizarTitulo(/\[([^\]]+)\]$/.exec(titulo)?.[1] ?? titulo));
+  const unico = (ids: Set<string> | undefined) => ids?.size === 1 ? [...ids][0] : '';
+  const exatos = chaves.map((chave, i) => {
     if (atual[i]) return '';
-    const idExportado = /\[([^\]]+)\]$/.exec(titulo)?.[1];
-    const chave = normalizarTitulo(idExportado ?? titulo);
-    const conhecidos = titulosConhecidos.get(chave);
-    const id = APELIDOS[chave] ?? (conhecidos?.size === 1 ? [...conhecidos][0] : '');
-    return id && !ocupados.has(id) ? id : '';
+    const id = APELIDOS[chave] ?? unico(titulosConhecidos.get(chave));
+    return ocupados.has(id) ? '' : id;
+  });
+  const destinoExato = new Set(exatos.filter(Boolean));
+  const sugestoes = chaves.map((chave, i) => {
+    if (atual[i] || exatos[i] || titulosConhecidos.has(chave)) return exatos[i];
+    const id = unico(variantesLeiaute.get(chave));
+    return ocupados.has(id) || destinoExato.has(id) ? '' : id;
   });
   return sugestoes.map((id, i) => atual[i] || (sugestoes.indexOf(id) === sugestoes.lastIndexOf(id) ? id : ''));
 }

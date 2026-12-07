@@ -170,3 +170,16 @@ it('ignora dois-pontos iniciais nos valores e mantém dois-pontos no meio do tex
   expect(get(item, 'DESCR_COMPL')).toBe('Observação: conferida');
   desfazer();
 });
+
+it('reconhece abreviações do leiaute com prefixo de bloco ou registro e evita colisões', () => {
+  expect(sugerirMapa(['c_mod'])).toEqual(['C100.COD_MOD']);
+  expect(sugerirMapa(['c_cod_mod', 'c_item', 'c170_sit', 'c_part'])).toEqual([
+    'C100.COD_MOD', 'C170.COD_ITEM', '', 'C100.COD_PART',
+  ]);
+  expect(sugerirMapa(['c_vl_desc', 'C170_VL_DESC', 'c100_mod'])).toEqual([
+    '', 'C170.VL_DESC', 'C100.COD_MOD',
+  ]);
+  expect(sugerirMapa(['c_mod', 'COD_MOD'])).toEqual(['', 'C100.COD_MOD']);
+  expect(sugerirMapa(['c_mod', 'c_cod_mod'])).toEqual(['', '']);
+  expect(sugerirMapa(['c_mod', 'COD_MOD'], ['', 'C100.COD_MOD'])).toEqual(['', 'C100.COD_MOD']);
+});
