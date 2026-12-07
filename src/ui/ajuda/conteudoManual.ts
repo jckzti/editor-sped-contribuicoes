@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 86;
+export const VERSAO_MANUAL = 87;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -989,7 +989,7 @@ export const SECOES: Secao[] = [
     resumo: 'Fechar a aba, arquivo igual, mais de uma empresa, regras em outro cliente, onde ajustar o que o editor não faz.',
     blocos: [
       sub('Fechei a aba sem baixar. Perdi?'),
-      p('Sim: nada é guardado fora da aba. As regras salvas continuam lá; aplique de novo nos arquivos originais.'),
+      p('Não. Os arquivos e as edições ficam guardados neste navegador, nesta máquina: abra o site de novo e escolha a empresa e os períodos na lista. Só o histórico de desfazer se perde. Em outro navegador ou computador os arquivos não aparecem. Para apagar, use **Excluir períodos selecionados** ou **Excluir empresa** (ver [Privacidade](#privacidade)).'),
       sub('Não editei nada. O arquivo baixado é igual ao original?'),
       p('Sem recalcular, sai byte a byte igual (só sem a assinatura digital). Depois de recalcular, veja [o que a apuração mantém](#apuracao-preserva).'),
       sub('Posso usar a mesma regra em outro cliente?'),
