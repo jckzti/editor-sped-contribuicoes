@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 73;
+export const VERSAO_TOUR = 74;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. Em Itens de Nota (C170), **Importar planilha própria** mapeia e gera relatório.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Em **NFC-e (C175)**, use **Incluir** para vincular o registro a uma NFC-e escriturada ou use Excel. Em **Itens de Nota (C170)**, **Importar planilha própria** permite mapear as colunas e corrigir cadastros pendentes.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  74: { resumo: 'Na planilha própria, trate pendências por item ou em lote e corrija cadastros na prévia.', passos: ['tipo-linha'] },
   73: { resumo: 'A planilha própria aceita documentos cancelados, denegados ou inutilizados como C100 sem itens.', passos: ['tipo-linha'] },
   72: { resumo: 'Na importação pelo Excel, a barra compacta dá mais espaço à tabela de mapeamento.', passos: ['tipo-linha'] },
   71: { resumo: 'Escolha, edite e exclua mapeamentos, ou use Salvar no rodapé para dar um nome aos vínculos.', passos: ['tipo-linha'] },
