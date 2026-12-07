@@ -142,7 +142,7 @@ describe('importação: validação dos tipos novos (sem arquivo)', () => {
 
   it('os tipos novos não entram em TIPOS_LINHA (a interface adota quando quiser)', () => {
     expect(TIPOS_LINHA).toEqual(['item', 'nota', 'frete', 'energia', 'f100']);
-    expect(TIPOS_LINHA_TODOS).toEqual(['item', 'nota', 'frete', 'energia', 'f100', 'servico', 'imobDepreciacao', 'imobAquisicao', 'participante', 'produto']);
+    expect(TIPOS_LINHA_TODOS).toEqual(['item', 'nota', 'frete', 'energia', 'f100', 'nfce', 'servico', 'imobDepreciacao', 'imobAquisicao', 'participante', 'produto']);
   });
 });
 

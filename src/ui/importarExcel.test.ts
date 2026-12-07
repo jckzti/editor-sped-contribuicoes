@@ -2,8 +2,10 @@ import * as XLSX from 'xlsx';
 import { expect, it, vi } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { colunas, linhasDe, type TipoLinhaTodos } from '../core/linhas';
-import { get, listar } from '../core/modelo';
-import { desfazer } from '../core/operacao';
+import { get, listar, set } from '../core/modelo';
+import { remover } from '../core/mutacao';
+import { desfazer, executar } from '../core/operacao';
+import { inserirC175, montarC175 } from './nfce';
 import { exportarExcel } from './exportarExcel';
 import { exportarGradeExcel, prepararExcel } from './importarExcel';
 
@@ -81,4 +83,45 @@ it('prevê uma nota inteira e um item em nota existente antes de aplicar juntos'
   desfazer();
   expect(listar(e, 'C100')).toHaveLength(1);
   expect(listar(e, 'C170')).toHaveLength(1);
+});
+
+it('exporta, edita e inclui C175 pelo Excel sem duplicar grupos nem trocar de período', () => {
+  const e = escrituracao();
+  const [nota] = listar(e, 'C100');
+  const chave = '1'.repeat(44);
+  set(nota, 'COD_MOD', '65');
+  set(nota, 'CHV_NFE', chave);
+  remover(e, listar(e, 'C170')[0]);
+
+  const original = montarC175({ CFOP: '5102', VL_OPR: '100', CST_COFINS: '06' });
+  original.origemInclusao = 'manual';
+  executar('Incluir C175', () => inserirC175(e, nota, original));
+  expect(linhasDe(e, 'nfce')[0].reg).toBe(original);
+  const aba = 'NFC-e (C175)';
+  const vinculo = { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', 'Chave da NFC-e': chave };
+  const novo = { CFOP: '5405', CST_COFINS: '06', VL_OPR: '50' };
+
+  const errado = planilha(e, aba, 'nfce');
+  errado.acrescentar('Novos C175', { ...vinculo, ...novo, 'Período': '2025-02' });
+  expect(errado.previa().erros[0]).toContain('modelo 65');
+
+  const repetido = planilha(e, aba, 'nfce');
+  repetido.acrescentar('Novos C175', { ...vinculo, ...novo });
+  repetido.acrescentar('Novos C175', { ...vinculo, ...novo });
+  expect(repetido.previa().erros[0]).toContain('mesmo CFOP, CST e alíquotas');
+  expect(nota.filhos).toEqual([original]);
+
+  const p = planilha(e, aba, 'nfce');
+  const valor = p.titulos.findIndex((c) => c.endsWith('[C175.VL_OPR]'));
+  XLSX.utils.sheet_add_aoa(p.pasta.Sheets[aba], [['110']], { origin: { r: 1, c: valor } });
+  p.acrescentar('Novos C175', { ...vinculo, ...novo });
+  const previa = p.previa();
+  expect(previa.erros).toEqual([]);
+  expect(get(original, 'VL_OPR')).toBe('100');
+  previa.aplicar();
+  expect(nota.filhos.map((r) => [get(r, 'VL_OPR'), r.origemInclusao])).toEqual([['110', 'manual'], ['50', 'excel']]);
+  desfazer();
+  expect(nota.filhos).toEqual([original]);
+  expect(get(original, 'VL_OPR')).toBe('100');
+  desfazer();
 });

@@ -9,6 +9,7 @@ import { inserir, registrarAcao } from '../core/mutacao';
 import { executar, simular } from '../core/operacao';
 import { cnpjValido, cpfValido } from '../core/util';
 import { chaveDeEdicao } from './celulas';
+import { CAMPOS_C175, inserirC175, montarC175, notasNfce } from './nfce';
 import { exportarExcel } from './exportarExcel';
 
 const CHAVE = 'Identificador do editor';
@@ -39,6 +40,10 @@ const PLANILHAS_INCLUSAO = {
   'Novos itens': ['Grupo', 'CNPJ estabelecimento', 'Período', 'Chave da nota existente', 'Número da nota existente', 'Série da nota existente', 'CPF ou CNPJ participante', 'Código', 'Descrição', 'Unidade', 'NCM', 'Quantidade', 'Valor do item', 'Desconto', 'CFOP', 'CST PIS', 'Base PIS', 'Alíquota PIS', 'Valor PIS', 'CST COFINS', 'Base COFINS', 'Alíquota COFINS', 'Valor COFINS', 'Conta contábil'],
 };
 
+const ABA_NOVOS_C175 = 'Novos C175';
+const VINCULO_C175 = ['CNPJ estabelecimento', 'Período', 'Chave da NFC-e'];
+const COLUNAS_NOVOS_C175 = [...VINCULO_C175, ...CAMPOS_C175];
+
 function titulo(coluna: Coluna): string {
   return `${coluna.rotulo} [${coluna.id}]`;
 }
@@ -48,7 +53,7 @@ function camposCadastro(reg: string): string[] {
 }
 
 export function exportarGradeExcel(nome: string, aba: string, tipo: TipoLinhaTodos, linhas: LinhaQualquer[]): void {
-  const extras = aba === 'Documentos' ? PLANILHAS_INCLUSAO : {
+  const extras: Record<string, string[]> = tipo === 'nfce' ? { [ABA_NOVOS_C175]: COLUNAS_NOVOS_C175 } : aba === 'Documentos' ? PLANILHAS_INCLUSAO : {
     'Novos cadastros': ['CNPJ estabelecimento', 'Período', ...camposCadastro(tipo === 'participante' ? '0150' : '0200')],
   };
   const campos = colunas(tipo);
@@ -186,6 +191,35 @@ function novosCadastros(pasta: XLSX.WorkBook, tipo: TipoLinhaTodos, escrituracoe
   return plano;
 }
 
+function inclusoesC175(pasta: XLSX.WorkBook, escrituracoes: Escrituracao[], erros: string[], mudancas: string[]) {
+  const [titulos, ...linhas] = lerAba(pasta, ABA_NOVOS_C175);
+  if (!titulos) return [];
+  if (COLUNAS_NOVOS_C175.some((c) => !titulos.includes(c))) {
+    erros.push(`Confira os títulos da aba ${ABA_NOVOS_C175}.`);
+    return [];
+  }
+  const indices = new Map(titulos.map((c, i) => [c, i]));
+  const notas = notasNfce(escrituracoes);
+  return linhas.flatMap((linha, i) => {
+    if (!linha.some((v) => v.trim())) return [];
+    const referencia = `${ABA_NOVOS_C175}, linha ${i + 2}`;
+    const ler = (c: string) => (linha[indices.get(c)!] ?? '').trim();
+    const [cnpj, periodo, chave] = VINCULO_C175.map(ler);
+    try {
+      const destinos = notas.filter((n) => chave && n.chave === chave && n.cnpj === cnpj && n.periodo === periodo);
+      if (destinos.length !== 1) throw new Error('Informe o CNPJ, o período (AAAA-MM) e a chave de uma única NFC-e (C100, modelo 65) em aberto.');
+      const { e, nota } = destinos[0];
+      const registro = montarC175(Object.fromEntries(CAMPOS_C175.map((c) => [c, ler(c)])));
+      registro.origemInclusao = 'excel';
+      mudancas.push(`${referencia}: incluir C175 na NFC-e ${get(nota, 'NUM_DOC')}.`);
+      return [{ e, nota, registro, referencia }];
+    } catch (erro) {
+      erros.push(`${referencia}: ${(erro as Error).message}`);
+      return [];
+    }
+  });
+}
+
 export function prepararExcel(bytes: ArrayBuffer, arquivo: string, aba: string, tipo: TipoLinhaTodos, linhas: LinhaQualquer[], escrituracoes: Escrituracao[]): PreviaExcel {
   const pasta = XLSX.read(bytes);
   const [titulos, ...dados] = lerAba(pasta, aba);
@@ -242,6 +276,17 @@ export function prepararExcel(bytes: ArrayBuffer, arquivo: string, aba: string, 
     }
     mudancas.push(...alteradas.map(({ c, atual, novo }) => `${referencia}, ${c.rotulo}: ${atual || '(vazio)'} → ${novo || '(vazio)'}`));
   });
+  const novosC175 = tipo === 'nfce' ? inclusoesC175(pasta, escrituracoes, erros, mudancas) : [];
+  const inserirNovosC175 = () => {
+    for (const { e, nota, registro, referencia } of novosC175) {
+      try { inserirC175(e, nota, registro); }
+      catch (erro) { throw new Error(`${referencia}: ${(erro as Error).message}`); }
+    }
+  };
+  if (novosC175.length && !erros.length) {
+    try { simular(() => { aplicarPlano(plano); inserirNovosC175(); }); }
+    catch (erro) { erros.push((erro as Error).message); }
+  }
   const pacotes = aba === 'Documentos' ? inclusoes(pasta, arquivo) : [];
   const lote = JSON.stringify(pacotes.map((p) => [p.cnpj, p.documentos.map(({ referencia: _referencia, ...d }) => d)]));
   const jaIncluido = () => pacotes.length > 0 && escrituracoes.some((e) => lotesIncluidos.get(e)?.has(lote));
@@ -263,6 +308,7 @@ export function prepararExcel(bytes: ArrayBuffer, arquivo: string, aba: string, 
     aplicar: () => executar('Importação de Excel', () => {
       if (erros.length || jaIncluido()) throw new Error('Corrija os erros da planilha antes de aplicar.');
       aplicarPlano(plano);
+      inserirNovosC175();
       for (const { e, pai, cnpj, r } of cadastros) {
         if (r.reg === '0200') garantirUnidade(e, cnpj, get(r, 'UNID_INV'));
         inserir(e, pai, r);

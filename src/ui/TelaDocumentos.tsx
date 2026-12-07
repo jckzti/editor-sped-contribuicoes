@@ -25,6 +25,7 @@ import { Grade, type ColunaGrade } from './Grade';
 import { IncluirServico } from './IncluirServico';
 import { ImportarSpedFiscal } from './ImportarSpedFiscal';
 import { IncluirImobilizado } from './IncluirImobilizado';
+import { IncluirNfce } from './IncluirNfce';
 import { IncluirF100 } from './IncluirF100';
 import { IncluirRegistro } from './IncluirRegistro';
 import { exportarGradeExcel, prepararExcel, type PreviaExcel } from './importarExcel';
@@ -205,7 +206,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   const [incluir, setIncluir] = useState(false);
   const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
-  const nomeAbaExcel = cadastro ? 'Cadastros' : 'Documentos';
+  const nomeAbaExcel = cadastro ? 'Cadastros' : tipo === 'nfce' ? 'NFC-e (C175)' : 'Documentos';
   const aoExportarExcel = () => {
     const periodo = escrituracoes.length === 1 ? escrituracoes[0].periodo : 'multiplos-periodos';
     exportarGradeExcel(`${nomeAbaExcel.toLowerCase()}-${tipo}-${periodo}`, nomeAbaExcel, tipo, linhas);
@@ -263,7 +264,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   );
   const grupos = [
     { bloco: 'A', tipos: ['servico'] },
-    { bloco: 'C', tipos: ['item', 'nota', 'energia'] },
+    { bloco: 'C', tipos: ['item', 'nota', 'nfce', 'energia'] },
     { bloco: 'D', tipos: ['frete'] },
     { bloco: 'F', tipos: ['f100', 'imobDepreciacao', 'imobAquisicao'] },
   ] as const;
@@ -311,6 +312,8 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
 
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? 'cadastros' : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
+      {incluir && tipo === 'nfce' && <IncluirNfce escrituracoes={escrituracoes}
+        aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'servico' && <IncluirServico escrituracoes={escrituracoes} versao={versao}
@@ -318,7 +321,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
       {incluir && (tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && <IncluirImobilizado
         registro={tipo === 'imobDepreciacao' ? 'F120' : 'F130'} escrituracoes={escrituracoes} versao={versao}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
-      {incluir && tipo !== 'f100' && tipo !== 'servico' && tipo !== 'imobDepreciacao' && tipo !== 'imobAquisicao' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
+      {incluir && tipo !== 'nfce' && tipo !== 'f100' && tipo !== 'servico' && tipo !== 'imobDepreciacao' && tipo !== 'imobAquisicao' && <IncluirRegistro cfopNatBc={cfopNatBc} escrituracoes={escrituracoes} cadastro={cadastro ? (tipo === 'participante' ? '0150' : '0200') : undefined}
         versao={versao} aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {previaExcel && (
         <Dialogo titulo="Importar de Excel" tamanho="largo" aoFechar={() => setPreviaExcel(null)} rodape={

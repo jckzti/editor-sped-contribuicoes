@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 67;
+export const VERSAO_MANUAL = 68;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -207,6 +207,7 @@ export const SECOES: Secao[] = [
       p('Os botões no alto escolhem o que a grade mostra; o número entre parênteses é a quantidade de linhas.'),
       tabela(
         ['Botão', 'Cada linha é', 'Registros'],
+        ['NFC-e (C175)', 'uma combinação de CFOP, CST e alíquotas de uma NFC-e', 'C175 (com a NFC-e C100, modelo 65)'],
         ['Itens de Nota (C170)', 'um item de nota fiscal', 'C170 (com a nota C100)'],
         ['Notas (C100)', 'uma nota inteira; alterar a tributação de uma nota vale para todos os itens dela', 'C100'],
         ['Fretes (D100)', 'um par PIS/COFINS de um conhecimento de transporte', 'D100 com D101/D105'],
@@ -225,6 +226,7 @@ export const SECOES: Secao[] = [
         'Arraste a borda direita do cabeçalho para alargar a coluna. Passe o mouse no cabeçalho para ver a descrição do campo.',
       ),
       sub('Filtros e busca'),
+      p('Em **Documentos → NFC-e (C175)**, use **Incluir** para selecionar a NFC-e já escriturada no C100, modelo 65, e preencher o C175. Para editar pelo Excel, altere as linhas na folha **NFC-e (C175)** da planilha exportada. Para incluir, preencha **Novos C175**, com CNPJ do estabelecimento, período (AAAA-MM), chave da NFC-e e campos do C175. Preserve a chave como texto e confira a prévia antes de aplicar.'),
       p('Use a **Árvore fiscal** à esquerda para acessar as áreas do editor. Em **Documentos**, os registros são agrupados nos blocos A, C, D e F. Os ramos de **Cadastros** e **Apuração** aparecem ao abrir a respectiva seção. O cabeçalho mostra o nome da subaba ativa em Documentos, Cadastros, Apuração e Ajuda. Em telas estreitas, a navegação fica acima da grade.'),
       p(
         '**+ Filtro** acrescenta uma condição: coluna, operador e valor. As colunas vêm agrupadas (Mês / estabelecimento, Documento, Participante, Linha, PIS / COFINS, Produto). **Todos os filtros valem ao mesmo tempo**: a linha precisa atender a todos. Ao adicionar ou alterar um filtro, ou mudar a busca, as linhas marcadas são desmarcadas antes de atualizar a grade.',
@@ -1073,6 +1075,7 @@ export const COBERTURA: {
       [
         ['item', 'grades'],
         ['nota', 'grades'],
+        ['nfce', 'grades'],
         ['frete', 'grades'],
         ['energia', 'grades'],
         ['f100', 'grades'],
