@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
 import type { Escrituracao } from '../core/modelo';
 import { exportarExcel } from './exportarExcel';
 import { spedParaBr } from '../core/util';
-import { aplicarMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
+import { aplicarMapeamentoNomeado, excluirMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
 import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
@@ -61,6 +61,15 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [mapeamentos, setMapeamentos] = useState(lerMapeamentosNomeados);
   const [idMapeamento, setIdMapeamento] = useState('');
   const [nomeMapeamento, setNomeMapeamento] = useState('');
+  const [acaoMapa, setAcaoMapa] = useState<'salvar' | 'excluir'>();
+  const [erroMapa, setErroMapa] = useState('');
+  const caixaMapa = useRef<HTMLDialogElement>(null);
+  const tabelaMapa = useRef<HTMLTableSectionElement>(null);
+  const tituloCaixaMapa = useId();
+  const modeloSelecionado = mapeamentos.find((m) => m.id === idMapeamento);
+  useEffect(() => {
+    if (acaoMapa && !caixaMapa.current?.open) caixaMapa.current?.showModal();
+  }, [acaoMapa]);
   const [avisoMapa, setAvisoMapa] = useState('');
   const [acoes, setAcoes] = useState<Partial<Record<number, Acao>>>({});
   const [versaoPrevia, setVersaoPrevia] = useState<number>();
@@ -94,6 +103,33 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     } catch (e) { setErro((e as Error).message); }
   };
 
+  const abrirCaixaMapa = (acao: 'salvar' | 'excluir') => {
+    setNomeMapeamento(modeloSelecionado?.nome ?? '');
+    setErroMapa('');
+    setAcaoMapa(acao);
+  };
+  const fecharCaixaMapa = () => {
+    caixaMapa.current?.close();
+    setAcaoMapa(undefined);
+  };
+  const confirmarMapa = () => {
+    if (!folha) return;
+    try {
+      if (acaoMapa === 'excluir') {
+        if (!modeloSelecionado) return;
+        setMapeamentos(excluirMapeamentoNomeado(modeloSelecionado.id));
+        setIdMapeamento('');
+        setAvisoMapa('Mapeamento “' + modeloSelecionado.nome + '” excluído.');
+      } else {
+        const { salvo, lista } = salvarMapeamentoNomeado(idMapeamento, nomeMapeamento, folha.titulos, mapa);
+        setMapeamentos(lista);
+        setIdMapeamento(salvo.id);
+        setAvisoMapa('Mapeamento salvo como “' + salvo.nome + '”.');
+      }
+      fecharCaixaMapa();
+    } catch (e) { setErroMapa((e as Error).message); }
+  };
+
   const selecionarFolha = (pasta: ReturnType<typeof abrirPlanilhaPropria>, nome: string) => {
     setNomeFolha(nome);
     setIdMapeamento('');
@@ -110,7 +146,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     } catch (e) { setErro((e as Error).message); }
   };
 
-  return <Dialogo titulo="Importar planilha própria" tamanho="largo" aoFechar={aoFechar} rodape={<>
+  return <Dialogo titulo="Importar planilha própria" tamanho="largo" aoFechar={acaoMapa ? fecharCaixaMapa : aoFechar} rodape={<>
     <button onClick={aoFechar}>{conclusao ? 'Fechar' : 'Cancelar'}</button>
     {conclusao ? <button className="primario" onClick={() => {
       try { baixarRelatorio(arquivo?.nome ?? 'planilha', nomeFolha, conclusao); }
@@ -118,10 +154,28 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     }}>Baixar relatório Excel</button> : previaAtiva ? <>
       <button onClick={() => { setVersaoPrevia(undefined); setErro(''); }}>Voltar ao mapeamento</button>
       <button className="primario" onClick={aplicar} disabled={!resumo?.importadas.length}>{previa?.pendencias ? 'Aplicar linhas aptas' : 'Aplicar importação'}</button>
-    </> : <button className="primario" disabled={lendo || !folha?.linhas.length} onClick={() => {
+    </> : <>
+      <span className="espaco" />
+      <button type="button" disabled={lendo || !folha || !mapa.some(Boolean)} onClick={() => abrirCaixaMapa('salvar')}>Salvar</button>
+      <button className="primario" disabled={lendo || !folha?.linhas.length} onClick={() => {
       setVersaoPrevia(versao); setFiltro(''); setPagina(0); setErro('');
-    }}>Conferir prévia</button>}
+    }}>Conferir prévia</button></>}
   </>}>
+    {acaoMapa && <dialog ref={caixaMapa} className="planilha-caixa-mapa" aria-labelledby={tituloCaixaMapa}
+      onCancel={(ev) => { ev.preventDefault(); fecharCaixaMapa(); }}>
+      <form onSubmit={(ev) => { ev.preventDefault(); confirmarMapa(); }}>
+        <h3 id={tituloCaixaMapa}>{acaoMapa === 'salvar' ? 'Salvar mapeamento' : 'Excluir mapeamento?'}</h3>
+        {acaoMapa === 'salvar' ? <label>Nome do mapeamento
+          <input autoFocus required type="text" maxLength={80} value={nomeMapeamento}
+            onChange={(ev) => { setNomeMapeamento(ev.currentTarget.value); setErroMapa(''); }} />
+        </label> : <p>Excluir “{modeloSelecionado?.nome}” dos mapeamentos salvos?</p>}
+        {erroMapa && <p className="aviso erro" role="alert">{erroMapa}</p>}
+        <div className="planilha-acoes-mapa">
+          <button type="button" autoFocus={acaoMapa === 'excluir'} onClick={fecharCaixaMapa}>Cancelar</button>
+          <button type="submit" className="primario">{acaoMapa === 'salvar' ? 'Confirmar' : 'Excluir'}</button>
+        </div>
+      </form>
+    </dialog>}
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
     {analise?.erro && <p className="aviso erro" role="alert">{analise.erro}</p>}
     {!conclusao && previaAtiva && versao !== versaoPrevia && <p className="aviso erro" role="alert">Os dados mudaram. Volte ao mapeamento e gere uma nova prévia.</p>}
@@ -155,23 +209,13 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </label>}
       </div>
       {folha && <>
-        <div className="barra-secao envolve">
-          <span>{arquivo?.nome} · {folha.linhas.length} linha(s)</span>
-          <button type="button" onClick={() => {
-            const sugerido = sugerirMapa(folha.titulos, mapa);
-            const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
-            setMapa(sugerido);
-            setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
-              : 'Nenhuma nova correspondência. Confira os campos e vincule manualmente o que faltar.');
-          }}>Mapear automaticamente</button>
-        </div>
-        <div className="inclusao-campos">
-          <label>Mapeamento salvo
+        <p>{arquivo?.nome} · {folha.linhas.length} linha(s)</p>
+        <div className="planilha-barra-mapeamentos">
+          <label>Escolher mapeamentos salvos
             <select value={idMapeamento} onChange={(ev) => {
               const id = ev.currentTarget.value;
               const modelo = mapeamentos.find((m) => m.id === id);
               setIdMapeamento(id);
-              setNomeMapeamento(modelo?.nome ?? '');
               setErro('');
               setAvisoMapa('');
               if (!modelo) return;
@@ -185,25 +229,23 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               {mapeamentos.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
             </select>
           </label>
-          <label>Nome do mapeamento
-            <input type="text" maxLength={80} value={nomeMapeamento} onChange={(ev) => setNomeMapeamento(ev.currentTarget.value)} />
-          </label>
+          <button type="button" onClick={() => {
+            const sugerido = sugerirMapa(folha.titulos, mapa);
+            const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
+            setMapa(sugerido);
+            setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
+              : 'Nenhuma nova correspondência. Confira os campos e vincule manualmente o que faltar.');
+          }}>Mapear automaticamente</button>
+          <button type="button" disabled={!modeloSelecionado} onClick={() => {
+            setAvisoMapa('Ajuste os vínculos na tabela. Clique em Salvar para confirmar os ajustes ou mudar o nome.');
+            tabelaMapa.current?.querySelector('select')?.focus();
+          }}>Editar</button>
+          <button type="button" disabled={!modeloSelecionado} onClick={() => abrirCaixaMapa('excluir')}>Excluir</button>
         </div>
-        <button type="button" disabled={!nomeMapeamento.trim() || !mapa.some(Boolean)} onClick={() => {
-          setErro('');
-          setAvisoMapa('');
-          try {
-            const { salvo, lista } = salvarMapeamentoNomeado(idMapeamento, nomeMapeamento, folha.titulos, mapa);
-            setMapeamentos(lista);
-            setIdMapeamento(salvo.id);
-            setNomeMapeamento(salvo.nome);
-            setAvisoMapa('Mapeamento salvo como “' + salvo.nome + '”.');
-          } catch (e) { setErro((e as Error).message); }
-        }}>{idMapeamento ? 'Salvar alterações do mapeamento' : 'Salvar mapeamento'}</button>
         {avisoMapa && <p role="status">{avisoMapa}</p>}
         <div className="participantes-lista"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
-          <tbody>{CAMPOS_PLANILHA.map(({ id, nome }) => {
+          <tbody ref={tabelaMapa}>{CAMPOS_PLANILHA.map(({ id, nome }) => {
             const i = mapa.indexOf(id);
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';

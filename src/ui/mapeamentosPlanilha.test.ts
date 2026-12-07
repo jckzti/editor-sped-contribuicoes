@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { aplicarMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
+import { aplicarMapeamentoNomeado, excluirMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
 
 it('salva, recupera, renomeia e edita mapeamentos pelo mesmo identificador', () => {
   const dados = new Map<string, string>();
@@ -17,6 +17,11 @@ it('salva, recupera, renomeia e edita mapeamentos pelo mesmo identificador', () 
     expect(lerMapeamentosNomeados()).toEqual(editado.lista);
     expect(editado.lista).toHaveLength(1);
     expect(editado.salvo).toMatchObject({ id: salvo.id, nome: 'ERP A revisado', mapa: ['C100.CHV_NFE', 'C170.NUM_ITEM', ''] });
+    const outro = salvarMapeamentoNomeado('', 'ERP B', titulos, mapa).salvo;
+    dados.set('sped:mapa-c100-c170:' + JSON.stringify(titulos), JSON.stringify(mapa));
+    expect(excluirMapeamentoNomeado(salvo.id)).toEqual([outro]);
+    expect(lerMapeamentosNomeados()).toEqual([outro]);
+    expect(dados.get('sped:mapa-c100-c170:' + JSON.stringify(titulos))).toBe(JSON.stringify(mapa));
   } finally {
     vi.unstubAllGlobals();
   }

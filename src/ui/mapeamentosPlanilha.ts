@@ -39,6 +39,12 @@ export function salvarMapeamentoNomeado(id: string, nome: string, titulos: strin
   return { salvo, lista };
 }
 
+export function excluirMapeamentoNomeado(id: string) {
+  const lista = lerMapeamentosNomeados().filter((m) => m.id !== id);
+  localStorage.setItem(CHAVE_MAPEAMENTOS, JSON.stringify(lista));
+  return lista;
+}
+
 export function aplicarMapeamentoNomeado(modelo: MapeamentoNomeado, titulos: string[]) {
   if (titulos.length === modelo.titulos.length && titulos.every((t, i) => t === modelo.titulos[i])) {
     return [...modelo.mapa];
