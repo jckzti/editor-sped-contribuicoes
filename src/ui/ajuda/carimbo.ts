@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v77, manual v92.
+// Revisão: tour v78, manual v93.
 export const CARIMBO = {
-  versaoTour: 77,
-  versaoManual: 92,
-  roteiro: '0ee6fae3',
+  versaoTour: 78,
+  versaoManual: 93,
+  roteiro: 'eda24193',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -144,7 +144,7 @@ export const CARIMBO = {
     "opcao:TelaCreditosNatureza.tsx:pis=PIS/Pasep",
     "opcao:TelaSaldosCredores.tsx:1100=PIS/Pasep (1100)",
     "opcao:TelaSaldosCredores.tsx:1500=Cofins (1500)",
-    "subabaApuracao:bloco-m=Bloco M",
+    "subabaApuracao:bloco-m=Recálculo Apuração",
     "subabaApuracao:creditos-natureza=Créditos por Natureza",
     "subabaApuracao:criterios=Critérios da apuração",
     "subabaApuracao:mensagens=Mensagens",
