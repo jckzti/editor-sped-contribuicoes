@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 64;
+export const VERSAO_TOUR = 65;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  65: { resumo: 'O mapeamento automático reconhece abreviações do leiaute, como c_mod para COD_MOD.', passos: ['tipo-linha'] },
   64: { resumo: 'Use Mapear automaticamente para vincular campos pelos cabeçalhos do Excel.', passos: ['tipo-linha'] },
   63: { resumo: 'A planilha própria é rejeitada se contiver um CNPJ de outra empresa.', passos: ['tipo-linha'] },
   62: { resumo: 'Mapeie a planilha por campo do editor e baixe o relatório com o resultado da importação.', passos: ['tipo-linha'] },
