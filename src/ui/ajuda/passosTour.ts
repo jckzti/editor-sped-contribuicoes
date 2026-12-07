@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 60;
+export const VERSAO_TOUR = 61;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. Em Serviços (A100), as opções fiscais usam listas como a do CST.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. Em Itens de Nota (C170), **Importar planilha própria** mapeia as colunas do Excel.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  61: { resumo: 'Importe planilhas próprias para alterar ou incluir notas e itens no mesmo arquivo.', passos: ['tipo-linha'] },
   60: { resumo: 'Os campos do cabeçalho da nota fiscal se reorganizam em telas estreitas.', passos: ['tipo-linha'] },
   59: { resumo: 'Na inclusão de serviços, os campos com códigos usam listas iguais às do CST.', passos: ['tipo-linha'] },
   58: { resumo: 'Escolha o país e busque o município ao incluir participantes.', passos: ['cadastros'] },

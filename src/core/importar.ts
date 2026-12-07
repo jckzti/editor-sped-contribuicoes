@@ -501,7 +501,7 @@ function indexarDocs(e: Escrituracao, fiscal: boolean): IndiceDocs {
 }
 
 /** x010 do estabelecimento no bloco (cria se faltar, sob o x001). */
-function estabNoBloco(e: Escrituracao, abertura: string, regEst: string, cnpj: string): Registro {
+export function estabNoBloco(e: Escrituracao, abertura: string, regEst: string, cnpj: string): Registro {
   const x001 = e.raiz.filhos.find((f) => f.reg === abertura);
   if (!x001) throw new Error(`A escrituração não tem o registro ${abertura}.`);
   const existente = x001.filhos.find((f) => f.reg === regEst && f.campos[1] === cnpj);

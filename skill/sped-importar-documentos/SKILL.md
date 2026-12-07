@@ -70,6 +70,8 @@ Pergunte só o que faltar e mudar o resultado:
 
 ### Planilhas (Excel, CSV)
 
+Para Excel com uma linha por item e campos de C100 e C170, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. O usuário mapeia os títulos, informa estabelecimento, período e sequencial do item, e confere na prévia quais registros serão alterados ou incluídos.
+
 - `.xlsx`: tente `python3 -c "import openpyxl"`. Se não houver, **não instale globalmente**: crie um ambiente virtual numa pasta temporária (`python3 -m venv`) e instale lá, ou peça para a pessoa salvar como CSV. `.xls` antigo: peça para salvar como `.xlsx` ou CSV.
 - CSV: teste as codificações `utf-8-sig` e `cp1252`, e o separador (`;` é o mais comum no Brasil).
 - Olhe as primeiras 15 linhas: o cabeçalho pode não estar na linha 1; pode haver título, linhas em branco, linhas de total no fim, abas ocultas. Ignore linhas de total/subtotal.

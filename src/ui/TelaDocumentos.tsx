@@ -23,6 +23,7 @@ import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './form
 import { montarFiltros, type FormFiltro } from './filtros';
 import { Grade, type ColunaGrade } from './Grade';
 import { IncluirServico } from './IncluirServico';
+import { ImportarPlanilhaPropria } from './ImportarPlanilhaPropria';
 import { ImportarSpedFiscal } from './ImportarSpedFiscal';
 import { IncluirImobilizado } from './IncluirImobilizado';
 import { IncluirNfce } from './IncluirNfce';
@@ -204,6 +205,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   const quantidadeSelecionada = tamanhoSelecao(selecao, linhas.length);
   const entradaExcel = useRef<HTMLInputElement>(null);
   const [incluir, setIncluir] = useState(false);
+  const [importarPropria, setImportarPropria] = useState(false);
   const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
   const nomeAbaExcel = cadastro ? 'Cadastros' : tipo === 'nfce' ? 'NFC-e (C175)' : 'Documentos';
@@ -302,6 +304,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
+        {tipo === 'item' && <button onClick={() => setImportarPropria(true)}>Importar planilha própria</button>}
         {(cadastro || tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
@@ -310,6 +313,8 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         }} />
       </div>
 
+      {tipo === 'item' && importarPropria && <ImportarPlanilhaPropria escrituracoes={escrituracoes} versao={versao}
+        aoImportar={() => { mudou(); setImportarPropria(false); }} aoFechar={() => setImportarPropria(false)} />}
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? (tipo === 'conta' ? 'contas' : tipo === 'unidade' ? 'unidades' : 'cadastros') : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
       {incluir && tipo === 'nfce' && <IncluirNfce escrituracoes={escrituracoes}
