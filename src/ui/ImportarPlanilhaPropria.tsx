@@ -3,6 +3,7 @@ import { normalizarCampo } from '../core/edicao';
 import type { Escrituracao } from '../core/modelo';
 import { exportarExcel } from './exportarExcel';
 import { spedParaBr } from '../core/util';
+import { aplicarMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
 import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
@@ -57,6 +58,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
   const [nomeFolha, setNomeFolha] = useState('');
   const [mapa, setMapa] = useState<string[]>([]);
+  const [mapeamentos, setMapeamentos] = useState(lerMapeamentosNomeados);
+  const [idMapeamento, setIdMapeamento] = useState('');
+  const [nomeMapeamento, setNomeMapeamento] = useState('');
   const [avisoMapa, setAvisoMapa] = useState('');
   const [acoes, setAcoes] = useState<Partial<Record<number, Acao>>>({});
   const [versaoPrevia, setVersaoPrevia] = useState<number>();
@@ -92,6 +96,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
 
   const selecionarFolha = (pasta: ReturnType<typeof abrirPlanilhaPropria>, nome: string) => {
     setNomeFolha(nome);
+    setIdMapeamento('');
+    setNomeMapeamento('');
     setAvisoMapa('');
     setVersaoPrevia(undefined);
     setAcoes({});
@@ -159,6 +165,41 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               : 'Nenhuma nova correspondência. Confira os campos e vincule manualmente o que faltar.');
           }}>Mapear automaticamente</button>
         </div>
+        <div className="inclusao-campos">
+          <label>Mapeamento salvo
+            <select value={idMapeamento} onChange={(ev) => {
+              const id = ev.currentTarget.value;
+              const modelo = mapeamentos.find((m) => m.id === id);
+              setIdMapeamento(id);
+              setNomeMapeamento(modelo?.nome ?? '');
+              setErro('');
+              setAvisoMapa('');
+              if (!modelo) return;
+              const recuperado = aplicarMapeamentoNomeado(modelo, folha.titulos);
+              setMapa(recuperado);
+              const faltam = modelo.mapa.filter(Boolean).length - recuperado.filter(Boolean).length;
+              setAvisoMapa(faltam ? `Mapeamento carregado. ${faltam} vínculo(s) ficaram sem coluna correspondente nesta folha.`
+                : 'Mapeamento carregado. Confira os vínculos antes de continuar.');
+            }}>
+              <option value="">Novo mapeamento</option>
+              {mapeamentos.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
+            </select>
+          </label>
+          <label>Nome do mapeamento
+            <input type="text" maxLength={80} value={nomeMapeamento} onChange={(ev) => setNomeMapeamento(ev.currentTarget.value)} />
+          </label>
+        </div>
+        <button type="button" disabled={!nomeMapeamento.trim() || !mapa.some(Boolean)} onClick={() => {
+          setErro('');
+          setAvisoMapa('');
+          try {
+            const { salvo, lista } = salvarMapeamentoNomeado(idMapeamento, nomeMapeamento, folha.titulos, mapa);
+            setMapeamentos(lista);
+            setIdMapeamento(salvo.id);
+            setNomeMapeamento(salvo.nome);
+            setAvisoMapa('Mapeamento salvo como “' + salvo.nome + '”.');
+          } catch (e) { setErro((e as Error).message); }
+        }}>{idMapeamento ? 'Salvar alterações do mapeamento' : 'Salvar mapeamento'}</button>
         {avisoMapa && <p role="status">{avisoMapa}</p>}
         <div className="participantes-lista"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
