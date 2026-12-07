@@ -636,6 +636,26 @@ button:focus-visible {
   transform: rotate(45deg);
 }
 
+.participante-destino, .campos-participante { display: grid; gap: 12px; min-width: 0; }
+.participante-destino { gap: 4px; }
+.campos-participante fieldset { border: 0; border-top: 1px solid var(--borda); min-width: 0; margin: 0; padding: 8px 0 0; }
+.campos-participante legend { font-weight: 600; padding: 0 8px 0 0; }
+.participante-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 10px 12px; }
+.participante-grade label { display: grid; gap: 4px; min-width: 0; }
+.participante-destino select, .participante-grade input, .participante-grade select { width: 100%; min-width: 0; }
+.participante-duplo { grid-column: span 2; }
+.participante-triplo { grid-column: span 3; }
+.participante-grade .seletor-municipio { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.participante-grade .seletor-municipio small { grid-column: 1 / -1; }
+.dialogo:has(.campos-participante) .dialogo-rodape { justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 540px) {
+  .participante-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .participante-triplo { grid-column: span 2; }
+}
+@media (max-width: 380px) {
+  .participante-grade .seletor-municipio { grid-template-columns: minmax(0, 1fr); }
+}
+
 .produto-campos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

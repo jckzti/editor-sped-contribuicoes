@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
 import { get, leiaute, type Escrituracao } from '../core/modelo';
 import { indices } from '../core/cadastros';
-import { Campos } from './IncluirRegistro';
+import { Campos, CamposParticipante } from './IncluirRegistro';
 import { codigoCadastro, nomeCadastro, opcoesCadastro, prepararInclusao, type Valores } from './inclusaoManual';
 import { exportarExcel } from './exportarExcel';
 import { periodoIso, spedParaBr } from '../core/util';
@@ -41,7 +41,9 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
   return <Dialogo titulo={'Correção · ' + nomeCadastro[registro] + ' (' + registro + ')'}
     subtitulo={cnpj + ' · ' + periodo + (codigo ? ' · Código ' + codigo : '')} aoFechar={aoFechar}
     rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar e reavaliar</button></>}>
-    <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />
+    {registro === '0150'
+      ? <CamposParticipante valores={valores} mudar={setValores} codigoFixo={!!codigo} />
+      : <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />}
     {registro === '0200' && <label>Unidade de inventário *
       <select value={valores.UNID_INV ?? ''} onChange={(ev) => setValores({ ...valores, UNID_INV: ev.currentTarget.value })}>
         <option value="">Selecione</option>
