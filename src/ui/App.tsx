@@ -44,7 +44,7 @@ const ABAS = [
   { id: 'cadastros', rotulo: 'Cadastros' },
   { id: 'regras', rotulo: 'Regras' },
   { id: 'apuracao', rotulo: 'Apuração' },
-  { id: 'saldos-credores', rotulo: 'Saldos Credores' },
+  { id: 'saldos-credores', rotulo: 'Controle Saldo Credor' },
   { id: 'conferencia', rotulo: 'Conferência' },
   { id: 'manual', rotulo: 'Ajuda' },
 ] as const;

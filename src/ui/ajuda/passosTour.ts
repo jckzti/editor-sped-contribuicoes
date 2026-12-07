@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 76;
+export const VERSAO_TOUR = 77;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -164,7 +164,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'saldos-credores',
     titulo: 'Consultar e editar saldos credores',
-    texto: 'Em **Saldos Credores**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Editar** para conferir os saldos antes de aplicar. Meses com edição manual devem ser conferidos no PVA.',
+    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Editar** para conferir os saldos antes de aplicar. Meses com edição manual devem ser conferidos no PVA.',
     tela: 'saldos-credores',
     ancoras: ['saldos-credores', 'aba-saldos-credores'],
     secaoManual: 'apuracao-saldo',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  77: { resumo: 'A aba do Bloco 1 agora se chama Controle Saldo Credor.', passos: ['saldos-credores'] },
   76: { resumo: 'A aba Conferência abre diretamente nos controles de verificação e download.', passos: ['conferencia'] },
   75: { resumo: 'A inclusão de participante tem rótulos curtos e campos separados em Identificação e Endereço.', passos: ['cadastros'] },
   74: { resumo: 'Na planilha própria, trate pendências por item ou em lote e corrija cadastros na prévia.', passos: ['tipo-linha'] },
@@ -313,7 +314,7 @@ export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
     passos: ['creditos-natureza'],
   },
   14: {
-    resumo: 'A aba Saldos Credores consulta e edita os registros 1100 e 1500 por mês e tributo.',
+    resumo: 'A aba Controle Saldo Credor consulta e edita os registros 1100 e 1500 por mês e tributo.',
     passos: ['saldos-credores'],
   },
   15: {

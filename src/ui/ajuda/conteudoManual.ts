@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 91;
+export const VERSAO_MANUAL = 92;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -755,8 +755,8 @@ export const SECOES: Secao[] = [
     grupo: 'apuracao',
     resumo: 'Levar o saldo credor adiante ou não, que crédito usar primeiro e o crédito que o original guardava: critérios da apuração.',
     blocos: [
-      sub('Consultar e editar em Saldos Credores'),
-      p('Na aba **Saldos Credores**, escolha o mês da escrituração e o tributo **PIS/Pasep (1100)** ou **Cofins (1500)**. **Saldo Anterior** é o valor do crédito menos o utilizado em meses anteriores. Quando o crédito é do próprio mês, o desconto no período de origem aparece em **Utilizado no mês**.'),
+      sub('Consultar e editar em Controle Saldo Credor'),
+      p('Na aba **Controle Saldo Credor**, escolha o mês da escrituração e o tributo **PIS/Pasep (1100)** ou **Cofins (1500)**. **Saldo Anterior** é o valor do crédito menos o utilizado em meses anteriores. Quando o crédito é do próprio mês, o desconto no período de origem aparece em **Utilizado no mês**.'),
       p('Use **Editar** para mudar o período, o tipo, o valor do crédito, os valores utilizados e o pedido de ressarcimento. O formulário mostra os saldos antes de aplicar, preserva outras utilizações escrituradas e impede um saldo negativo. A edição pode ser desfeita. Durante a sessão, o editor preserva a edição manual ao recusar o recálculo automático desse mês. Confira o bloco M e os saldos seguintes no PVA.'),
       p(
         'Quando o crédito do mês é maior que a contribuição, sobra **saldo credor**, controlado nos registros 1100 (PIS) e 1500 (COFINS). Três [critérios da apuração](#apuracao-criterios) tratam disso:',
@@ -1069,7 +1069,7 @@ export const COBERTURA: {
     cadastros: { secao: 'cadastros', termo: 'Cadastros' },
     regras: { secao: 'regras', termo: 'Regras' },
     apuracao: { secao: 'apuracao', termo: 'Apuração' },
-    'saldos-credores': { secao: 'apuracao-saldo', termo: 'Saldos Credores' },
+    'saldos-credores': { secao: 'apuracao-saldo', termo: 'Controle Saldo Credor' },
     conferencia: { secao: 'conferencia', termo: 'Conferência' },
     manual: { secao: 'sobre-ajuda', termo: 'Ajuda' },
     'bloco-m': { secao: 'apuracao', termo: 'Bloco M' },
