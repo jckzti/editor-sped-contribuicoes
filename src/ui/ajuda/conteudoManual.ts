@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 94;
+export const VERSAO_MANUAL = 95;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -676,7 +676,10 @@ export const SECOES: Secao[] = [
     resumo: 'Receita não tributada precisa de natureza (M410/M810); o que o editor não sabe vira pendência para você informar.',
     blocos: [
       p(
-        'Receitas não tributadas (CST 04 a 09) vão para o M400/M410 (PIS) e M800/M810 (COFINS), com a natureza da receita da tabela 4.3.10/4.3.11 do Guia Prático. O editor aprende a natureza de cada receita com o arquivo original.',
+        'Em **Receitas Não Tributadas**, escolha o mês para ver os totais de PIS/Pasep (M400) e Cofins (M800), lado a lado e separados por CST. Clique no CST para abrir os registros M410 e M810 com código de natureza, descrição curta e valor. O total vem do registro pai e o detalhe mostra os valores de cada registro filho. Quando a descrição do código não estiver disponível, o editor exibe a descrição complementar informada no arquivo, se houver.',
+      ),
+      p(
+        'Receitas não tributadas (CST 04 a 09) vão para o M400/M410 (PIS) e M800/M810 (COFINS), com a natureza da receita das tabelas 4.3.10 a 4.3.16 da EFD-Contribuições. O editor aprende a natureza de cada receita com o arquivo original.',
       ),
       p(
         'Quando aparece receita que ele não sabe classificar (por exemplo, depois de mudar o CST de itens de saída), ela entra numa natureza provisória e aparece no quadro **Natureza da receita pendente** da aba Apuração, com mês, CST, receita e valor.',
@@ -1077,6 +1080,7 @@ export const COBERTURA: {
     criterios: { secao: 'apuracao', termo: 'Critérios da apuração' },
     rateio: { secao: 'apuracao', termo: 'Rateio (0111)' },
     'creditos-natureza': { secao: 'apuracao', termo: 'Créditos por Natureza' },
+    'receitas-nao-tributadas': { secao: 'apuracao-natureza', termo: 'Receitas Não Tributadas' },
   },
   tiposLinha: Object.fromEntries(
     (

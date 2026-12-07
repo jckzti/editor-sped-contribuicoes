@@ -362,7 +362,7 @@ export function App() {
           temDados={escrituracoes.length > 0}
           aoIrPara={(t, passo) => {
             if (t === 'apuracao') {
-              const destino = passo.id === 'criterios' || passo.id === 'rateio' || passo.id === 'creditos-natureza' ? passo.id : 'bloco-m';
+              const destino = passo.id === 'criterios' || passo.id === 'rateio' || passo.id === 'creditos-natureza' || passo.id === 'receitas-nao-tributadas' ? passo.id : 'bloco-m';
               setSubabaApuracao(destino);
             }
             mudarPrefs({ aba: t });

@@ -570,6 +570,14 @@ button:focus-visible {
   max-width: min(36rem, 70vw);
 }
 
+#apuracao-painel-receitas-nao-tributadas caption { padding: 6px 8px; text-align: left; }
+#apuracao-painel-receitas-nao-tributadas select { max-width: min(36rem, 70vw); }
+#apuracao-painel-receitas-nao-tributadas .receita-cst-detalhes { background: var(--fundo); white-space: normal; }
+.receita-cst-detalhes > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.receita-cst-detalhes h4 { margin: 0 0 6px; }
+.receita-cst-detalhes .tabela td { white-space: normal; overflow-wrap: anywhere; }
+.receita-cst-detalhes .tabela .num { white-space: nowrap; }
+
 .credito-natureza-cst > * {
   background: var(--fundo);
 }

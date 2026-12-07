@@ -21,6 +21,7 @@ type PendenciaCriterios = ReturnType<typeof criteriosPendentes>[number];
 import { brl, cnpjLegivel, inteiro, periodoLegivel, plural } from './formato';
 import { TelaApuracao, type MesApuracao } from './TelaApuracao';
 import { TelaCreditosNatureza } from './TelaCreditosNatureza';
+import { TelaReceitasNaoTributadas } from './TelaReceitasNaoTributadas';
 
 export const SUBABAS = [
   { id: 'bloco-m', rotulo: 'Recálculo Apuração' },
@@ -28,6 +29,7 @@ export const SUBABAS = [
   { id: 'criterios', rotulo: 'Critérios da apuração' },
   { id: 'rateio', rotulo: 'Rateio (0111)' },
   { id: 'creditos-natureza', rotulo: 'Créditos por Natureza' },
+  { id: 'receitas-nao-tributadas', rotulo: 'Receitas Não Tributadas' },
 ] as const;
 export type SubabaApuracao = typeof SUBABAS[number]['id'];
 
@@ -364,6 +366,10 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
       <section className="apuracao" role="tabpanel" id="apuracao-painel-creditos-natureza" aria-labelledby="apuracao-aba-creditos-natureza"
         hidden={subaba !== 'creditos-natureza'} data-tour="creditos-por-natureza">
         <TelaCreditosNatureza escrituracoes={escrituracoes} versao={versao} />
+      </section>
+      <section role="tabpanel" id="apuracao-painel-receitas-nao-tributadas" aria-labelledby="apuracao-aba-receitas-nao-tributadas"
+        hidden={subaba !== 'receitas-nao-tributadas'} data-tour="receitas-nao-tributadas">
+        <TelaReceitasNaoTributadas escrituracoes={escrituracoes} versao={versao} />
       </section>
     </div>
   );

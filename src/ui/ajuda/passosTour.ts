@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 79;
+export const VERSAO_TOUR = 80;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -162,6 +162,14 @@ export const PASSOS_TOUR: PassoTour[] = [
     secaoManual: 'apuracao',
   },
   {
+    id: 'receitas-nao-tributadas',
+    titulo: 'Consultar receitas não tributadas',
+    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Clique no código do CST para ver a natureza e o valor de cada registro M410 e M810.',
+    tela: 'apuracao',
+    ancoras: ['receitas-nao-tributadas'],
+    secaoManual: 'apuracao-natureza',
+  },
+  {
     id: 'saldos-credores',
     titulo: 'Consultar e editar saldos credores',
     texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Editar** para conferir os saldos antes de aplicar. Meses com edição manual devem ser conferidos no PVA.',
@@ -203,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  80: { resumo: 'Receitas Não Tributadas mostra M400 e M800 por mês, com os registros M410 e M810 ao detalhar o CST.', passos: ['receitas-nao-tributadas'] },
   79: { resumo: 'Na Apuração, o cartão agora se chama Débito Apurado e a coluna se chama Débito.', passos: ['antes-depois'] },
   78: { resumo: 'A subaba Bloco M agora se chama Recálculo Apuração.', passos: ['recalcular'] },
   77: { resumo: 'A aba do Bloco 1 agora se chama Controle Saldo Credor.', passos: ['saldos-credores'] },
