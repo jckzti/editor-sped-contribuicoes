@@ -5,7 +5,7 @@ import { get, leiaute, type Escrituracao } from '../core/modelo';
 import tabelas from '../core/tabelas.json';
 import { periodoIso } from '../core/util';
 import { Dialogo } from './Dialogo';
-import { BotaoCadastro, Campos, CST_PIS_COFINS, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
+import { BotaoCadastro, Campos, CST_PIS_COFINS, SeletorCampo, SubtelaCadastro, SubtelaCadastroItem } from './IncluirRegistro';
 import { CALCULO_TRIBUTO, opcoesCadastro, participanteDoCadastro, prepararInclusao, resolverCadastro, type NovoCadastro, type Referencia, type Valores } from './inclusaoManual';
 
 const VAZIA: Referencia = { codigo: '' };
@@ -31,25 +31,7 @@ const DADOS_ITEM = [['descricaoComplementar', 'Descrição complementar'], ['val
 const TRIBUTO = [['cst', 'CST *', CST_PIS_COFINS], ['base', 'Base de cálculo'], ['aliquota', 'Alíquota (%)'], ['valor', 'Valor']];
 const inicial = () => ({ produto: VAZIA, conta: VAZIA, dados: {} as Valores, pis: {} as Valores, cofins: {} as Valores });
 type Item = ReturnType<typeof inicial>;
-type Seletor = { tipo: 'nota'; campo: keyof typeof OPCOES_NOTA }
-  | { tipo: 'opcaoItem'; campo: keyof typeof OPCOES_ITEM; indice: number }
-  | { tipo: 'participante' } | { tipo: 'produto' | 'conta'; indice: number };
-
-function SubtelaOpcoes({ rotulo, valores, opcional, aoEscolher, aoVoltar }: {
-  rotulo: string; valores: Record<string, string>; opcional: boolean;
-  aoEscolher: (codigo: string) => void; aoVoltar: () => void;
-}) {
-  return <Dialogo titulo={rotulo} aoFechar={aoVoltar} rodape={<>
-    <button onClick={aoVoltar}>Voltar à nota</button>
-    {opcional && <button onClick={() => aoEscolher('')}>Limpar seleção</button>}
-  </>}>
-    <div className="participantes-lista"><table><thead><tr><th>Código</th><th>Descrição</th><th>Ação</th></tr></thead>
-      <tbody>{Object.entries(valores).sort(([a], [b]) => a.localeCompare(b)).map(([codigo, descricao]) => <tr key={codigo}>
-        <td>{codigo}</td><td>{descricao}</td><td><button aria-label={`Selecionar ${codigo} · ${descricao}`} onClick={() => aoEscolher(codigo)}>Selecionar</button></td>
-      </tr>)}</tbody>
-    </table></div>
-  </Dialogo>;
-}
+type Seletor = { tipo: 'participante' } | { tipo: 'produto' | 'conta'; indice: number };
 
 function texto(v: Valores, campo: string) {
   return v[campo]?.trim() || undefined;
@@ -119,16 +101,6 @@ export function IncluirServico({ escrituracoes, versao, aoFechar, aoIncluir }: {
     }
   };
 
-  if (seletor?.tipo === 'nota') {
-    const campo = seletor.campo;
-    return <SubtelaOpcoes {...OPCOES_NOTA[campo]} opcional={false} aoVoltar={voltar}
-      aoEscolher={(codigo) => { setNota({ ...nota, [campo]: codigo }); voltar(); }} />;
-  }
-  if (seletor?.tipo === 'opcaoItem') {
-    const { campo, indice } = seletor;
-    return <SubtelaOpcoes {...OPCOES_ITEM[campo]} opcional aoVoltar={voltar}
-      aoEscolher={(codigo) => { mudarItem(indice, { dados: { ...itens[indice].dados, [campo]: codigo } }); voltar(); }} />;
-  }
   if (destino && seletor?.tipo === 'participante') return <SubtelaCadastro tipo="0150" contexto="serviço"
     escrituracoes={escrituracoes} destino={destino} atual={participante} aoVoltar={voltar}
     aoEscolher={(v) => { setParticipante(v); voltar(); }} />;
@@ -167,10 +139,11 @@ export function IncluirServico({ escrituracoes, versao, aoFechar, aoIncluir }: {
         <fieldset><legend>Nota fiscal de serviço (A100)</legend>
           <div className="inclusao-botoes-item">
             <BotaoCadastro tipo="0150" rotulo="Participante" valor={participante} abrir={() => setSeletor({ tipo: 'participante' })} />
-            {(Object.keys(OPCOES_NOTA) as (keyof typeof OPCOES_NOTA)[]).filter((campo) => !cancelada || campo !== 'pagamento').map((campo) =>
-              <button key={campo} onClick={() => setSeletor({ tipo: 'nota', campo })}>
-                {OPCOES_NOTA[campo].rotulo}: {OPCOES_NOTA[campo].valores[nota[campo]]}
-              </button>)}
+          </div>
+          <div className="inclusao-campos">
+            {Object.entries(OPCOES_NOTA).filter(([campo]) => !cancelada || campo !== 'pagamento').map(([campo, { rotulo, valores }]) =>
+              <SeletorCampo key={campo} rotulo={rotulo} opcoes={Object.entries(valores)} opcional={false}
+                valor={nota[campo]} aoAlterar={(codigo) => setNota({ ...nota, [campo]: codigo })} />)}
           </div>
           <Campos campos={IDENTIFICACAO} valores={nota} mudar={setNota} />
           {!cancelada && <>
@@ -183,11 +156,13 @@ export function IncluirServico({ escrituracoes, versao, aoFechar, aoIncluir }: {
             <div className="inclusao-botoes-item">
               <BotaoCadastro tipo="0200" rotulo="Código do item" valor={item.produto} abrir={() => setSeletor({ tipo: 'produto', indice: i })} />
               <BotaoCadastro tipo="0500" rotulo="Conta contábil" valor={item.conta} abrir={() => setSeletor({ tipo: 'conta', indice: i })} />
-              {contratado && (Object.keys(OPCOES_ITEM) as (keyof typeof OPCOES_ITEM)[]).map((campo) =>
-                <button key={campo} onClick={() => setSeletor({ tipo: 'opcaoItem', campo, indice: i })}>
-                  {OPCOES_ITEM[campo].rotulo}: {item.dados[campo] ? `${item.dados[campo]} · ${OPCOES_ITEM[campo].valores[item.dados[campo]]}` : (campo === 'origem' ? OPCOES_ITEM.origem.valores['0'] : 'Selecionar')}
-                </button>)}
             </div>
+            {contratado && <div className="inclusao-campos">
+              {Object.entries(OPCOES_ITEM).map(([campo, { rotulo, valores }]) =>
+                <SeletorCampo key={campo} rotulo={rotulo} opcoes={Object.entries(valores)}
+                  valor={item.dados[campo] ?? (campo === 'origem' ? '0' : '')}
+                  aoAlterar={(codigo) => mudarItem(i, { dados: { ...item.dados, [campo]: codigo } })} />)}
+            </div>}
             <Campos campos={DADOS_ITEM} valores={item.dados} mudar={(dados) => mudarItem(i, { dados })} />
             <div className="inclusao-campos">
               <fieldset><legend>PIS/Pasep</legend><Campos campos={TRIBUTO} calculos={CALCULO_TRIBUTO} valores={item.pis} mudar={(pis) => mudarItem(i, { pis })} /></fieldset>

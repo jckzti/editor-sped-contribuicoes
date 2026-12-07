@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 58;
+export const VERSAO_TOUR = 59;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. O cabeçalho mostra o registro ativo.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Para escriturar **NFC-e (C175)**, abra o Bloco C. Use **Incluir** para vincular o C175 a uma NFC-e já escriturada ou use **Exportar Excel** e **Importar de Excel**. Em Serviços (A100), as opções fiscais usam listas como a do CST.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  59: { resumo: 'Na inclusão de serviços, os campos com códigos usam listas iguais às do CST.', passos: ['tipo-linha'] },
   58: { resumo: 'Escolha o país e busque o município ao incluir participantes.', passos: ['cadastros'] },
   57: { resumo: 'Unidades Medida (0190) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },
   56: { resumo: 'Plano de Contas (0500) tem inclusão manual, integração com Excel e importação do SPED Fiscal.', passos: ['cadastros'] },

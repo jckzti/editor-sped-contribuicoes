@@ -37,6 +37,18 @@ const CAMPOS_ITEM = [
 interface ItemForm { valores: Valores; produto: Referencia; unidade: Referencia; natureza: Referencia; conta: Referencia }
 const itemInicial = (): ItemForm => ({ valores: {}, produto: VAZIA, unidade: VAZIA, natureza: VAZIA, conta: VAZIA });
 
+export function SeletorCampo({ rotulo, opcoes, valor, aoAlterar, opcional = true }: {
+  rotulo: string; opcoes: readonly [string, string][]; valor: string;
+  aoAlterar: (valor: string) => void; opcional?: boolean;
+}) {
+  return <label>{rotulo}
+    <select value={valor} onChange={(ev) => aoAlterar(ev.currentTarget.value)}>
+      {opcional && <option value="">Selecione</option>}
+      {opcoes.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
+    </select>
+  </label>;
+}
+
 export function Campos({ campos, valores, mudar, registro, calculos }: {
   campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro; calculos?: readonly CamposCalculoTributo[];
 }) {
@@ -46,11 +58,9 @@ export function Campos({ campos, valores, mudar, registro, calculos }: {
     const alterar = (valor: string) => mudar(alterarCampoInclusao(valores, id, valor, calculos));
     if (id === 'COD_PAIS') return <SeletorPais key={id} valor={valores[id] ?? ''} aoAlterar={alterar} />;
     if (id === 'COD_MUN') return <SeletorMunicipio key={id} valor={valores[id] ?? ''} aoAlterar={alterar} />;
+    if (opcoes) return <SeletorCampo key={id} rotulo={rotulo} opcoes={opcoes} valor={valores[id] ?? ''} aoAlterar={alterar} />;
     return <label key={id}>{rotulo}
-      {opcoes ? <select value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)}>
-        <option value="">Selecione</option>
-        {opcoes.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
-      </select> : <input type={tipo || 'text'} value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)} />}
+      <input type={tipo || 'text'} value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)} />
     </label>;
   })}</div>;
 }
