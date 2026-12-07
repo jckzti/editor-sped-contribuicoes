@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 90;
+export const VERSAO_MANUAL = 91;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -825,10 +825,7 @@ export const SECOES: Secao[] = [
     grupo: 'entregar',
     resumo: 'Verificações do editor por mês, lista do que mudou com reverter/restaurar, e download.',
     blocos: [
-      alerta(
-        '**A validação que vale é a do PVA.** A Conferência pega o que o PVA costuma recusar e o que normalmente é engano de edição, mas não substitui o programa da Receita.',
-        'info',
-      ),
+      p('A Conferência reúne as verificações do editor. Para validar e transmitir a escrituração, siga as etapas em [Gerar SPED e validar no PVA](#baixar-pva).'),
       sub('Verificações do editor'),
       lista(
         'Com até 12 meses carregados a verificação roda sozinha; acima disso, clique em **Verificar os N meses**.',
