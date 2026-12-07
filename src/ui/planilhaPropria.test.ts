@@ -149,3 +149,24 @@ it('rejeita toda a planilha se houver CNPJ de outra empresa, mesmo com linhas co
   filial[2] = '12.345.678/0002-76';
   expect(preparar(e, [compativel, filial]).linhas.map((l) => l.resultado)).toEqual(['Alterar item', 'Pendência']);
 });
+
+it('mapeia cabeçalhos técnicos e descritivos sem sobrescrever vínculos ou adivinhar títulos ambíguos', () => {
+  const titulos = [': ChavE NF-e', 'C170 - CFOP', 'Código do item', 'VL_DESC', 'Descrição desconhecida', 'Ação'];
+  expect(sugerirMapa(titulos, ['', '', '', '', 'C170.DESCR_COMPL', ''])).toEqual([
+    'C100.CHV_NFE', 'C170.CFOP', 'C170.COD_ITEM', '', 'C170.DESCR_COMPL', 'acao',
+  ]);
+  expect(sugerirMapa(['Produto', 'Código do item'])).toEqual(['', '']);
+  expect(sugerirMapa(['Produto', 'Código do item'], ['C170.COD_ITEM', ''])).toEqual(['C170.COD_ITEM', '']);
+});
+
+it('ignora dois-pontos iniciais nos valores e mantém dois-pontos no meio do texto', () => {
+  const e = destino();
+  const entrada = linha('1', '1', 'Alterar', '0').map((v) => ': ' + v);
+  const previa = preparar(e, [[...entrada, ': Observação: conferida']], {}, [...cabecalhos, 'C170.DESCR_COMPL']);
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  const [item] = listar(e, 'C170');
+  expect(get(item, 'VL_ITEM')).toBe('0');
+  expect(get(item, 'DESCR_COMPL')).toBe('Observação: conferida');
+  desfazer();
+});
