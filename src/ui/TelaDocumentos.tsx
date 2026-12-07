@@ -304,7 +304,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
-        {tipo === 'item' && <button onClick={() => setImportarPropria(true)}>Importar planilha própria</button>}
+        {(tipo === 'item' || tipo === 'servico') && <button onClick={() => setImportarPropria(true)}>Importar planilha própria</button>}
         {(cadastro || tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
@@ -313,7 +313,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         }} />
       </div>
 
-      {tipo === 'item' && importarPropria && <ImportarPlanilhaPropria escrituracoes={escrituracoes} versao={versao}
+      {(tipo === 'item' || tipo === 'servico') && importarPropria && <ImportarPlanilhaPropria key={tipo} servicos={tipo === 'servico'} escrituracoes={escrituracoes} versao={versao}
         aoImportar={mudou} aoFechar={() => setImportarPropria(false)} />}
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? (tipo === 'conta' ? 'contas' : tipo === 'unidade' ? 'unidades' : 'cadastros') : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}

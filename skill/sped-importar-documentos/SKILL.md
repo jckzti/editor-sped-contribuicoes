@@ -72,6 +72,8 @@ Pergunte só o que faltar e mudar o resultado:
 
 Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem itens nas situações 02, 04 e 05, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. Use **Mapear automaticamente** para sugerir vínculos pelos cabeçalhos e revise a coluna de cada campo do editor. Informe estabelecimento, período e sequencial do item. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências. Baixe o relatório ao concluir, com alterações, inclusões, recusas e vínculos de cadastro pendentes.
 
+Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha principal, uma linha por item ou nota cancelada. Acrescente folhas opcionais A110, A111 ou A120 e mapeie cada uma pelo seletor **Tipo de folha**. Informe estabelecimento, período, chave ou código da NFS-e ou a identificação alternativa da nota. Para A120, informe também o sequencial dentro da nota.
+
 - `.xlsx`: tente `python3 -c "import openpyxl"`. Se não houver, **não instale globalmente**: crie um ambiente virtual numa pasta temporária (`python3 -m venv`) e instale lá, ou peça para a pessoa salvar como CSV. `.xls` antigo: peça para salvar como `.xlsx` ou CSV.
 - CSV: teste as codificações `utf-8-sig` e `cp1252`, e o separador (`;` é o mais comum no Brasil).
 - Olhe as primeiras 15 linhas: o cabeçalho pode não estar na linha 1; pode haver título, linhas em branco, linhas de total no fim, abas ocultas. Ignore linhas de total/subtotal.
