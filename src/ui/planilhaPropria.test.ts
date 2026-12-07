@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
-import { get, listar, set } from '../core/modelo';
+import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
 import { lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
@@ -79,5 +79,49 @@ it('localiza nota pela chave de acesso sem depender do cabeçalho ou da posiçã
   expect(previa.linhas[0]).toMatchObject({ nota: '1', item: '1', resultado: 'Alterar item' });
   previa.aplicar();
   expect(get(listar(e, 'C170')[0], 'VL_ITEM')).toBe('150');
+  desfazer();
+});
+
+it('normaliza datas, chaves e códigos com correspondência única e informa cadastros ausentes sem criar fichas', () => {
+  const e = destino();
+  const parte = listar(e, '0150')[0];
+  const original = listar(e, 'C100')[0];
+  const chave = '52060433009911002506550120000007800267301615';
+  set(original, 'CHV_NFE', chave);
+  set(parte, 'COD_PART', 'P-1');
+  set(original, 'COD_PART', 'P-1');
+  const existentes = [...linha('1', '0:1', 'Alterar', '101'), chave.match(/.{1,4}/g)!.join(' ')];
+  existentes[0] = 'I:1';
+  existentes[2] = '12.345.678/0001-95';
+  existentes[5] = '01/2025';
+  existentes[12] = '10.01.2025';
+  const nova = [...linha('8', '1', 'Incluir', '30', '30'), ''];
+  nova[0] = 'ITEM/SEM';
+  nova[10] = 'FOR-SEM';
+  nova[12] = '11:01:2025';
+  const previa = preparar(e, [existentes, nova], {}, [...cabecalhos, 'Chave NF']);
+  expect(previa.pendencias).toBe(0);
+  expect(previa.linhas[0]).toMatchObject({ resultado: 'Alterar item', cadastros: [] });
+  expect(previa.linhas[1].cadastros).toEqual([{ registro: '0150', codigo: 'FOR-SEM' }, { registro: '0200', codigo: 'ITEM/SEM' }]);
+  previa.aplicar();
+  const criada = listar(e, 'C100')[1];
+  expect([get(criada, 'DT_DOC'), get(criada, 'COD_PART'), get(criada.filhos[0], 'COD_ITEM')]).toEqual(['11012025', 'FOR-SEM', 'ITEM/SEM']);
+  expect(listar(e, '0150')).toHaveLength(1);
+  expect(listar(e, '0200')).toHaveLength(1);
+  desfazer();
+});
+
+it('recusa código ambíguo e ignora a nota inteira com cabeçalhos em conflito ao importar somente as aptas', () => {
+  const e = destino();
+  const estab = listar(e, '0140')[0];
+  inserirFilho(estab, novoRegistro('0200', { COD_ITEM: 'I-1', DESCR_ITEM: 'Outro item', UNID_INV: 'UN' }));
+  const ambiguo = linha('1', '1', 'Alterar', '120');
+  ambiguo[0] = 'I/1';
+  const ok = linha('3', '1', 'Incluir', '30', '30');
+  const previa = preparar(e, [ambiguo, linha('2', '1', 'Incluir', '20', '20'), linha('2', '2', 'Incluir', '21', '21'), ok]);
+  expect(previa.linhas[0].detalhe).toContain('ambíguo');
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Pendência', 'Pendência', 'Incluir nota e item']);
+  previa.aplicar(true);
+  expect(listar(e, 'C100').map((r) => get(r, 'NUM_DOC'))).toEqual(['1', '3']);
   desfazer();
 });

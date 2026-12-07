@@ -314,7 +314,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
       </div>
 
       {tipo === 'item' && importarPropria && <ImportarPlanilhaPropria escrituracoes={escrituracoes} versao={versao}
-        aoImportar={() => { mudou(); setImportarPropria(false); }} aoFechar={() => setImportarPropria(false)} />}
+        aoImportar={mudou} aoFechar={() => setImportarPropria(false)} />}
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? (tipo === 'conta' ? 'contas' : tipo === 'unidade' ? 'unidades' : 'cadastros') : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
       {incluir && tipo === 'nfce' && <IncluirNfce escrituracoes={escrituracoes}

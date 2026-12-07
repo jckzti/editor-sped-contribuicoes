@@ -1,10 +1,43 @@
 import { useMemo, useState } from 'react';
+import { normalizarCampo } from '../core/edicao';
 import type { Escrituracao } from '../core/modelo';
+import { exportarExcel } from './exportarExcel';
 import { Dialogo } from './Dialogo';
-import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
+import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
 type Acao = keyof typeof ACOES_PLANILHA;
+type Previa = ReturnType<typeof prepararPlanilhaPropria>;
 const TAMANHO_PAGINA = 100;
+
+function resumoImportacao(previa: Previa) {
+  const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar item');
+  const inclusoes = previa.linhas.filter((l) => l.resultado === 'Incluir item' || l.resultado === 'Incluir nota e item');
+  const importadas = [...alteracoes, ...inclusoes];
+  const cadastros = importadas.flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
+  return { alteracoes, inclusoes, importadas, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
+}
+
+function baixarRelatorio(nome: string, folha: string, previa: Previa) {
+  const resumo = resumoImportacao(previa);
+  const titulos = ['Linha no Excel', 'Estabelecimento', 'Período', 'Nota', 'Chave de acesso', 'Item', 'Resultado', 'Detalhe', 'Campos da planilha'];
+  const registrar = (l: Previa['linhas'][number]) =>
+    [l.linha, l.cnpj, l.periodo, l.nota, l.chaveAcesso, l.item, l.resultado, l.detalhe, l.dados ?? ''];
+  const aba = (linhas: Previa['linhas']) => ({ titulos, linhas: linhas.map(registrar) });
+  exportarExcel('relatorio-importacao-' + nome.replace(/\.xlsx?$/i, ''), 'Resumo', ['Informação', 'Valor'], [
+    ['Arquivo', nome], ['Folha', folha], ['Itens alterados', resumo.alteracoes.length],
+    ['Itens incluídos', resumo.inclusoes.length], ['Notas incluídas', previa.notasNovas],
+    ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
+  ], {
+    'Alterações': aba(resumo.alteracoes),
+    'Inclusões': aba(resumo.inclusoes),
+    'Cadastros pendentes': {
+      titulos: ['Linha no Excel', 'Estabelecimento', 'Período', 'Nota', 'Chave de acesso', 'Item', 'Cadastro', 'Código'],
+      linhas: resumo.cadastros.map(({ linha: l, cadastro }) => [l.linha, l.cnpj, l.periodo, l.nota, l.chaveAcesso, l.item, cadastro.registro, cadastro.codigo]),
+    },
+    'Não importados': aba(resumo.recusadas),
+    'Sem alterações': aba(previa.linhas.filter((l) => l.resultado === 'Sem alterações')),
+  });
+}
 const chaveMapa = (titulos: string[]) => 'sped:mapa-c100-c170:' + JSON.stringify(titulos);
 
 function mapaInicial(titulos: string[]) {
@@ -28,21 +61,25 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [lembrar, setLembrar] = useState(true);
   const [filtro, setFiltro] = useState('');
   const [pagina, setPagina] = useState(0);
+  const [conclusao, setConclusao] = useState<Previa>();
   const [erro, setErro] = useState('');
   const [lendo, setLendo] = useState(false);
   const previaAtiva = versaoPrevia !== undefined;
   const analise = useMemo(() => {
-    if (!folha || versaoPrevia !== versao) return null;
+    if (conclusao || !folha || versaoPrevia !== versao) return null;
     try { return { previa: prepararPlanilhaPropria(folha, mapa, escrituracoes, acoes) }; }
     catch (e) { return { erro: (e as Error).message }; }
-  }, [folha, mapa, escrituracoes, acoes, versao, versaoPrevia]);
+  }, [conclusao, folha, mapa, escrituracoes, acoes, versao, versaoPrevia]);
   const previa = analise?.previa;
+  const resumo = previa ? resumoImportacao(previa) : null;
+  const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
   const linhas = previa?.linhas.filter((l) => !filtro || l.resultado === filtro) ?? [];
   const resultados = previa ? [...new Set(previa.linhas.map((l) => l.resultado))] : [];
   const aplicar = () => {
-    if (!previa || versaoPrevia !== versao) return;
+    if (!previa || !resumo?.importadas.length || conclusao || versaoPrevia !== versao) return;
     try {
-      previa.aplicar();
+      previa.aplicar(true);
+      setConclusao(previa);
       if (lembrar && folha) {
         try { localStorage.setItem(chaveMapa(folha.titulos), JSON.stringify(mapa)); }
         catch { /* A importação já foi aplicada. */ }
@@ -65,19 +102,28 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   };
 
   return <Dialogo titulo="Importar planilha própria" tamanho="largo" aoFechar={aoFechar} rodape={<>
-    <button onClick={aoFechar}>Cancelar</button>
-    {previaAtiva ? <>
+    <button onClick={aoFechar}>{conclusao ? 'Fechar' : 'Cancelar'}</button>
+    {conclusao ? <button className="primario" onClick={() => {
+      try { baixarRelatorio(arquivo?.nome ?? 'planilha', nomeFolha, conclusao); }
+      catch (e) { setErro((e as Error).message); }
+    }}>Baixar relatório Excel</button> : previaAtiva ? <>
       <button onClick={() => { setVersaoPrevia(undefined); setErro(''); }}>Voltar ao mapeamento</button>
-      <button className="primario" onClick={aplicar} disabled={!previa || previa.pendencias > 0 || !previa.linhas.some((l) => l.resultado !== 'Sem alterações')}>Aplicar importação</button>
+      <button className="primario" onClick={aplicar} disabled={!resumo?.importadas.length}>{previa?.pendencias ? 'Aplicar linhas aptas' : 'Aplicar importação'}</button>
     </> : <button className="primario" disabled={lendo || !folha?.linhas.length} onClick={() => {
       setVersaoPrevia(versao); setFiltro(''); setPagina(0); setErro('');
     }}>Conferir prévia</button>}
   </>}>
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
     {analise?.erro && <p className="aviso erro" role="alert">{analise.erro}</p>}
-    {previaAtiva && versao !== versaoPrevia && <p className="aviso erro" role="alert">Os dados mudaram. Volte ao mapeamento e gere uma nova prévia.</p>}
-    {!previaAtiva && <>
-      <p>Selecione um Excel com uma linha por item. Mapeie as colunas pelos títulos. Mantenha a chave de acesso como texto.</p>
+    {!conclusao && previaAtiva && versao !== versaoPrevia && <p className="aviso erro" role="alert">Os dados mudaram. Volte ao mapeamento e gere uma nova prévia.</p>}
+    {conclusao && resumoFinal && <>
+      <h3>Importação concluída</h3>
+      <p role="status"><strong>{resumoFinal.alteracoes.length}</strong> item(ns) alterado(s) · <strong>{resumoFinal.inclusoes.length}</strong> item(ns) incluído(s) · <strong>{conclusao.notasNovas}</strong> nota(s) incluída(s).</p>
+      {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas importadas. Confira a folha Cadastros pendentes do relatório.</p>}
+      {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
+    </>}
+    {!conclusao && !previaAtiva && <>
+      <p>Selecione um Excel com uma linha por item. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>
       <div className="inclusao-campos">
         <label>Arquivo Excel <input type="file" accept=".xlsx,.xls" disabled={lendo} onChange={async (ev) => {
           const selecionado = ev.currentTarget.files?.[0];
@@ -102,25 +148,37 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {folha && <>
         <p>{arquivo?.nome} · {folha.linhas.length} linha(s)</p>
         <div className="participantes-lista"><table>
-          <thead><tr><th>Coluna do Excel</th><th>Exemplo</th><th>Campo no editor</th></tr></thead>
-          <tbody>{folha.titulos.map((titulo, i) => <tr key={i}>
-            <td>{titulo || 'Coluna ' + (i + 1)}</td><td>{folha.linhas[0]?.campos[i]}</td>
-            <td><select aria-label={'Campo para ' + (titulo || 'coluna ' + (i + 1))} value={mapa[i]} onChange={(ev) => {
-              const valor = ev.currentTarget.value;
-              setMapa((anterior) => anterior.map((campo, j) => i === j ? valor : campo));
-            }}>
-              <option value="">Ignorar coluna</option>
-              {CAMPOS_PLANILHA.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}
-            </select></td>
-          </tr>)}</tbody>
+          <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
+          <tbody>{CAMPOS_PLANILHA.map(({ id, nome }) => {
+            const i = mapa.indexOf(id);
+            const valor = i < 0 ? '' : folha.linhas.find((l) => l.campos[i])?.campos[i] ?? '';
+            const adaptado = formatoPlanilha(id, valor);
+            const [registro, campo] = id.split('.');
+            const data = valor && campo?.startsWith('DT_') ? normalizarCampo(registro, campo, adaptado) : null;
+            const convertido = data && 'valor' in data ? data.valor : adaptado;
+            return <tr key={id}>
+              <td>{nome}</td>
+              <td><select aria-label={'Coluna de ' + nome} value={i < 0 ? '' : String(i)} onChange={(ev) => {
+                const coluna = ev.currentTarget.value === '' ? -1 : Number(ev.currentTarget.value);
+                setMapa((anterior) => anterior.map((campo, j) => j === coluna ? id : campo === id ? '' : campo));
+              }}>
+                <option value="">Não mapear</option>
+                {folha.titulos.map((titulo, j) => <option key={j} value={j} disabled={!!mapa[j] && mapa[j] !== id}>
+                  {titulo || 'Coluna ' + (j + 1)}
+                </option>)}
+              </select></td>
+              <td>{valor && convertido !== valor ? valor + ' → ' + convertido : valor || '—'}</td>
+            </tr>;
+          })}</tbody>
         </table></div>
         <label><input type="checkbox" checked={lembrar} onChange={(ev) => setLembrar(ev.currentTarget.checked)} /> Lembrar o mapeamento para este formato de planilha</label>
       </>}
     </>}
-    {previa && <>
+    {previa && resumo && <>
       <p role="status">
-        {previa.linhas.filter((l) => l.resultado === 'Alterar item').length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s) · {previa.pendencias} pendência(s)
+        {previa.linhas.filter((l) => l.resultado === 'Alterar item').length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s) · {previa.pendencias} linha(s) não apta(s)
       </p>
+      {!!resumo.cadastros.length && <p className="aviso alerta">{resumo.cadastros.length} vínculo(s) de cadastro pendente(s). As linhas aptas serão importadas com os códigos informados.</p>}
       <label>Exibir <select value={filtro} onChange={(ev) => { setFiltro(ev.currentTarget.value); setPagina(0); }}>
         <option value="">Todas as linhas</option>
         {resultados.map((r) => <option key={r}>{r}</option>)}
@@ -138,7 +196,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             {!Object.hasOwn(ACOES_PLANILHA, l.acao) && <option value={l.acao}>Ação inválida</option>}
             {Object.entries(ACOES_PLANILHA).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
           </select>}</td>
-          <td>{l.resultado}</td><td>{l.detalhe}</td>
+          <td>{l.resultado}</td><td>{l.detalhe}{!l.erro && l.cadastros?.map(({ registro, codigo }) => <div key={registro}>{registro} sem cadastro: {codigo}</div>)}</td>
         </tr>)}</tbody>
       </table></div>
       {linhas.length > TAMANHO_PAGINA && <div className="barra-secao envolve">
@@ -146,7 +204,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         <span>Página {pagina + 1} de {Math.ceil(linhas.length / TAMANHO_PAGINA)}</span>
         <button disabled={(pagina + 1) * TAMANHO_PAGINA >= linhas.length} onClick={() => setPagina(pagina + 1)}>Próxima</button>
       </div>}
-      <p className="fraco">Campos vazios preservam os dados existentes. Resolva as pendências antes de aplicar.</p>
+      <p className="fraco">Campos vazios preservam os dados existentes. Linhas não aptas ficam de fora do lote e aparecem no relatório.</p>
     </>}
   </Dialogo>;
 }
