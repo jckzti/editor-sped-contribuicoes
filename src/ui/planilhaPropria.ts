@@ -6,7 +6,7 @@ import { estabNoBloco } from '../core/importar';
 import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
-import { chaveValida, periodoIso } from '../core/util';
+import { chaveValida, periodoIso, spedParaBr } from '../core/util';
 
 const REGISTROS = ['C100', 'C170'] as const;
 type Reg = typeof REGISTROS[number];
@@ -148,8 +148,12 @@ export function formatoPlanilha(id: string, valor: string): string {
     }
     if (partes.length === 3) {
       const [ano, mes, dia] = partes[0].length === 4 ? partes : partes.toReversed();
-      if (/^\d{4}$/.test(ano) && /^\d{1,2}$/.test(mes) && /^\d{1,2}$/.test(dia)) {
-        return id === 'periodo' ? ano + '-' + mes.padStart(2, '0') : ano + '-' + mes.padStart(2, '0') + '-' + dia.padStart(2, '0');
+      if (/^\d{1,2}$/.test(mes) && /^\d{1,2}$/.test(dia)) {
+        if (id === 'periodo' && /^\d{4}$/.test(ano)) return ano + '-' + mes.padStart(2, '0');
+        if (campo?.startsWith('DT_') && /^(?:\d{2}|\d{4})$/.test(ano)) {
+          const anoCompleto = ano.length === 2 ? '20' + ano : ano;
+          return dia.padStart(2, '0') + '/' + mes.padStart(2, '0') + '/' + anoCompleto;
+        }
       }
     }
   }
@@ -161,7 +165,8 @@ function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg) {
   mapa.forEach((id, i) => {
     if (!id.startsWith(reg + '.') || !folha.campos[i]) return;
     const campo = id.slice(5);
-    const valor = formatoPlanilha(id, folha.campos[i]);
+    const origem = campo.startsWith('DT_') ? folha.datas.get(i) ?? folha.campos[i] : folha.campos[i];
+    const valor = formatoPlanilha(id, origem);
     if (!valor) return;
     const n = normalizarCampo(reg, campo, valor);
     if ('erro' in n) throw new Error(n.erro);
@@ -169,6 +174,8 @@ function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg) {
   });
   return campos;
 }
+
+const exibirCampo = (campo: string, valor: string) => (campo.startsWith('DT_') ? spedParaBr(valor) : valor) || '(vazio)';
 
 function mudouCampo(r: Registro, campo: string, valor: string): boolean {
   const anterior = get(r, campo);
@@ -338,10 +345,10 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       if (!item) exigirCampos('C170', dados);
       const edicoes = item ? Object.entries(dados).filter(([campo, v]) => campo !== 'NUM_ITEM' && mudouCampo(item, campo, v))
         .map(([campo, valor]) => ({ e, r: item, campo, valor })) : [];
-      const detalhes = edicoes.map(({ campo, valor }) => campo + ': ' + (get(item!, campo) || '(vazio)') + ' → ' + valor);
+      const detalhes = edicoes.map(({ campo, valor }) => campo + ': ' + exibirCampo(campo, get(item!, campo)) + ' → ' + exibirCampo(campo, valor));
       for (const [campo, valor] of Object.entries(cab)) {
         if (doc && mudouCampo(doc, campo, valor) && grupo.cabecalho[campo] === undefined) {
-          detalhes.push('C100.' + campo + ': ' + (get(doc, campo) || '(vazio)') + ' → ' + valor);
+          detalhes.push('C100.' + campo + ': ' + exibirCampo(campo, get(doc, campo)) + ' → ' + exibirCampo(campo, valor));
         }
       }
       grupo.cabecalho = cabCompleto;
@@ -352,8 +359,8 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       }
       if (codItemInformado && codItemInformado !== dados.COD_ITEM) detalhes.push('COD_ITEM: ' + codItemInformado + ' → ' + dados.COD_ITEM);
       const mudou = edicoes.length > 0 || (doc && Object.entries(cab).some(([campo, v]) => mudouCampo(doc, campo, v)));
-      const dadosRelatorio = [...Object.entries(cab).map(([c,v]) => 'C100.' + c + '=' + v),
-        ...Object.entries(dados).map(([c,v]) => 'C170.' + c + '=' + v)].join(' · ');
+      const dadosRelatorio = [...Object.entries(cab).map(([c,v]) => 'C100.' + c + '=' + exibirCampo(c, v)),
+        ...Object.entries(dados).map(([c,v]) => 'C170.' + c + '=' + exibirCampo(c, v))].join(' · ');
       return { ...previa, item: numero, cadastros, dados: dadosRelatorio, resultado: item ? (mudou ? 'Alterar item' : 'Sem alterações') : doc ? 'Incluir item' : 'Incluir nota e item',
         detalhe: detalhes.join(' · ') || (item ? 'Os campos enviados já estão iguais.' : 'Sequencial de item ' + numero + '.') };
     } catch (erro) {

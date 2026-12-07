@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 68;
+export const VERSAO_TOUR = 69;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  69: { resumo: 'Datas da planilha própria são exibidas em DD/MM/AAAA.', passos: ['tipo-linha'] },
   68: { resumo: 'A importação por planilha completa o código de situação da nota para dois dígitos.', passos: ['tipo-linha'] },
   67: { resumo: 'Na planilha própria, o CST ICMS é exibido e importado com três dígitos.', passos: ['tipo-linha'] },
   66: { resumo: 'O mapeamento automático reconhece i_num_item como o número do item do C170.', passos: ['tipo-linha'] },
