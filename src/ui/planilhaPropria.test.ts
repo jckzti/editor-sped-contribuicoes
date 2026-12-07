@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
+import { abrirPlanilhaPropria, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
 const cnpj = '12345678000195';
 function destino() {
@@ -124,4 +124,15 @@ it('recusa código ambíguo e ignora a nota inteira com cabeçalhos em conflito 
   previa.aplicar(true);
   expect(listar(e, 'C100').map((r) => get(r, 'NUM_DOC'))).toEqual(['1', '3']);
   desfazer();
+});
+
+it.each(['2025-01', '31/01/2025', new Date(2025, 0, 31)])('usa mês e ano da competência %s', (periodo) => {
+  const e = destino();
+  const entrada: (string | Date)[] = linha('1', '1', 'Alterar', '110');
+  entrada[5] = periodo;
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([cabecalhos, entrada], { dateNF: 'm/d/yy' }), 'Itens');
+  const dados = lerFolhaPropria(abrirPlanilhaPropria(XLSX.write(pasta, { bookType: 'xlsx', type: 'array' })), 'Itens');
+  const previa = prepararPlanilhaPropria(dados, sugerirMapa(dados.titulos), [e]);
+  expect(previa.linhas[0]).toMatchObject({ periodo: '2025-01', resultado: 'Alterar item' });
 });

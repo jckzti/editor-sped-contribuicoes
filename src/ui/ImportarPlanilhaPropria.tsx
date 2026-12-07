@@ -151,8 +151,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
           <tbody>{CAMPOS_PLANILHA.map(({ id, nome }) => {
             const i = mapa.indexOf(id);
-            const valor = i < 0 ? '' : folha.linhas.find((l) => l.campos[i])?.campos[i] ?? '';
-            const adaptado = formatoPlanilha(id, valor);
+            const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
+            const valor = exemplo?.campos[i] ?? '';
+            const adaptado = formatoPlanilha(id, id === 'periodo' ? exemplo?.datas.get(i) ?? valor : valor);
             const [registro, campo] = id.split('.');
             const data = valor && campo?.startsWith('DT_') ? normalizarCampo(registro, campo, adaptado) : null;
             const convertido = data && 'valor' in data ? data.valor : adaptado;

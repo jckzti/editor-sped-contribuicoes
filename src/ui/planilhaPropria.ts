@@ -31,7 +31,7 @@ const numeroNota = (ler: (campo: string) => string) => JSON.stringify(CHAVE_NOTA
 const chaveCompleta = (ler: (campo: string) => string) => CHAVE_NOTA.every((c) => c === 'SER' || ler(c));
 
 export function abrirPlanilhaPropria(bytes: ArrayBuffer) {
-  return XLSX.read(bytes);
+  return XLSX.read(bytes, { cellNF: true });
 }
 
 export function lerFolhaPropria(pasta: XLSX.WorkBook, nome: string) {
@@ -43,10 +43,19 @@ export function lerFolhaPropria(pasta: XLSX.WorkBook, nome: string) {
   if (!titulos?.some((v) => v.trim())) throw new Error('A primeira linha da folha deve conter os títulos das colunas.');
   return {
     titulos: titulos.map((v) => v.trim()),
-    linhas: dados.map((campos, i) => ({
-      campos: campos.map((v) => v.trim()), linha: i + 2,
-      numeros: new Set(campos.flatMap((_, c) => folha[XLSX.utils.encode_cell({ r: i + 1, c })]?.t === 'n' ? [c] : [])),
-    })).filter(({ campos }) => campos.some(Boolean)),
+    linhas: dados.map((campos, i) => {
+      const numeros = new Set<number>();
+      const datas = new Map<number, string>();
+      campos.forEach((_, c) => {
+        const celula = folha[XLSX.utils.encode_cell({ r: i + 1, c })];
+        if (celula?.t !== 'n') return;
+        numeros.add(c);
+        if (!celula.z || !XLSX.SSF.is_date(celula.z)) return;
+        const data = XLSX.SSF.parse_date_code(celula.v, { date1904: !!pasta.Workbook?.WBProps?.date1904 });
+        if (data) datas.set(c, [String(data.y).padStart(4, '0'), String(data.m).padStart(2, '0'), String(data.d).padStart(2, '0')].join('-'));
+      });
+      return { campos: campos.map((v) => v.trim()), linha: i + 2, numeros, datas };
+    }).filter(({ campos }) => campos.some(Boolean)),
   };
 }
 
@@ -185,12 +194,12 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
     const acaoTexto = normalizar(ler('acao')) || 'automatico';
     const acao = acoes[origem.linha] ?? acaoTexto as Acao;
     const camposOriginais = mapa.flatMap((campo, c) => campo && origem.campos[c] ? [campo + '=' + origem.campos[c]] : []).join(' · ');
-    const previa = { dados: camposOriginais, chaveAcesso: formatoPlanilha('C100.CHV_NFE', ler('C100.CHV_NFE')), linha: origem.linha, nota: ler('C100.NUM_DOC') || ler('C100.CHV_NFE'), item: ler('C170.NUM_ITEM'), acao, cnpj: formatoPlanilha('cnpj', ler('cnpj')), periodo: formatoPlanilha('periodo', ler('periodo')) };
+    const previa = { dados: camposOriginais, chaveAcesso: formatoPlanilha('C100.CHV_NFE', ler('C100.CHV_NFE')), linha: origem.linha, nota: ler('C100.NUM_DOC') || ler('C100.CHV_NFE'), item: ler('C170.NUM_ITEM'), acao, cnpj: formatoPlanilha('cnpj', ler('cnpj')), periodo: formatoPlanilha('periodo', origem.datas.get(posicoes.get('periodo') ?? -1) ?? ler('periodo')) };
     try {
       if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Ação inválida. Escolha Automático, Alterar ou Incluir.');
       const { cnpj, periodo } = previa;
       const candidatos = destinos.get(cnpj + '|' + periodo);
-      if (!candidatos || candidatos.length !== 1) throw new Error('Informe um estabelecimento e período (AAAA-MM) de uma única escrituração em aberto.');
+      if (!candidatos || candidatos.length !== 1) throw new Error('Informe um estabelecimento e período (AAAA-MM ou DD/MM/AAAA) de uma única escrituração em aberto.');
       const e = candidatos[0];
       const acesso = previa.chaveAcesso;
       if (acesso && (origem.numeros.has(posicoes.get('C100.CHV_NFE')!) || !/^\d{44}$/.test(acesso))) {
