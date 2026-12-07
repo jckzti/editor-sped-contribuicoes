@@ -309,10 +309,18 @@ function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao,
 
 export function prepararSpedFiscal(bytes: Uint8Array, abertas: Escrituracao[], outras: Escrituracao[] = [], tipo: TipoSpedFiscal = 'nota') {
   const arquivo = lerSpedFiscal(bytes, tipo);
-  const frete = tipo === 'frete';
+  return prepararArquivoFiscal(arquivo, destinoFiscal(arquivo, abertas), abertas, outras, tipo);
+}
+
+function destinoFiscal(arquivo: ArquivoFiscal, abertas: Escrituracao[]) {
   const destinos = abertas.filter((e) => e.periodo === arquivo.periodo && indices(e).estabs.has(arquivo.cnpj));
   if (destinos.length !== 1) throw new Error(`Abra a escrituração de ${periodoIso(arquivo.periodo)} que contém o estabelecimento ${arquivo.cnpj}.`);
-  const destino = destinos[0];
+  return destinos[0];
+}
+
+function prepararArquivoFiscal(arquivo: ArquivoFiscal, destino: Escrituracao, abertas: Escrituracao[],
+  outras: Escrituracao[], tipo: TipoSpedFiscal, manterNaSimulacao = false) {
+  const frete = tipo === 'frete';
   if (tipo === 'cadastros') return prepararCadastrosAvulsos(arquivo, destino, [...abertas, ...outras].filter((e) => e !== destino));
   const regDoc = REGISTRO_FISCAL[tipo];
   const regEstab = frete ? 'D010' : 'C010';
@@ -381,13 +389,14 @@ export function prepararSpedFiscal(bytes: Uint8Array, abertas: Escrituracao[], o
     });
     return { incluidos, resultado };
   };
-  const teste = candidatas.length ? simular(() => {
+  const testar = () => {
     const { incluidos, resultado } = importar(candidatas);
     const tributacaoPendente = tipo !== 'nota'
       ? incluidos.filter(({ nota }) => TRIBUTOS.some((t) => pendenciaDocumentoSpedFiscal(nota, t))).length
       : incluidos.reduce((s, { nota }) => s + nota.filhos.filter((r) => r.reg === 'C170' && TRIBUTOS.some((t) => pendenciaSpedFiscal(r, t))).length, 0);
     return { resultado, tributacaoPendente };
-  }) : undefined;
+  };
+  const teste = candidatas.length ? (manterNaSimulacao ? testar() : simular(testar)) : undefined;
   const ignoradas = new Set<number>();
   for (const { indice, motivo, duplicado } of teste?.resultado.ignorados ?? []) {
     ignoradas.add(indice);
@@ -416,5 +425,32 @@ export function prepararSpedFiscal(bytes: Uint8Array, abertas: Escrituracao[], o
       }
       return incluidos;
     }),
+  };
+}
+
+export type EntradaSpedFiscal = { nome: string } & ({ bytes: Uint8Array } | { erro: string });
+
+export function prepararLoteSpedFiscal(entradas: EntradaSpedFiscal[], abertas: Escrituracao[],
+  outras: Escrituracao[], tipo: TipoSpedFiscal) {
+  const arquivos = simular(() => entradas.map((entrada) => {
+    const { nome } = entrada;
+    if ('erro' in entrada) return { nome, erro: entrada.erro };
+    let arquivo: ArquivoFiscal;
+    let destino: Escrituracao;
+    try {
+      arquivo = lerSpedFiscal(entrada.bytes, tipo);
+      destino = destinoFiscal(arquivo, abertas);
+    } catch (e) {
+      return { nome, erro: (e as Error).message };
+    }
+    // A próxima prévia enxerga os registros inseridos pelos arquivos anteriores.
+    const previa = prepararArquivoFiscal(arquivo, destino, abertas, outras, tipo, true);
+    if (tipo === 'cadastros') previa.aplicar();
+    return { nome, previa };
+  }));
+  return {
+    arquivos,
+    prontas: arquivos.reduce((total, arquivo) => total + (arquivo.previa?.prontas ?? 0), 0),
+    aplicar: () => executar('Importar do SPED Fiscal', () => arquivos.map((arquivo) => arquivo.previa?.aplicar() ?? [])),
   };
 }

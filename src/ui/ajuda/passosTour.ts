@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 52;
+export const VERSAO_TOUR = 53;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para lançar registros manualmente. Em **Cadastros**, **Importar do SPED Fiscal** traz participantes e itens do mesmo estabelecimento e período. Após confirmar, clique em **Baixar relatório Excel**. A coluna **Origem** indica como cada cadastro entrou.',
+      'Use **Incluir** para lançar registros. **Importar do SPED Fiscal** aceita vários TXT e avisa se o período e o estabelecimento do arquivo não estiverem abertos. Após confirmar, use **Baixar relatório Excel** junto ao arquivo. A coluna **Origem** indica como cada cadastro entrou.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  53: { resumo: 'Importe vários TXT do SPED Fiscal de uma vez, com conferência dos períodos em aberto.', passos: ['cadastros'] },
   52: { resumo: 'A árvore fiscal identifica a grade de fretes como Fretes (D100).', passos: ['tipo-linha'] },
   51: { resumo: 'A árvore fiscal mostra os códigos A100, C170, C100 e C500 nos rótulos dos documentos.', passos: ['tipo-linha'] },
   50: { resumo: 'Gerar SPED fica na árvore fiscal. A seção Ajuda reúne Manual e Tour guiado.', passos: ['baixar', 'manual'] },

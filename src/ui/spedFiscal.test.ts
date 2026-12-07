@@ -9,7 +9,7 @@ import { colunas, linhasDe, valor } from '../core/linhas';
 import { get, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
 import { abrirEscrituracao } from '../core/sessao';
-import { prepararSpedFiscal } from './spedFiscal';
+import { prepararLoteSpedFiscal, prepararSpedFiscal } from './spedFiscal';
 
 const cnpj = '12345678000195';
 const utf8 = (linhas: string[]) => new TextEncoder().encode(linhas.join('\n'));
@@ -269,4 +269,34 @@ it('importa 0150 e 0200 avulsos por código, CNPJ e período e preserva a origem
   expect(listar(e, '0150')).toHaveLength(1);
   expect(listar(e, '0200')).toHaveLength(0);
   expect(listar(e, '0190')).toHaveLength(0);
+});
+
+it('confere cada período aberto, ignora duplicatas entre arquivos e desfaz o lote de uma vez', () => {
+  const janeiro = destino();
+  const fevereiro = abrirEscrituracao(utf8([
+    `|0000|006|0|||01022025|28022025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
+    '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`, '|0990|3|', '|C001|1|', '|C990|2|', '|M001|1|', '|M990|2|', '|9999|9|',
+  ]), 'fevereiro.txt');
+  const texto = new TextDecoder().decode(fiscal);
+  const bytesMes = (inicio: string, fim: string, data: string) => new TextEncoder().encode(
+    texto.replace('01012025', inicio).replace('31012025', fim).replaceAll('10012025', data),
+  );
+  const lote = prepararLoteSpedFiscal([
+    { nome: 'janeiro.txt', bytes: fiscal },
+    { nome: 'março.txt', bytes: bytesMes('01032025', '31032025', '10032025') },
+    { nome: 'janeiro-cópia.txt', bytes: fiscal },
+    { nome: 'fevereiro.txt', bytes: utf8([
+      `|0000|020|0|01022025|28022025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+      '|0001|0|', pessoa, produto, '|0990|4|', '|C001|0|',
+      nota('20').replace('10012025', '10022025'), item, '|C990|4|', '|9999|9|',
+    ]) },
+  ], [janeiro, fevereiro], [], 'nota');
+  expect(lote.arquivos[1].erro).toContain('2025-03');
+  expect(lote.arquivos[2].previa).toMatchObject({ prontas: 0, duplicadas: 3 });
+  expect(listar(janeiro, 'C100')).toHaveLength(1);
+  expect(listar(fevereiro, 'C100')).toHaveLength(0);
+  expect(lote.aplicar().map((notas) => notas.length)).toEqual([1, 0, 0, 1]);
+  desfazer();
+  expect(listar(janeiro, 'C100')).toHaveLength(1);
+  expect(listar(fevereiro, 'C100')).toHaveLength(0);
 });

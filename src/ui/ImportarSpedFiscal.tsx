@@ -4,7 +4,7 @@ import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tribu
 import { Dialogo } from './Dialogo';
 import { exportarExcel } from './exportarExcel';
 import { carregarArquivosSalvos, listarArquivosSalvos } from './persistencia';
-import { prepararSpedFiscal, type NotaIncluidaFiscal, type RegistroFiscalRecusado, type TipoSpedFiscal } from './spedFiscal';
+import { prepararLoteSpedFiscal, type prepararSpedFiscal, type NotaIncluidaFiscal, type RegistroFiscalRecusado, type TipoSpedFiscal } from './spedFiscal';
 
 function baixarRelatorio(incluidas: NotaIncluidaFiscal[], cnpj: string, periodo: string, tipo: TipoSpedFiscal, recusados: RegistroFiscalRecusado[]) {
   const naoIncluidos = { titulos: ['Estabelecimento', 'Período', 'Linha no TXT', 'Registro', 'Número', 'Item', 'Motivo'],
@@ -71,10 +71,10 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
   const documento = frete ? 'frete(s)' : tipo === 'energia' ? 'conta(s)' : tipo === 'cadastros' ? 'cadastro(s)' : 'nota(s)';
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
-  const [previa, setPrevia] = useState<(ReturnType<typeof prepararSpedFiscal> & { nome: string; versao: number }) | null>(null);
-  const [incluidas, setIncluidas] = useState<NotaIncluidaFiscal[] | null>(null);
+  const [previa, setPrevia] = useState<(ReturnType<typeof prepararLoteSpedFiscal> & { versao: number }) | null>(null);
+  const [incluidas, setIncluidas] = useState<NotaIncluidaFiscal[][] | null>(null);
 
-  const ler = async (arquivo: File) => {
+  const ler = async (arquivos: File[]) => {
     setOcupado(true);
     setErro('');
     setPrevia(null);
@@ -84,21 +84,23 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       const empresas = new Set(escrituracoes.map((e) => e.cnpj));
       const ids = catalogo.filter((m) => empresas.has(m.cnpj) && !ativos.has(m.id)).map((m) => m.id);
       const outras = ids.length ? (await carregarArquivosSalvos(ids, { cfopNatBc: {}, estornos: [] }, [], false)).escrituracoes : [];
-      const dados = prepararSpedFiscal(new Uint8Array(await arquivo.arrayBuffer()), escrituracoes, outras, tipo);
-      setPrevia({ ...dados, nome: arquivo.name, versao });
+      const entradas = await Promise.all(arquivos.map(async (arquivo) => {
+        try { return { nome: arquivo.name, bytes: new Uint8Array(await arquivo.arrayBuffer()) }; }
+        catch { return { nome: arquivo.name, erro: 'Não foi possível ler o TXT.' }; }
+      }));
+      setPrevia({ ...prepararLoteSpedFiscal(entradas, escrituracoes, outras, tipo), versao });
     } catch (e) { setErro((e as Error).message); }
     finally { setOcupado(false); }
   };
 
-  const baixar = (registros: NotaIncluidaFiscal[]) => {
-    if (!previa) return;
+  const baixar = (previa: ReturnType<typeof prepararSpedFiscal>, registros: NotaIncluidaFiscal[]) => {
     try { baixarRelatorio(registros, previa.cnpj, previa.periodo, tipo, previa.recusados); }
     catch (e) { setErro('Não foi possível baixar o relatório Excel: ' + (e as Error).message); }
   };
   const confirmar = () => {
     if (!previa || incluidas) return;
     if (previa.versao !== versao) {
-      setErro('Os dados mudaram desde a prévia. Selecione o TXT novamente.');
+      setErro('Os dados mudaram desde a prévia. Selecione os arquivos novamente.');
       return;
     }
     setErro('');
@@ -108,26 +110,25 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       aoIncluir();
     } catch (e) { setErro((e as Error).message); }
   };
+  const totalIncluidas = incluidas?.flat();
   return <Dialogo titulo="Importar do SPED Fiscal" tamanho="largo" aoFechar={() => { if (!ocupado) aoFechar(); }}
     rodape={<>
       <button disabled={ocupado} onClick={aoFechar}>{incluidas ? 'Fechar' : 'Cancelar'}</button>
-      {incluidas ? <button onClick={() => baixar(incluidas)}>Baixar relatório Excel</button>
-        : <button className="primario" disabled={ocupado || !previa?.prontas || previa.versao !== versao} onClick={confirmar}>Confirmar importação</button>}
-      {!incluidas && !!previa?.recusados.length && !previa.prontas && <button onClick={() => baixar([])}>Baixar relatório Excel</button>}
+      {!incluidas && <button className="primario" disabled={ocupado || !previa?.prontas || previa.versao !== versao} onClick={confirmar}>Confirmar importação</button>}
     </>}>
     {tipo === 'cadastros' && <p>Importa participantes (0150) e itens (0200) do mesmo estabelecimento e período.</p>}
-    {!incluidas && <label className="participantes-busca">TXT do SPED Fiscal (EFD ICMS/IPI)
-      <input type="file" accept=".txt,text/plain" disabled={ocupado} onChange={(ev) => {
-        const arquivo = ev.currentTarget.files?.[0];
+    {!incluidas && <label className="participantes-busca">Arquivos TXT do SPED Fiscal (EFD ICMS/IPI)
+      <input type="file" multiple accept=".txt,text/plain" disabled={ocupado} onChange={(ev) => {
+        const arquivos = Array.from(ev.currentTarget.files ?? []);
         ev.currentTarget.value = '';
-        if (arquivo) void ler(arquivo);
+        if (arquivos.length) void ler(arquivos);
       }} />
     </label>}
     {ocupado && <p role="status">{tipo === 'nota' ? 'Verificando notas e itens...' : tipo === 'cadastros' ? 'Verificando cadastros...' : 'Verificando documentos...'}</p>}
     {erro && <p role="alert" className="aviso erro">{erro}</p>}
-    {incluidas && <p role="status"><strong>{incluidas.length}</strong> {documento}{tipo === 'nota' && <> e <strong>{incluidas.reduce((s, i) => s + i.nota.filhos.length, 0)}</strong> item(ns)</>} incluídos.</p>}
-    {previa && <>
-      <p>{previa.nome} · {previa.periodo} · {previa.cnpj}</p>
+    {totalIncluidas && <p role="status"><strong>{totalIncluidas.length}</strong> {documento}{tipo === 'nota' && <> e <strong>{totalIncluidas.reduce((s, i) => s + i.nota.filhos.length, 0)}</strong> item(ns)</>} incluídos.</p>}
+    {previa?.arquivos.map(({ nome, erro, previa }, indice) => previa ? <section key={indice}>
+      <p><strong>{nome}</strong> · {previa.periodo} · {previa.cnpj}</p>
       <p>{previa.total} {documento} no TXT · {previa.duplicadas} duplicada(s) ignorada(s) · {previa.prontas} apta(s) à inclusão · {previa.pendentes.length} não incluída(s)</p>
       {!!previa.tributacaoPendente && <p className="aviso alerta">{previa.tributacaoPendente} {tipo === 'nota' ? 'item(ns)' : documento} com PIS ou Cofins incompletos. {frete ? 'Os complementos D101 e D105 ficam pendentes de preenchimento.' : tipo === 'energia' ? 'Os complementos C501 e C505 ficam pendentes de preenchimento.' : 'Os campos serão mantidos como vieram no TXT.'} A apuração exige o preenchimento dos dados tributários pendentes.</p>}
       {!!previa.pendentes.length && <div className="participantes-lista">
@@ -137,6 +138,8 @@ export function ImportarSpedFiscal({ tipo, escrituracoes, versao, aoIncluir, aoF
       </div>}
       {!!previa.avisos.length && <details><summary>Avisos da importação ({previa.avisos.length})</summary>
         <ul>{previa.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}</ul></details>}
-    </>}
+      {((incluidas?.[indice]?.length ?? 0) > 0 || !!previa.recusados.length && (!previa.prontas || incluidas)) &&
+        <button onClick={() => baixar(previa, incluidas?.[indice] ?? [])}>Baixar relatório Excel</button>}
+    </section> : <p key={indice} role="alert" className="aviso erro"><strong>{nome}</strong> · {erro}</p>)}
   </Dialogo>;
 }
