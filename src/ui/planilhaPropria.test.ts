@@ -221,3 +221,25 @@ it('formata COD_SIT do C100 em dois dígitos e valida a situação após o preen
   entrada[posicao] = 123;
   expect(preparar(e, [entrada]).pendencias).toBe(1);
 });
+
+it('interpreta datas escritas no padrão brasileiro e usa o valor real das células de data', () => {
+  const e = destino();
+  const entrada: (string | Date)[] = linha('1', '1', 'Alterar', '100');
+  entrada[cabecalhos.indexOf('C100.DT_DOC')] = '1/3/23';
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([
+    [...cabecalhos, 'C100.DT_E_S'], [...entrada, new Date(2023, 3, 2)],
+  ], { dateNF: 'm/d/yy' }), 'Itens');
+  const folha = lerFolhaPropria(abrirPlanilhaPropria(XLSX.write(pasta, { bookType: 'xlsx', type: 'array' })), 'Itens');
+  const previa = prepararPlanilhaPropria(folha, sugerirMapa(folha.titulos), [e]);
+  expect(previa.pendencias).toBe(0);
+  expect(previa.linhas[0].detalhe).toContain('01/03/2023');
+  expect(previa.linhas[0].detalhe).toContain('02/04/2023');
+  previa.aplicar();
+  const [nota] = listar(e, 'C100');
+  expect([get(nota, 'DT_DOC'), get(nota, 'DT_E_S')]).toEqual(['01032023', '02042023']);
+  desfazer();
+  const invalida = linha('1', '1', 'Alterar', '100');
+  invalida[cabecalhos.indexOf('C100.DT_DOC')] = '31/02/23';
+  expect(preparar(e, [invalida]).linhas[0].detalhe).toMatch(/data inexistente/);
+});

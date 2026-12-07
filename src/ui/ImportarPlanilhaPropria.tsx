@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
 import type { Escrituracao } from '../core/modelo';
 import { exportarExcel } from './exportarExcel';
+import { spedParaBr } from '../core/util';
 import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
@@ -165,10 +166,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             const i = mapa.indexOf(id);
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';
-            const adaptado = formatoPlanilha(id, id === 'periodo' ? exemplo?.datas.get(i) ?? valor : valor);
             const [registro, campo] = id.split('.');
+            const origem = id === 'periodo' || campo?.startsWith('DT_') ? exemplo?.datas.get(i) ?? valor : valor;
+            const adaptado = formatoPlanilha(id, origem);
             const data = valor && campo?.startsWith('DT_') ? normalizarCampo(registro, campo, adaptado) : null;
-            const convertido = data && 'valor' in data ? data.valor : adaptado;
+            const convertido = data && 'valor' in data ? spedParaBr(data.valor) : adaptado;
             return <tr key={id}>
               <td>{nome}</td>
               <td><select aria-label={'Coluna de ' + nome} value={i < 0 ? '' : String(i)} onChange={(ev) => {
