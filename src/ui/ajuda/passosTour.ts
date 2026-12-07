@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 74;
+export const VERSAO_TOUR = 75;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Incluir** para lançar registros. **Importar do SPED Fiscal** aceita vários TXT e avisa se o período e o estabelecimento do arquivo não estiverem abertos. Após confirmar, use **Baixar relatório Excel** junto ao arquivo. Ao incluir participantes, selecione o país e busque o município pelo nome ou código IBGE.',
+      'Em **Incluir** participante, preencha **Identificação** e **Endereço**. Escolha o país e busque o município por nome, UF ou código IBGE. **Importar do SPED Fiscal** aceita vários TXT e avisa sobre destinos fechados. Após confirmar, use **Baixar relatório Excel**.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  75: { resumo: 'A inclusão de participante tem rótulos curtos e campos separados em Identificação e Endereço.', passos: ['cadastros'] },
   74: { resumo: 'Na planilha própria, trate pendências por item ou em lote e corrija cadastros na prévia.', passos: ['tipo-linha'] },
   73: { resumo: 'A planilha própria aceita documentos cancelados, denegados ou inutilizados como C100 sem itens.', passos: ['tipo-linha'] },
   72: { resumo: 'Na importação pelo Excel, a barra compacta dá mais espaço à tabela de mapeamento.', passos: ['tipo-linha'] },

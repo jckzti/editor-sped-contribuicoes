@@ -187,7 +187,7 @@ export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolhe
     aoVoltar={() => setEscolhendoUnidade(false)} aoEscolher={(v) => { setUnidade(v); setEscolhendoUnidade(false); }} />;
 
   return <Dialogo key={novo ? 'novo' : 'lista'} titulo={pessoa ? (novo ? 'Novo participante (0150)' : 'Selecionar participante') : (novo ? 'Novo produto ou serviço (0200)' : 'Selecionar produto ou serviço')}
-    tamanho={novo && !pessoa ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
+    tamanho={novo ? 'normal' : 'largo'} aoFechar={aoVoltar} rodape={<>
       <button onClick={novo ? () => setNovo(null) : aoVoltar}>{novo ? 'Voltar à lista' : 'Voltar à inclusão'}</button>
       {contexto && !novo && (atual.codigo || atual.novo) && <button onClick={() => aoEscolher(VAZIA)}>Limpar seleção</button>}
       {novo ? <button className="primario" onClick={() => aoEscolher({ codigo: '', novo, unidade: pessoa ? undefined : unidade })}>{contexto === 'operação' ? 'Usar cadastro na operação' : pessoa ? 'Usar cadastro na nota' : 'Usar cadastro no item'}</button>
@@ -195,7 +195,7 @@ export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolhe
     </>}>
     {novo ? <>
       <p>O cadastro será gravado ao confirmar a inclusão.</p>
-      {pessoa ? <Campos campos={camposCadastro('0150')} valores={novo} mudar={setNovo} />
+      {pessoa ? <CamposParticipante valores={novo} mudar={setNovo} />
         : <CamposProduto valores={novo} mudar={setNovo} />}
       {!pessoa && <BotaoCadastro rotulo="Unidade de inventário" valor={unidade} abrir={() => setEscolhendoUnidade(true)} />}
     </> : <>
@@ -230,9 +230,38 @@ export function SubtelaCadastro({ tipo, escrituracoes, destino, atual, aoEscolhe
     </>}
   </Dialogo>;
 }
-function camposCadastro(tipo: TipoCadastro): string[][] {
-  return leiaute.registros[tipo].campos.slice(1).filter((c) => tipo !== '0200' || c.nome !== 'UNID_INV')
-    .map((c) => [c.nome, c.descricao + (c.obrig === 'S' ? ' *' : '')]);
+export function CamposParticipante({ valores, mudar, codigoFixo = false }: {
+  valores: Valores; mudar: (v: Valores) => void; codigoFixo?: boolean;
+}) {
+  const alterar = (campo: string, valor: string) => mudar({ ...valores, [campo]: valor });
+  const entrada = (campo: string, rotulo: string, largura?: string) => <label className={largura}>{rotulo}
+    <input value={valores[campo] ?? ''} readOnly={campo === 'COD_PART' && codigoFixo}
+      onChange={(ev) => alterar(campo, ev.currentTarget.value)} />
+  </label>;
+  return <div className="campos-participante">
+    <fieldset>
+      <legend>Identificação</legend>
+      <div className="participante-grade">
+        {entrada('COD_PART', 'Código *')}
+        {entrada('NOME', 'Nome ou razão social *', 'participante-duplo')}
+        <SeletorPais valor={valores.COD_PAIS ?? ''} aoAlterar={(v) => alterar('COD_PAIS', v)} />
+        {entrada('CNPJ', 'CNPJ')}
+        {entrada('CPF', 'CPF')}
+        {entrada('IE', 'Inscrição estadual')}
+        {entrada('SUFRAMA', 'SUFRAMA')}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Endereço</legend>
+      <div className="participante-grade">
+        <SeletorMunicipio valor={valores.COD_MUN ?? ''} aoAlterar={(v) => alterar('COD_MUN', v)} />
+        {entrada('END', 'Logradouro', 'participante-triplo')}
+        {entrada('NUM', 'Número')}
+        {entrada('COMPL', 'Complemento', 'participante-duplo')}
+        {entrada('BAIRRO', 'Bairro', 'participante-duplo')}
+      </div>
+    </fieldset>
+  </div>;
 }
 
 export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, aoIncluir, versao }: {
@@ -352,8 +381,8 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
       }} />;
   }
 
-  return <Dialogo titulo={cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
-    tamanho={cadastro === '0200' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
+  return <Dialogo titulo={cadastro === '0150' ? 'Incluir participante (0150)' : cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
+    tamanho={cadastro === '0200' || cadastro === '0150' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
       <button className="primario" disabled={!alvo} onClick={() => {
         if (!previa) return revisar();
@@ -369,20 +398,30 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
       <p>{cadastro ? 'O cadastro será incluído no estabelecimento e período selecionados.' : notaSemItens ? 'Será incluída uma nota sem itens.' : `Serão incluídos ${itens.length} item(ns)${modo === 'nota' ? ' em uma nota nova' : ' na nota selecionada'}.`}</p>
       {previa.avisos.length > 0 && <ul>{previa.avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}
     </> : <>
-      <label>Estabelecimento e período
+      <label className={cadastro === '0150' ? 'participante-destino' : undefined}>Estabelecimento e período
         <select value={destino} onChange={(ev) => {
           setDestino(Number(ev.target.value)); setNotaExistente(''); setParticipante(VAZIA);
           setDadosCadastro((d) => ({ ...d, unidade: undefined }));
           setItens((lista) => lista.map((i) => ({ ...itemInicial(), valores: i.valores })));
         }}>
-          {destinos.map(({ e, cnpj }, i) => <option key={i} value={i}>{periodoIso(e.periodo)} · {cnpj} · {e.nomeArquivo}</option>)}
+          {destinos.map(({ e, cnpj }, i) => {
+            const periodo = periodoIso(e.periodo);
+            const mostrarArquivo = cadastro !== '0150' || destinos.some((d, j) =>
+              i !== j && d.cnpj === cnpj && periodoIso(d.e.periodo) === periodo);
+            const rotulo = cadastro === '0150'
+              ? periodo.slice(5) + '/' + periodo.slice(0, 4) + ' · ' + cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+              : periodo + ' · ' + cnpj;
+            return <option key={i} value={i}>{rotulo}{mostrarArquivo ? ' · ' + e.nomeArquivo : ''}</option>;
+          })}
         </select>
       </label>
       {!alvo && <p>Nenhum estabelecimento disponível nas escriturações carregadas.</p>}
       {alvo && (cadastro ? <>
         {cadastro === '0200'
           ? <CamposProduto valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
-          : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={cadastro === '0500' || cadastro === '0190' ? CADASTROS_ITEM[cadastro].campos : camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
+          : cadastro === '0150'
+            ? <CamposParticipante valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
+            : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={CADASTROS_ITEM[cadastro].campos} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
         {cadastro === '0200' && <BotaoCadastro rotulo="Unidade de inventário" valor={dadosCadastro.unidade ?? VAZIA} abrir={() => setSelecionandoCadastroItem({ tipo: '0190', item: 'inventario' })} />}
       </> : <>
         <label>O que incluir

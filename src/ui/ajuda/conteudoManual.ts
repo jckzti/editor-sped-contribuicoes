@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 89;
+export const VERSAO_MANUAL = 90;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -455,7 +455,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
-      p('Ao incluir um participante (0150), escolha **País** pelo nome e código do Banco Central. Para **Município (IBGE)**, busque por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
+      p('Ao incluir um participante (0150), selecione o estabelecimento e o período e preencha os grupos **Identificação** e **Endereço**. Em **Identificação**, escolha o **País** pelo nome e código do Banco Central. Em **Endereço**, busque o **Município (IBGE)** por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
       p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
       p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),
       p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
