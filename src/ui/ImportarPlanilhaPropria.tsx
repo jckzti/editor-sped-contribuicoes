@@ -46,7 +46,7 @@ function mapaInicial(titulos: string[]) {
     if (Array.isArray(salvo) && salvo.length === titulos.length &&
       salvo.every((v) => v === '' || CAMPOS_PLANILHA.some(({ id }) => id === v))) return salvo as string[];
   } catch { /* O formulário também funciona sem armazenamento local. */ }
-  return sugerirMapa(titulos);
+  return titulos.map(() => '');
 }
 
 export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar }: {
@@ -56,6 +56,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
   const [nomeFolha, setNomeFolha] = useState('');
   const [mapa, setMapa] = useState<string[]>([]);
+  const [avisoMapa, setAvisoMapa] = useState('');
   const [acoes, setAcoes] = useState<Partial<Record<number, Acao>>>({});
   const [versaoPrevia, setVersaoPrevia] = useState<number>();
   const [lembrar, setLembrar] = useState(true);
@@ -90,6 +91,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
 
   const selecionarFolha = (pasta: ReturnType<typeof abrirPlanilhaPropria>, nome: string) => {
     setNomeFolha(nome);
+    setAvisoMapa('');
     setVersaoPrevia(undefined);
     setAcoes({});
     setFolha(undefined);
@@ -146,7 +148,17 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </label>}
       </div>
       {folha && <>
-        <p>{arquivo?.nome} · {folha.linhas.length} linha(s)</p>
+        <div className="barra-secao envolve">
+          <span>{arquivo?.nome} · {folha.linhas.length} linha(s)</span>
+          <button type="button" onClick={() => {
+            const sugerido = sugerirMapa(folha.titulos, mapa);
+            const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
+            setMapa(sugerido);
+            setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
+              : 'Nenhuma nova correspondência. Confira os campos e vincule manualmente o que faltar.');
+          }}>Mapear automaticamente</button>
+        </div>
+        {avisoMapa && <p role="status">{avisoMapa}</p>}
         <div className="participantes-lista"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
           <tbody>{CAMPOS_PLANILHA.map(({ id, nome }) => {
@@ -161,6 +173,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               <td>{nome}</td>
               <td><select aria-label={'Coluna de ' + nome} value={i < 0 ? '' : String(i)} onChange={(ev) => {
                 const coluna = ev.currentTarget.value === '' ? -1 : Number(ev.currentTarget.value);
+                setAvisoMapa('');
                 setMapa((anterior) => anterior.map((campo, j) => j === coluna ? id : campo === id ? '' : campo));
               }}>
                 <option value="">Não mapear</option>

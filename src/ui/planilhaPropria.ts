@@ -61,22 +61,44 @@ export function lerFolhaPropria(pasta: XLSX.WorkBook, nome: string) {
 
 type Folha = ReturnType<typeof lerFolhaPropria>;
 
+const normalizarTitulo = (s: string) => normalizar(s).replace(/[^a-z0-9]+/g, ' ').trim();
+
 const APELIDOS: Record<string, string> = {
   cnpjestab: 'cnpj',
   'cnpj do estabelecimento': 'cnpj', 'cnpj estabelecimento': 'cnpj', estabelecimento: 'cnpj',
   periodo: 'periodo', competencia: 'periodo', 'periodo da escrituracao': 'periodo', acao: 'acao', 'operacao na planilha': 'acao',
-  'chave nf': 'C100.CHV_NFE', 'chave de acesso': 'C100.CHV_NFE', 'numero nf': 'C100.NUM_DOC', 'nº da linha': 'C170.NUM_ITEM',
-  'seq. item': 'C170.NUM_ITEM', produto: 'C170.COD_ITEM', 'valor total': 'C170.VL_ITEM',
+  'chave nf': 'C100.CHV_NFE', 'chave nfe': 'C100.CHV_NFE', 'chave nf e': 'C100.CHV_NFE', 'chave de acesso': 'C100.CHV_NFE',
+  'numero nf': 'C100.NUM_DOC', 'numero da nota': 'C100.NUM_DOC',
+  'n da linha': 'C170.NUM_ITEM', 'seq item': 'C170.NUM_ITEM', 'numero sequencial do item': 'C170.NUM_ITEM',
+  produto: 'C170.COD_ITEM', 'codigo do item': 'C170.COD_ITEM', 'codigo do produto': 'C170.COD_ITEM',
+  'codigo do participante': 'C100.COD_PART', 'valor total': 'C170.VL_ITEM', 'valor do item': 'C170.VL_ITEM',
 };
 
-export function sugerirMapa(titulos: string[]) {
-  const sugestoes = titulos.map((titulo) => {
+const titulosConhecidos = new Map<string, Set<string>>();
+for (const { id, nome } of CAMPOS_PLANILHA) {
+  const [reg, campo] = id.split('.');
+  const rotulo = coluna('item', id)?.rotulo;
+  const titulos = [id, nome, campo, rotulo, rotulo && reg + ' ' + rotulo];
+  for (const titulo of titulos) {
+    if (!titulo) continue;
+    const chave = normalizarTitulo(titulo);
+    const ids = titulosConhecidos.get(chave) ?? new Set<string>();
+    ids.add(id);
+    titulosConhecidos.set(chave, ids);
+  }
+}
+
+export function sugerirMapa(titulos: string[], atual: string[] = []) {
+  const ocupados = new Set(atual.filter(Boolean));
+  const sugestoes = titulos.map((titulo, i) => {
+    if (atual[i]) return '';
     const idExportado = /\[([^\]]+)\]$/.exec(titulo)?.[1];
-    const direto = (idExportado ?? titulo).toUpperCase();
-    const sufixos = CAMPOS_PLANILHA.filter(({ id }) => id.endsWith('.' + direto));
-    return IDS.has(direto) ? direto : APELIDOS[normalizar(idExportado ?? titulo)] ?? (sufixos.length === 1 ? sufixos[0].id : '');
+    const chave = normalizarTitulo(idExportado ?? titulo);
+    const conhecidos = titulosConhecidos.get(chave);
+    const id = APELIDOS[chave] ?? (conhecidos?.size === 1 ? [...conhecidos][0] : '');
+    return id && !ocupados.has(id) ? id : '';
   });
-  return sugestoes.map((id) => sugestoes.indexOf(id) === sugestoes.lastIndexOf(id) ? id : '');
+  return sugestoes.map((id, i) => atual[i] || (sugestoes.indexOf(id) === sugestoes.lastIndexOf(id) ? id : ''));
 }
 
 export interface PendenciaCadastroPlanilha { registro: '0150' | '0200'; codigo: string }
@@ -88,9 +110,11 @@ interface Grupo {
   itens: Map<string, Registro | null>;
 }
 
+const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
 const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
 export function formatoPlanilha(id: string, valor: string): string {
+  valor = semPrefixo(valor);
   const campo = id.split('.')[1];
   if (id === 'cnpj' || ['CHV_NFE', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
     return /^[+-]/.test(valor) ? valor : semSeparadores(valor);
@@ -116,7 +140,9 @@ function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg) {
   mapa.forEach((id, i) => {
     if (!id.startsWith(reg + '.') || !folha.campos[i]) return;
     const campo = id.slice(5);
-    const n = normalizarCampo(reg, campo, formatoPlanilha(id, folha.campos[i]));
+    const valor = formatoPlanilha(id, folha.campos[i]);
+    if (!valor) return;
+    const n = normalizarCampo(reg, campo, valor);
     if ('erro' in n) throw new Error(n.erro);
     campos[campo] = n.valor;
   });
@@ -199,7 +225,7 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
     return candidatos[0] ?? codigo;
   };
   const linhas = folha.linhas.map((origem): LinhaPrevia => {
-    const ler = (id: string) => origem.campos[posicoes.get(id) ?? -1] ?? '';
+    const ler = (id: string) => semPrefixo(origem.campos[posicoes.get(id) ?? -1] ?? '');
     const acaoTexto = normalizar(ler('acao')) || 'automatico';
     const acao = acoes[origem.linha] ?? acaoTexto as Acao;
     const camposOriginais = mapa.flatMap((campo, c) => campo && origem.campos[c] ? [campo + '=' + origem.campos[c]] : []).join(' · ');
