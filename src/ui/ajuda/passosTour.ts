@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 80;
+export const VERSAO_TOUR = 81;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Em **NFC-e (C175)**, use **Incluir** para vincular o registro a uma NFC-e escriturada ou use Excel. Em **Itens de Nota (C170)**, **Importar planilha própria** permite mapear as colunas e corrigir cadastros pendentes.',
+      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Em **NFC-e (C175)**, use **Incluir** para vincular o registro a uma NFC-e escriturada ou use Excel. Em **Itens de Nota (C170)** e **Serviços (A100)**, use **Importar planilha própria** para mapear as colunas e revisar pendências.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  81: { resumo: 'Serviços (A100) aceita planilha própria de notas, itens e complementos.', passos: ['tipo-linha'] },
   80: { resumo: 'Receitas Não Tributadas mostra M400 e M800 por mês, com os registros M410 e M810 ao detalhar o CST.', passos: ['receitas-nao-tributadas'] },
   79: { resumo: 'Na Apuração, o cartão agora se chama Débito Apurado e a coluna se chama Débito.', passos: ['antes-depois'] },
   78: { resumo: 'A subaba Bloco M agora se chama Recálculo Apuração.', passos: ['recalcular'] },

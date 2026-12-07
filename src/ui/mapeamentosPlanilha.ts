@@ -8,40 +8,41 @@ export interface MapeamentoNomeado {
 }
 
 const CHAVE_MAPEAMENTOS = 'sped:mapeamentos-nomeados-c100-c170';
-const CAMPOS = new Set(CAMPOS_PLANILHA.map(({ id }) => id));
+const chave = (escopo: string) => escopo ? 'sped:mapeamentos-nomeados-' + escopo : CHAVE_MAPEAMENTOS;
 
-export function lerMapeamentosNomeados(): MapeamentoNomeado[] {
+export function lerMapeamentosNomeados(escopo = '', campos = CAMPOS_PLANILHA): MapeamentoNomeado[] {
+  const ids = new Set(campos.map(({ id }) => id));
   try {
-    const dados: unknown = JSON.parse(localStorage.getItem(CHAVE_MAPEAMENTOS) ?? '[]');
+    const dados: unknown = JSON.parse(localStorage.getItem(chave(escopo)) ?? '[]');
     if (!Array.isArray(dados)) return [];
     return dados.filter((m): m is MapeamentoNomeado => m &&
       typeof m.id === 'string' && typeof m.nome === 'string' &&
       Array.isArray(m.titulos) && m.titulos.every((t: unknown) => typeof t === 'string') &&
       Array.isArray(m.mapa) && m.mapa.length === m.titulos.length &&
-      m.mapa.every((id: unknown) => typeof id === 'string' && (id === '' || CAMPOS.has(id)) &&
+      m.mapa.every((id: unknown) => typeof id === 'string' && (id === '' || ids.has(id)) &&
         (!id || m.mapa.indexOf(id) === m.mapa.lastIndexOf(id))));
   } catch {
     return [];
   }
 }
 
-export function salvarMapeamentoNomeado(id: string, nome: string, titulos: string[], mapa: string[]) {
+export function salvarMapeamentoNomeado(id: string, nome: string, titulos: string[], mapa: string[], escopo = '', campos = CAMPOS_PLANILHA) {
   const limpo = nome.trim();
   if (!limpo) throw new Error('Informe um nome para o mapeamento.');
   if (!mapa.some(Boolean)) throw new Error('Vincule pelo menos um campo antes de salvar o mapeamento.');
-  const salvos = lerMapeamentosNomeados();
+  const salvos = lerMapeamentosNomeados(escopo, campos);
   if (salvos.some((m) => m.id !== id && m.nome.localeCompare(limpo, 'pt-BR', { sensitivity: 'accent' }) === 0)) {
     throw new Error('Já existe um mapeamento com esse nome.');
   }
   const salvo = { id: id || crypto.randomUUID(), nome: limpo, titulos, mapa };
   const lista = [...salvos.filter((m) => m.id !== salvo.id), salvo].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  localStorage.setItem(CHAVE_MAPEAMENTOS, JSON.stringify(lista));
+  localStorage.setItem(chave(escopo), JSON.stringify(lista));
   return { salvo, lista };
 }
 
-export function excluirMapeamentoNomeado(id: string) {
-  const lista = lerMapeamentosNomeados().filter((m) => m.id !== id);
-  localStorage.setItem(CHAVE_MAPEAMENTOS, JSON.stringify(lista));
+export function excluirMapeamentoNomeado(id: string, escopo = '', campos = CAMPOS_PLANILHA) {
+  const lista = lerMapeamentosNomeados(escopo, campos).filter((m) => m.id !== id);
+  localStorage.setItem(chave(escopo), JSON.stringify(lista));
   return lista;
 }
 

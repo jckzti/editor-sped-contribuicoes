@@ -11,7 +11,7 @@ import { chaveValida, periodoIso, spedParaBr } from '../core/util';
 const REGISTROS = ['C100', 'C170'] as const;
 type Reg = typeof REGISTROS[number];
 type Campos = Record<string, string>;
-type Acao = 'automatico' | 'alterar' | 'incluir';
+export type Acao = 'automatico' | 'alterar' | 'incluir';
 export const ACOES_PLANILHA = { automatico: 'Automático', alterar: 'Alterar', incluir: 'Incluir' } as const;
 
 export const CAMPOS_PLANILHA = [
@@ -62,7 +62,7 @@ export function lerFolhaPropria(pasta: XLSX.WorkBook, nome: string) {
   };
 }
 
-type Folha = ReturnType<typeof lerFolhaPropria>;
+export type Folha = ReturnType<typeof lerFolhaPropria>;
 
 const normalizarTitulo = (s: string) => normalizar(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -126,7 +126,8 @@ export type AcaoPendencia = 'ignorar' | 'corrigir';
 export interface PendenciaCadastroPlanilha { registro: '0150' | '0200' | '0190' | '0500'; codigo: string }
 export type TratamentoPendencia = { acao?: AcaoPendencia; codigos?: Partial<Record<PendenciaCadastroPlanilha['registro'], string>> };
 const CAMPO_CADASTRO_PLANILHA = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0190': 'UNID', '0500': 'COD_CTA' } as const;
-interface LinhaPrevia {
+export interface LinhaPrevia {
+  folha?: string; linhaExcel?: number; registro?: string;
   cnpj: string; periodo: string; chaveAcesso: string; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
 interface Grupo {
   e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean;
@@ -134,14 +135,15 @@ interface Grupo {
   itens: Map<string, Registro | null>;
 }
 
-const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
-const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3 };
+export const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
+const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2 };
 const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
 export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
   const campo = id.split('.')[1];
   const largura = LARGURAS_CODIGO[id];
+  if (id === 'A100.NUM_DOC') return valor;
   if (largura && /^\d+$/.test(valor)) return valor.padStart(largura, '0');
   if (id === 'cnpj' || ['CHV_NFE', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
     return /^[+-]/.test(valor) ? valor : semSeparadores(valor);
@@ -166,7 +168,7 @@ export function formatoPlanilha(id: string, valor: string): string {
   return valor;
 }
 
-function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg, permitidos?: ReadonlySet<string>) {
+export function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: string, permitidos?: ReadonlySet<string>) {
   const campos: Campos = {};
   mapa.forEach((id, i) => {
     if (!id.startsWith(reg + '.') || !folha.campos[i]) return;
@@ -184,7 +186,7 @@ function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: Reg, per
 
 const exibirCampo = (campo: string, valor: string) => (campo.startsWith('DT_') ? spedParaBr(valor) : valor) || '(vazio)';
 
-function mudouCampo(r: Registro, campo: string, valor: string): boolean {
+export function mudouCampo(r: Registro, campo: string, valor: string): boolean {
   const anterior = get(r, campo);
   if (anterior === valor) return false;
   if (LARGURAS_CODIGO[r.reg + '.' + campo]) return true;
@@ -192,7 +194,7 @@ function mudouCampo(r: Registro, campo: string, valor: string): boolean {
   return 'erro' in normal || normal.valor !== valor;
 }
 
-function exigirCampos(reg: Reg, campos: Campos) {
+export function exigirCampos(reg: string, campos: Campos) {
   const faltam = leiaute.registros[reg].campos.slice(1).filter((c) => c.obrig === 'S' && !campos[c.nome]);
   if (faltam.length) throw new Error('Campos obrigatórios em ' + reg + ': ' + faltam.map((c) => c.nome).join(', ') + '.');
 }
