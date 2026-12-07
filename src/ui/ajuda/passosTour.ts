@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 72;
+export const VERSAO_TOUR = 73;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  73: { resumo: 'A planilha própria aceita documentos cancelados, denegados ou inutilizados como C100 sem itens.', passos: ['tipo-linha'] },
   72: { resumo: 'Na importação pelo Excel, a barra compacta dá mais espaço à tabela de mapeamento.', passos: ['tipo-linha'] },
   71: { resumo: 'Escolha, edite e exclua mapeamentos, ou use Salvar no rodapé para dar um nome aos vínculos.', passos: ['tipo-linha'] },
   70: { resumo: 'Salve, carregue e edite mapeamentos de planilha por nome.', passos: ['tipo-linha'] },

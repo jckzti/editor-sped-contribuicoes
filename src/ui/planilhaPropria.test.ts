@@ -217,7 +217,7 @@ it('formata COD_SIT do C100 em dois dígitos e valida a situação após o preen
   expect(get(listar(e, 'C100')[1], 'COD_SIT')).toBe('00');
   desfazer();
   entrada[posicao] = 2;
-  expect(preparar(e, [entrada]).linhas[0].detalhe).toMatch(/sem itens por situação fiscal/);
+  expect(preparar(e, [entrada]).linhas[0].resultado).toBe('Incluir nota sem itens');
   entrada[posicao] = 123;
   expect(preparar(e, [entrada]).pendencias).toBe(1);
 });
@@ -242,4 +242,41 @@ it('interpreta datas escritas no padrão brasileiro e usa o valor real das célu
   const invalida = linha('1', '1', 'Alterar', '100');
   invalida[cabecalhos.indexOf('C100.DT_DOC')] = '31/02/23';
   expect(preparar(e, [invalida]).linhas[0].detalhe).toMatch(/data inexistente/);
+});
+
+it('importa C100 sem C170 para 02, 04 e 05, agrupando linhas e ignorando valores dos itens', () => {
+  const e = destino();
+  const titulos = ['Estabelecimento', 'Competência', 'C100.IND_OPER', 'C100.IND_EMIT', 'C100.COD_MOD',
+    'C100.COD_SIT', 'C100.SER', 'Número NF', 'Chave NF', 'C170.VL_ITEM', 'C100.VL_DOC'];
+  const chave = '52060433009911002506550120000007800267301615';
+  const nota = (numero: string, situacao: string, acesso: string, modelo = '55') =>
+    [cnpj, '2025-01', '1', '0', modelo, situacao, '1', numero, acesso, 'ignorar valor do item', '120'];
+  const cancelada = nota('2', '02', chave);
+  const previa = preparar(e, [cancelada, cancelada, nota('3', '04', chave), nota('4', '05', '')], {}, titulos);
+  expect(previa.linhas.slice(0, 3).map((l) => l.erro)).toEqual([true, true, true]);
+  expect(previa.notasNovas).toBe(1);
+
+  const valida = preparar(e, [cancelada, cancelada, nota('3', '04', '41180678393592000146558900000006041028190697'), nota('4', '05', 'ignorada')], {}, titulos);
+  expect(valida.pendencias).toBe(0);
+  expect(valida.notasNovas).toBe(3);
+  expect(valida.linhas.map((l) => l.resultado)).toEqual(['Incluir nota sem itens', 'Sem alterações', 'Incluir nota sem itens', 'Incluir nota sem itens']);
+  valida.aplicar();
+  const notas = listar(e, 'C100').slice(1);
+  expect(notas.map((n) => [get(n, 'COD_SIT'), get(n, 'VL_DOC'), n.filhos.length])).toEqual([['02', '', 0], ['04', '', 0], ['05', '', 0]]);
+  expect(get(notas[2], 'CHV_NFE')).toBe('');
+  expect(preparar(e, [cancelada], {}, titulos).linhas[0].resultado).toBe('Sem alterações');
+  desfazer();
+  expect(listar(e, 'C100')).toHaveLength(1);
+});
+
+it('preserva a nota existente com itens quando a planilha pede situação sem itens', () => {
+  const e = destino();
+  const cancelada = linha('1', '1', 'Automático', '0');
+  cancelada[cabecalhos.indexOf('C100.COD_SIT')] = '02';
+  const previa = preparar(e, [linha('1', '1', 'Alterar', '150'), cancelada, linha('2', '1', 'Incluir', '20', '20')]);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Pendência', 'Incluir nota e item']);
+  previa.aplicar(true);
+  const [original] = listar(e, 'C100');
+  expect([get(original, 'COD_SIT'), get(original.filhos[0], 'VL_ITEM')]).toEqual(['00', '100']);
+  desfazer();
 });

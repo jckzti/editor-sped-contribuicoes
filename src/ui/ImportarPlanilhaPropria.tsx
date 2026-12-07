@@ -14,9 +14,10 @@ const TAMANHO_PAGINA = 100;
 function resumoImportacao(previa: Previa) {
   const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar item');
   const inclusoes = previa.linhas.filter((l) => l.resultado === 'Incluir item' || l.resultado === 'Incluir nota e item');
-  const importadas = [...alteracoes, ...inclusoes];
+  const semItens = previa.linhas.filter((l) => l.resultado === 'Incluir nota sem itens');
+  const importadas = [...alteracoes, ...inclusoes, ...semItens];
   const cadastros = importadas.flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
-  return { alteracoes, inclusoes, importadas, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
+  return { alteracoes, inclusoes, semItens, importadas, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
 }
 
 function baixarRelatorio(nome: string, folha: string, previa: Previa) {
@@ -31,7 +32,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
   ], {
     'Alterações': aba(resumo.alteracoes),
-    'Inclusões': aba(resumo.inclusoes),
+    'Inclusões': aba([...resumo.inclusoes, ...resumo.semItens]),
     'Cadastros pendentes': {
       titulos: ['Linha no Excel', 'Estabelecimento', 'Período', 'Nota', 'Chave de acesso', 'Item', 'Cadastro', 'Código'],
       linhas: resumo.cadastros.map(({ linha: l, cadastro }) => [l.linha, l.cnpj, l.periodo, l.nota, l.chaveAcesso, l.item, cadastro.registro, cadastro.codigo]),
@@ -186,7 +187,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
-      <p>Selecione um Excel com uma linha por item. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>
+      <p>Selecione um Excel com uma linha por item ou por documento sem itens. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>
       <div className="planilha-arquivo-folha">
         <label>Arquivo Excel <input type="file" accept=".xlsx,.xls" disabled={lendo} onChange={async (ev) => {
           const selecionado = ev.currentTarget.files?.[0];
