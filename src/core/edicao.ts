@@ -730,6 +730,7 @@ export function excluirLinhasSemOperacao(linhas: LinhaQualquer[], opcoes: Opcoes
         res.excluidos++;
         break;
       case 'conta':
+      case 'unidade':
       case 'participante':
       case 'produto': {
         // cadastro em uso não sai (a remoção de órfãos continua automática no recálculo)
@@ -737,7 +738,8 @@ export function excluirLinhasSemOperacao(linhas: LinhaQualquer[], opcoes: Opcoes
         if (!uso) usos.set(l.e, (uso = usoAtual(l.e)));
         const cnpj = l.est?.campos[idx('0140', 'CNPJ')] ?? '';
         const cod = l.tipo === 'conta' ? l.reg.campos[idx('0500', 'COD_CTA')] ?? '' : l.reg.campos[1] ?? '';
-        if (l.tipo === 'conta' ? uso.contas.has(cod) : emUso(uso, cnpj, l.tipo === 'participante' ? 'part' : 'item', cod)) {
+        const tipoUso = l.tipo === 'unidade' ? 'unid' : l.tipo === 'participante' ? 'part' : 'item';
+        if (l.tipo === 'conta' ? uso.contas.has(cod) : emUso(uso, cnpj, tipoUso, cod)) {
           (res.recusados ??= []).push(`${descreverRegistro(l.reg)}: em uso nos documentos; não excluído.`);
           break;
         }

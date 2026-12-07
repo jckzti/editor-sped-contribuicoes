@@ -224,7 +224,7 @@ function camposCadastro(tipo: TipoCadastro): string[][] {
 
 export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, aoIncluir, versao }: {
   cfopNatBc: Readonly<Record<string, string>>;
-  escrituracoes: Escrituracao[]; cadastro?: '0150' | '0200' | '0500'; aoFechar: () => void; aoIncluir: () => void; versao: number;
+  escrituracoes: Escrituracao[]; cadastro?: '0150' | '0190' | '0200' | '0500'; aoFechar: () => void; aoIncluir: () => void; versao: number;
 }) {
   const destinos = useMemo(() => escrituracoes.flatMap((e) => [...indices(e).estabs].map(([cnpj]) => ({ e, cnpj }))), [escrituracoes]);
   const [destino, setDestino] = useState(0);
@@ -260,7 +260,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
         setPrevia({ ...prepararInclusao(e, cnpj, novos, documento, selecao), versao });
       if (cadastro) {
         resolver(cadastro, dadosCadastro);
-        if (cadastro === '0500' && novos[0]) novos[0].avulso = true;
+        if ((cadastro === '0500' || cadastro === '0190') && novos[0]) novos[0].avulso = true;
         preparar();
         return;
       }
@@ -369,7 +369,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
       {alvo && (cadastro ? <>
         {cadastro === '0200'
           ? <CamposProduto valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
-          : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={cadastro === '0500' ? CADASTROS_ITEM['0500'].campos : camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
+          : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={cadastro === '0500' || cadastro === '0190' ? CADASTROS_ITEM[cadastro].campos : camposCadastro(cadastro)} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
         {cadastro === '0200' && <BotaoCadastro rotulo="Unidade de inventário" valor={dadosCadastro.unidade ?? VAZIA} abrir={() => setSelecionandoCadastroItem({ tipo: '0190', item: 'inventario' })} />}
       </> : <>
         <label>O que incluir

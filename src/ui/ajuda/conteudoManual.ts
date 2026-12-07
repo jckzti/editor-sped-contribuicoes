@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 69;
+export const VERSAO_MANUAL = 70;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -455,6 +455,8 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
+      p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),
       p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
       p('Em **Plano de Contas (0500)**, **Importar do SPED Fiscal** traz contas dos TXT compatíveis com as escriturações abertas. A prévia ignora contas com o mesmo código e data já escriturados. Conta referencial e CNPJ específico podem ser preenchidos no editor. Após confirmar, use **Baixar relatório Excel** para conferir inclusões e recusas.'),
       p('Em **Cadastros**, use **Importar do SPED Fiscal** para trazer participantes (0150) e itens (0200) do TXT do mesmo estabelecimento e período. Códigos existentes são ignorados. Se faltar uma unidade de inventário, o editor também traz o 0190 correspondente do TXT. A coluna **Origem** identifica como o registro entrou e o botão **Baixar relatório Excel** lista os cadastros incluídos.'),
@@ -1087,6 +1089,7 @@ export const COBERTURA: {
         ['participante', 'cadastros'],
         ['produto', 'cadastros'],
         ['conta', 'cadastros'],
+        ['unidade', 'cadastros'],
       ] satisfies [TipoLinhaTodos, string][]
     ).map(([t, secao]) => [t, { secao, termo: ROTULO_TIPO[t] }]),
   ) as Record<TipoLinhaTodos, Mencao>,

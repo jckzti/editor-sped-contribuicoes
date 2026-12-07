@@ -28,8 +28,8 @@ export const TIPOS_LINHA: readonly TipoLinha[] = ['item', 'nota', 'frete', 'ener
 export type TipoLinhaDocumento = 'nfce' | 'servico' | 'imobDepreciacao' | 'imobAquisicao';
 export const TIPOS_LINHA_DOCUMENTO: readonly TipoLinhaDocumento[] = ['nfce', 'servico', 'imobDepreciacao', 'imobAquisicao'];
 /** Cadastros: participante (0150) e produto/serviço (0200), sob o 0140 de cada estabelecimento. */
-export type TipoLinhaCadastro = 'participante' | 'produto' | 'conta';
-export const TIPOS_LINHA_CADASTRO: readonly TipoLinhaCadastro[] = ['participante', 'produto', 'conta'];
+export type TipoLinhaCadastro = 'participante' | 'produto' | 'conta' | 'unidade';
+export const TIPOS_LINHA_CADASTRO: readonly TipoLinhaCadastro[] = ['participante', 'produto', 'conta', 'unidade'];
 /** Todos os tipos de linha. */
 export type TipoLinhaTodos = TipoLinha | TipoLinhaDocumento | TipoLinhaCadastro;
 export const TIPOS_LINHA_TODOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO, ...TIPOS_LINHA_CADASTRO];
@@ -46,6 +46,7 @@ export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
   imobDepreciacao: 'Imobilizado — crédito sobre depreciação (F120)',
   imobAquisicao: 'Imobilizado — crédito sobre aquisição (F130)',
   conta: 'Plano de Contas (0500)',
+  unidade: 'Unidades Medida (0190)',
   participante: 'Participantes (0150)',
   produto: 'Produtos e serviços (0200)',
 };
@@ -53,7 +54,7 @@ export const ROTULO_TIPO_LINHA: Record<TipoLinhaTodos, string> = {
 /** Registro principal de cada tipo de linha. */
 export const REG_PRINCIPAL: Record<TipoLinhaTodos, string> = {
   item: 'C170', nota: 'C100', frete: 'D100', energia: 'C500', f100: 'F100',
-  nfce: 'C175', servico: 'A170', imobDepreciacao: 'F120', imobAquisicao: 'F130', participante: '0150', produto: '0200', conta: '0500',
+  nfce: 'C175', servico: 'A170', imobDepreciacao: 'F120', imobAquisicao: 'F130', participante: '0150', produto: '0200', conta: '0500', unidade: '0190',
 };
 /** Registros de PIS/COFINS pareados (frete e energia). */
 export const REG_COMPLEMENTO: Partial<Record<TipoLinhaTodos, { pis: string; cofins: string }>> = {
@@ -146,6 +147,8 @@ const ROTULOS: Record<string, string> = {
 
 /** Rótulos específicos por registro (prevalecem sobre os genéricos). */
 const ROTULOS_REG: Record<string, string> = {
+  '0190.UNID': 'Código da unidade',
+  '0190.DESCR': 'Descrição',
   '0500.DT_ALT': 'Data da alteração',
   '0500.COD_NAT_CC': 'Natureza',
   '0500.IND_CTA': 'Tipo de conta',
@@ -348,7 +351,7 @@ function construirCatalogo(tipo: TipoLinhaTodos): Catalogo {
   // registro principal (no cadastro, o código não é editável: renomear exigiria mexer em todos os documentos)
   for (const campo of camposDe(principal)) {
     const i = idx(principal, campo);
-    const editavel = !(cadastro && (campo === 'COD_PART' || campo === 'COD_ITEM' || campo === 'COD_CTA'));
+    const editavel = !(cadastro && (campo === 'COD_PART' || campo === 'COD_ITEM' || campo === 'COD_CTA' || tipo === 'unidade' && campo === 'UNID'));
     add(colunaCampo(principal, campo, 'registro', editavel), (l) => l.reg.campos[i] ?? '');
   }
 
@@ -499,6 +502,7 @@ function montar(e: Escrituracao, tipo: TipoLinhaTodos): LinhaQualquer[] {
     case 'conta':
       for (const b of blocos(e, '0001')) for (const r of b.filhos) if (r.reg === '0500') out.push({ tipo, e, reg: r, doc: r, est: null });
       break;
+    case 'unidade':
     case 'participante':
     case 'produto': {
       const reg = REG_PRINCIPAL[tipo];

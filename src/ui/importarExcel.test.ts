@@ -150,3 +150,19 @@ it('exporta, inclui e atualiza o Plano de Contas pelo Excel', () => {
   desfazer();
   expect(listar(e, '0500')).toHaveLength(0);
 });
+
+it('edita a descrição e inclui unidade 0190 pelo Excel no estabelecimento escolhido', () => {
+  const e = escrituracao();
+  const p = planilha(e, 'Cadastros', 'unidade');
+  const descricao = p.titulos.findIndex((c) => c.endsWith('[0190.DESCR]'));
+  XLSX.utils.sheet_add_aoa(p.pasta.Sheets.Cadastros, [['Unidade revisada']], { origin: { r: 1, c: descricao } });
+  p.acrescentar('Novos cadastros', { 'CNPJ estabelecimento': cnpj, 'Período': '2025-01', UNID: 'KG', DESCR: 'Quilograma' });
+  const previa = p.previa();
+  expect(previa.erros).toEqual([]);
+  previa.aplicar();
+  expect(linhasDe(e, 'unidade').map((l) => [get(l.reg, 'DESCR'), l.est?.reg, l.reg.origemInclusao])).toEqual([
+    ['Unidade revisada', '0140', undefined], ['Quilograma', '0140', 'excel'],
+  ]);
+  desfazer();
+  expect(listar(e, '0190').map((r) => get(r, 'DESCR'))).toEqual(['UNIDADE']);
+});

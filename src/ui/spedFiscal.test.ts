@@ -327,3 +327,25 @@ it('importa contas 0500 por código e data sem remover contas avulsas nem duplic
   expect(linhasDe(e, 'conta')).toHaveLength(1);
   desfazer();
 });
+
+it('importa apenas o 0190 avulso, descarta duplicatas no lote e preserva unidades sem uso', () => {
+  const e = destino();
+  prepararInclusao(e, cnpj, [{ tipo: '0190', avulso: true, valores: { UNID: 'CX', DESCR: 'Caixa local' } }]).confirmar();
+  const bytes = utf8([
+    `|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', '|0190|CX|Caixa do Fiscal|', '|0190|KG|Quilograma|', '|0190|L|', '|0190|LONGAAA|Inválida|',
+    produto, '|0990|7|', '|9999|9|',
+  ]);
+  const previa = prepararLoteSpedFiscal([{ nome: 'unidades.txt', bytes }, { nome: 'copia.txt', bytes }], [e], [], 'unidades');
+  expect(previa.arquivos[0].previa).toMatchObject({ prontas: 1, duplicadas: 1 });
+  expect(previa.arquivos[0].previa?.recusados.map((r) => r.numero)).toEqual(['L', 'LONGAAA']);
+  expect(previa.arquivos[1].previa).toMatchObject({ prontas: 0, duplicadas: 2 });
+  previa.aplicar();
+  expect(linhasDe(e, 'unidade').map((l) => [get(l.reg, 'DESCR'), valor(l, 'origemInclusao')])).toEqual([
+    ['Caixa local', 'Manual'], ['Quilograma', 'SPED Fiscal'],
+  ]);
+  expect(listar(e, '0200')).toHaveLength(0);
+  desfazer();
+  expect(linhasDe(e, 'unidade')).toHaveLength(1);
+  desfazer();
+});

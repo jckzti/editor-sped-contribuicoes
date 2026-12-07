@@ -11,8 +11,9 @@ import { fixarResiduosAtuais } from '../core/totais';
 import { pendenciaDocumentoSpedFiscal, pendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { cnpjValido, periodoIso, spedParaIso } from '../core/util';
 
-export type TipoSpedFiscal = 'nota' | 'frete' | 'energia' | 'cadastros' | 'contas';
-const REG_CADASTRO = { '0150': 'COD_PART', '0200': 'COD_ITEM' } as const;
+export type TipoSpedFiscal = 'nota' | 'frete' | 'energia' | 'cadastros' | 'contas' | 'unidades';
+const REG_CADASTRO = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0190': 'UNID' } as const;
+const CADASTRO_ESTAB = { '0150': 'part', '0200': 'item', '0190': 'unid' } as const;
 
 interface NotaFiscal { nota: Registro; linha: number; operacao: string }
 interface ArquivoFiscal {
@@ -64,7 +65,7 @@ export function lerSpedFiscal(bytes: Uint8Array, tipo: TipoSpedFiscal = 'nota'):
     if (reg === bloco + '990') { dentroDoBloco = false; nota = null; continue; }
     const dados: Registro = { reg, campos: partes, filhos: [], pai: null };
     if (Object.hasOwn(cadastros, reg)) cadastros[reg as keyof typeof cadastros].set(partes[1], dados);
-    if (dentroDoBlocoZero && (tipo === 'contas' ? reg === '0500' : tipo === 'cadastros' && Object.hasOwn(REG_CADASTRO, reg))) arquivo.cadastros.push({ nota: dados, linha: i + 1 });
+    if (dentroDoBlocoZero && (tipo === 'contas' ? reg === '0500' : tipo === 'unidades' ? reg === '0190' : tipo === 'cadastros' && (reg === '0150' || reg === '0200'))) arquivo.cadastros.push({ nota: dados, linha: i + 1 });
     if (!regDoc || !dentroDoBloco) continue;
     if (reg === regDoc) {
       // O C500 da EFD ICMS/IPI tem posições diferentes do C500 das Contribuições.
@@ -304,13 +305,14 @@ function prepararContasFiscais(arquivo: ArquivoFiscal, destino: Escrituracao) {
 
 function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao, outras: Escrituracao[]) {
   const cad = indices(destino).estabs.get(arquivo.cnpj)!;
-  const codigos = { '0150': new Set(cad.part.keys()), '0200': new Set(cad.item.keys()) };
+  const codigos = { '0150': new Set(cad.part.keys()), '0200': new Set(cad.item.keys()), '0190': new Set(cad.unid.keys()) };
   for (const e of outras) {
     if (e.periodo !== arquivo.periodo) continue;
     const outro = indices(e).estabs.get(arquivo.cnpj);
     if (!outro) continue;
     for (const codigo of outro.part.keys()) codigos['0150'].add(codigo);
     for (const codigo of outro.item.keys()) codigos['0200'].add(codigo);
+    for (const codigo of outro.unid.keys()) codigos['0190'].add(codigo);
   }
 
   const pendentes: RegistroFiscalRecusado[] = [];
@@ -320,10 +322,11 @@ function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao,
     const reg = nota.reg as keyof typeof REG_CADASTRO;
     const numero = ler(nota, REG_CADASTRO[reg]);
     if (numero && codigos[reg].has(numero)) { duplicadas++; continue; }
-    const nome = ler(nota, reg === '0150' ? 'NOME' : 'DESCR_ITEM');
+    const nome = ler(nota, reg === '0150' ? 'NOME' : reg === '0190' ? 'DESCR' : 'DESCR_ITEM');
     const unidade = reg === '0200' ? ler(nota, 'UNID_INV') : '';
     const faltaUnidade = reg === '0200' && (!unidade || (!cad.unid.has(unidade) && !ler(arquivo.unidades.get(unidade), 'DESCR')));
-    const motivo = !numero ? 'Código não informado.' : !nome ? 'Nome ou descrição não informado.' : faltaUnidade
+    const codigoUnidade = reg === '0190' ? normalizarCampo('0190', 'UNID', numero) : null;
+    const motivo = codigoUnidade && 'erro' in codigoUnidade ? codigoUnidade.erro : !numero ? 'Código não informado.' : !nome ? 'Nome ou descrição não informado.' : faltaUnidade
       ? `Unidade de inventário ${unidade || '(vazia)'} sem cadastro 0190.` : '';
     if (motivo) pendentes.push({ linha, registro: reg, numero, motivo });
     else { codigos[reg].add(numero); prontas.push({ nota, linha }); }
@@ -338,7 +341,7 @@ function prepararCadastrosAvulsos(arquivo: ArquivoFiscal, destino: Escrituracao,
       return prontas.map(({ nota, linha }) => {
         const reg = nota.reg as keyof typeof REG_CADASTRO;
         const codigo = ler(nota, REG_CADASTRO[reg]);
-        if ((reg === '0150' ? atual.part : atual.item).has(codigo)) {
+        if (atual[CADASTRO_ESTAB[reg]].has(codigo)) {
           throw new Error('Os cadastros mudaram desde a prévia. Abra o TXT novamente para revisar.');
         }
         if (reg === '0200') {
@@ -369,7 +372,7 @@ function prepararArquivoFiscal(arquivo: ArquivoFiscal, destino: Escrituracao, ab
   outras: Escrituracao[], tipo: TipoSpedFiscal, manterNaSimulacao = false) {
   const frete = tipo === 'frete';
   if (tipo === 'contas') return prepararContasFiscais(arquivo, destino);
-  if (tipo === 'cadastros') return prepararCadastrosAvulsos(arquivo, destino, [...abertas, ...outras].filter((e) => e !== destino));
+  if (tipo === 'cadastros' || tipo === 'unidades') return prepararCadastrosAvulsos(arquivo, destino, [...abertas, ...outras].filter((e) => e !== destino));
   const regDoc = REGISTRO_FISCAL[tipo];
   const regEstab = frete ? 'D010' : 'C010';
   const duplicadas: NotaFiscal[] = [];
@@ -493,7 +496,7 @@ export function prepararLoteSpedFiscal(entradas: EntradaSpedFiscal[], abertas: E
     }
     // A próxima prévia enxerga os registros inseridos pelos arquivos anteriores.
     const previa = prepararArquivoFiscal(arquivo, destino, abertas, outras, tipo, true);
-    if (tipo === 'cadastros' || tipo === 'contas') previa.aplicar();
+    if (tipo === 'cadastros' || tipo === 'contas' || tipo === 'unidades') previa.aplicar();
     return { nome, previa };
   }));
   return {

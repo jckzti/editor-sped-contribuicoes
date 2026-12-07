@@ -99,7 +99,7 @@ export function incluirCadastro(e: Escrituracao, cnpj: string, { tipo, valores, 
   const pai = tipo === '0500' ? e.raiz.filhos.find((r) => r.reg === '0001') : indices(e).estabs.get(cnpj)?.r0140;
   if (!pai) throw new Error('Estabelecimento indisponível para cadastro.');
   const registro = novoRegistro(tipo, campos);
-  if (tipo !== '0500' || avulso) registro.cadastroAvulso = true;
+  if (avulso || (tipo !== '0500' && tipo !== '0190')) registro.cadastroAvulso = true;
   registro.origemInclusao = 'manual';
   inserir(e, pai, registro);
   return registro;

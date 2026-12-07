@@ -160,7 +160,7 @@ export function sincronizarCadastros(e: Escrituracao): Aviso[] {
     for (const f of [...r0140.filhos]) {
       if (f.reg !== '0190') continue;
       const cod = f.campos[I.unid];
-      if (!usado.unid.has(cod) && (origEstab.unid.has(cod) || f.estado === 'novo')) {
+      if (!usado.unid.has(cod) && !f.cadastroAvulso && (origEstab.unid.has(cod) || f.estado === 'novo')) {
         st.removidosCadastro.set(chaveRemovido('0190', cnpj, cod), { registro: f, pai: r0140 });
         remover(e, f);
       }
