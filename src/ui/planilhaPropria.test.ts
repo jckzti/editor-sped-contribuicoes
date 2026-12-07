@@ -29,11 +29,11 @@ function linha(nota: string, item: string, acao: string, valor: string, total = 
     total, valor, '1101', '50', '50', 'UN'];
 }
 
-function preparar(e: ReturnType<typeof destino>, linhas: (string | number)[][], acoes = {}, titulos = cabecalhos) {
+function preparar(e: ReturnType<typeof destino>, linhas: (string | number)[][], acoes = {}, titulos = cabecalhos, tratamentos: Parameters<typeof prepararPlanilhaPropria>[4] = {}) {
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...linhas]), 'Itens');
   const folha = lerFolhaPropria(pasta, 'Itens');
-  return prepararPlanilhaPropria(folha, sugerirMapa(folha.titulos), [e], acoes);
+  return prepararPlanilhaPropria(folha, sugerirMapa(folha.titulos), [e], acoes, tratamentos);
 }
 
 it('aplica edição, novo item com sequencial livre e nova nota a partir da mesma folha e desfaz tudo', () => {
@@ -99,7 +99,7 @@ it('normaliza datas, chaves e códigos com correspondência única e informa cad
   nova[0] = 'ITEM/SEM';
   nova[10] = 'FOR-SEM';
   nova[12] = '11:01:2025';
-  const previa = preparar(e, [existentes, nova], {}, [...cabecalhos, 'Chave NF']);
+  const previa = preparar(e, [existentes, nova], {}, [...cabecalhos, 'Chave NF'], { 3: { acao: 'ignorar' } });
   expect(previa.pendencias).toBe(0);
   expect(previa.linhas[0]).toMatchObject({ resultado: 'Alterar item', cadastros: [] });
   expect(previa.linhas[1].cadastros).toEqual([{ registro: '0150', codigo: 'FOR-SEM' }, { registro: '0200', codigo: 'ITEM/SEM' }]);
@@ -108,6 +108,30 @@ it('normaliza datas, chaves e códigos com correspondência única e informa cad
   expect([get(criada, 'DT_DOC'), get(criada, 'COD_PART'), get(criada.filhos[0], 'COD_ITEM')]).toEqual(['11012025', 'FOR-SEM', 'ITEM/SEM']);
   expect(listar(e, '0150')).toHaveLength(1);
   expect(listar(e, '0200')).toHaveLength(1);
+  desfazer();
+});
+
+it('corrige cadastros compartilhados, libera só o item ignorado e bloqueia código obrigatório vazio', () => {
+  const e = destino();
+  const primeiro = linha('2', '1', 'Incluir', '20', '20');
+  const segundo = linha('2', '2', 'Incluir', '20', '20');
+  const semCodigo = linha('2', '3', 'Incluir', '20', '20');
+  primeiro[20] = segundo[20] = 'KG';
+  semCodigo[0] = '';
+  const linhas = [primeiro, segundo, semCodigo];
+  const previa = preparar(e, linhas, {}, cabecalhos, { 2: { acao: 'ignorar' }, 4: { acao: 'ignorar' } });
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Incluir nota e item', 'Pendência', 'Pendência']);
+  expect(previa.linhas[1].cadastros).toEqual([{ registro: '0190', codigo: 'KG' }]);
+  expect(previa.linhas[2].naoIgnoravel).toBe(true);
+  previa.aplicar(true);
+  expect(listar(e, 'C100')[1].filhos.map((r) => get(r, 'NUM_ITEM'))).toEqual(['1']);
+  desfazer();
+
+  inserirFilho(listar(e, '0140')[0], novoRegistro('0190', { UNID: 'KG', DESCR: 'Quilograma' }));
+  const corrigida = preparar(e, linhas, {}, cabecalhos, { 4: { codigos: { '0200': 'I1' } } });
+  expect(corrigida.pendencias).toBe(0);
+  corrigida.aplicar();
+  expect(listar(e, 'C100')[1].filhos.map((r) => get(r, 'NUM_ITEM'))).toEqual(['1', '2', '3']);
   desfazer();
 });
 

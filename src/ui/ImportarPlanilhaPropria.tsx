@@ -1,15 +1,56 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
-import type { Escrituracao } from '../core/modelo';
+import { get, leiaute, type Escrituracao } from '../core/modelo';
+import { indices } from '../core/cadastros';
+import { Campos } from './IncluirRegistro';
+import { codigoCadastro, nomeCadastro, opcoesCadastro, prepararInclusao, type Valores } from './inclusaoManual';
 import { exportarExcel } from './exportarExcel';
-import { spedParaBr } from '../core/util';
+import { periodoIso, spedParaBr } from '../core/util';
 import { aplicarMapeamentoNomeado, excluirMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
 import { Dialogo } from './Dialogo';
-import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
+import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa, type AcaoPendencia, type PendenciaCadastroPlanilha, type TratamentoPendencia } from './planilhaPropria';
 
 type Acao = keyof typeof ACOES_PLANILHA;
 type Previa = ReturnType<typeof prepararPlanilhaPropria>;
 const TAMANHO_PAGINA = 100;
+const ACOES_PENDENCIA = { corrigir: 'Corrigir', ignorar: 'Ignorar' } as const;
+type Correcao = PendenciaCadastroPlanilha & { linha: number; cnpj: string; periodo: string };
+
+function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
+  correcao: Correcao; destino: Escrituracao; aoSalvar: (codigo: string, criou: boolean) => void; aoFechar: () => void;
+}) {
+  const { registro, cnpj, periodo, codigo } = correcao;
+  const campoCodigo = codigoCadastro[registro];
+  const [valores, setValores] = useState<Valores>({ [campoCodigo]: codigo });
+  const [erro, setErro] = useState('');
+  const campos = leiaute.registros[registro].campos.slice(1)
+    .filter((campo) => (!codigo || campo.nome !== campoCodigo) && campo.nome !== 'UNID_INV')
+    .map((campo) => [campo.nome, campo.nome === campoCodigo ? 'Código *' : campo.descricao + (campo.obrig === 'S' ? ' *' : ''), campo.nome === 'DT_ALT' ? 'date' : '']);
+  const unidades = opcoesCadastro(destino, cnpj, '0190');
+  const salvar = () => {
+    try {
+      const normalizado = normalizarCampo(registro, campoCodigo, valores[campoCodigo] ?? '');
+      if ('erro' in normalizado) throw new Error(normalizado.erro);
+      const codigoFinal = normalizado.valor;
+      if (!codigoFinal) throw new Error('Informe o código do cadastro.');
+      const existente = opcoesCadastro(destino, cnpj, registro)?.has(codigoFinal);
+      if (!existente) prepararInclusao(destino, cnpj, [{ tipo: registro, valores, avulso: true }]).confirmar();
+      aoSalvar(codigoFinal, !existente);
+    } catch (e) { setErro((e as Error).message); }
+  };
+  return <Dialogo titulo={'Correção · ' + nomeCadastro[registro] + ' (' + registro + ')'}
+    subtitulo={cnpj + ' · ' + periodo + (codigo ? ' · Código ' + codigo : '')} aoFechar={aoFechar}
+    rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar e reavaliar</button></>}>
+    <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />
+    {registro === '0200' && <label>Unidade de inventário *
+      <select value={valores.UNID_INV ?? ''} onChange={(ev) => setValores({ ...valores, UNID_INV: ev.currentTarget.value })}>
+        <option value="">Selecione</option>
+        {[...unidades ?? []].map(([unidade, reg]) => <option key={unidade} value={unidade}>{unidade} · {get(reg, 'DESCR')}</option>)}
+      </select>
+    </label>}
+    {erro && <p role="alert" className="aviso erro">{erro}</p>}
+  </Dialogo>;
+}
 
 function resumoImportacao(previa: Previa) {
   const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar item');
@@ -73,6 +114,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   }, [acaoMapa]);
   const [avisoMapa, setAvisoMapa] = useState('');
   const [acoes, setAcoes] = useState<Partial<Record<number, Acao>>>({});
+  const [tratamentos, setTratamentos] = useState<Partial<Record<number, TratamentoPendencia>>>({});
+  const [correcao, setCorrecao] = useState<Correcao>();
   const [versaoPrevia, setVersaoPrevia] = useState<number>();
   const [lembrar, setLembrar] = useState(true);
   const [filtro, setFiltro] = useState('');
@@ -83,14 +126,23 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const previaAtiva = versaoPrevia !== undefined;
   const analise = useMemo(() => {
     if (conclusao || !folha || versaoPrevia !== versao) return null;
-    try { return { previa: prepararPlanilhaPropria(folha, mapa, escrituracoes, acoes) }; }
+    try { return { previa: prepararPlanilhaPropria(folha, mapa, escrituracoes, acoes, tratamentos) }; }
     catch (e) { return { erro: (e as Error).message }; }
-  }, [conclusao, folha, mapa, escrituracoes, acoes, versao, versaoPrevia]);
+  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia]);
   const previa = analise?.previa;
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
-  const linhas = previa?.linhas.filter((l) => !filtro || l.resultado === filtro) ?? [];
-  const resultados = previa ? [...new Set(previa.linhas.map((l) => l.resultado))] : [];
+  const pendentes = previa?.linhas.filter((l) => l.erro || l.cadastros?.length) ?? [];
+  const linhas = previa?.linhas.filter((l) => !filtro || (filtro === 'Pendência' ? l.erro || l.cadastros?.length : l.resultado === filtro)) ?? [];
+  const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
+  const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length / TAMANHO_PAGINA) - 1));
+  const definirAcao = (linhasAlvo: typeof linhas, acao: AcaoPendencia) => {
+    setTratamentos((anteriores) => {
+      const novos = { ...anteriores };
+      for (const l of linhasAlvo) if (l.linha) novos[l.linha] = { ...novos[l.linha], acao };
+      return novos;
+    });
+  };
   const aplicar = () => {
     if (!previa || !resumo?.importadas.length || conclusao || versaoPrevia !== versao) return;
     try {
@@ -138,6 +190,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     setAvisoMapa('');
     setVersaoPrevia(undefined);
     setAcoes({});
+    setTratamentos({});
     setFolha(undefined);
     setErro('');
     try {
@@ -146,6 +199,23 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       setMapa(mapaInicial(dados.titulos));
     } catch (e) { setErro((e as Error).message); }
   };
+
+  const destinoCorrecao = correcao && escrituracoes.find((e) =>
+    periodoIso(e.periodo) === correcao.periodo && indices(e).estabs.has(correcao.cnpj));
+  if (correcao && destinoCorrecao && versaoPrevia === versao) {
+    return <CorrigirCadastroPlanilha correcao={correcao} destino={destinoCorrecao} aoFechar={() => setCorrecao(undefined)}
+      aoSalvar={(codigo, criou) => {
+        if (!correcao.codigo) setTratamentos((anteriores) => ({
+          ...anteriores,
+          [correcao.linha]: { ...anteriores[correcao.linha], codigos: { ...anteriores[correcao.linha]?.codigos, [correcao.registro]: codigo } },
+        }));
+        setCorrecao(undefined);
+        if (criou) {
+          setVersaoPrevia(versao + 1);
+          aoImportar();
+        }
+      }} />;
+  }
 
   return <Dialogo titulo="Importar planilha própria" tamanho="largo" aoFechar={acaoMapa ? fecharCaixaMapa : aoFechar} rodape={<>
     <button onClick={aoFechar}>{conclusao ? 'Fechar' : 'Cancelar'}</button>
@@ -279,30 +349,51 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         {previa.linhas.filter((l) => l.resultado === 'Alterar item').length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s) · {previa.pendencias} linha(s) não apta(s)
       </p>
       {!!resumo.cadastros.length && <p className="aviso alerta">{resumo.cadastros.length} vínculo(s) de cadastro pendente(s). As linhas aptas serão importadas com os códigos informados.</p>}
+      <div className="barra-secao envolve">
       <label>Exibir <select value={filtro} onChange={(ev) => { setFiltro(ev.currentTarget.value); setPagina(0); }}>
         <option value="">Todas as linhas</option>
         {resultados.map((r) => <option key={r}>{r}</option>)}
       </select></label>
+      {!!pendentes.length && <label>Ação geral <select value="" onChange={(ev) => {
+        const acao = ev.currentTarget.value as AcaoPendencia;
+        if (acao) definirAcao(pendentes, acao);
+      }}>
+        <option value="">Selecione</option>
+        <option value="ignorar">Ignorar todas</option>
+        <option value="corrigir">Corrigir todos</option>
+      </select></label>}
+      </div>
       {!linhas.length && <p>Nenhuma linha nesta categoria.</p>}
       <div className="participantes-lista"><table>
-        <thead><tr><th>Linha</th><th>Nota / item</th><th>Ação solicitada</th><th>Resultado</th><th>Detalhe</th></tr></thead>
-        <tbody>{linhas.slice(pagina * TAMANHO_PAGINA, (pagina + 1) * TAMANHO_PAGINA).map((l, i) => <tr key={i}>
+        <thead><tr><th>Linha</th><th>Nota / item</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+        <tbody>{linhas.slice(paginaAtual * TAMANHO_PAGINA, (paginaAtual + 1) * TAMANHO_PAGINA).map((l, i) => <tr key={i}>
           <td>{l.linha || '—'}</td><td>{l.nota} / {l.item || '—'}</td>
-          <td>{!!l.linha && <select aria-label={'Ação da linha ' + l.linha} value={l.acao} onChange={(ev) => {
+          <td>{!!l.linha && (l.erro || !!l.cadastros?.length ? <select aria-label={'Ação a realizar na linha ' + l.linha}
+            value={tratamentos[l.linha]?.acao ?? 'corrigir'} onChange={(ev) => definirAcao([l], ev.currentTarget.value as AcaoPendencia)}>
+            {Object.entries(ACOES_PENDENCIA).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+          </select> : <select aria-label={'Ação da linha ' + l.linha} value={l.acao} onChange={(ev) => {
             const acao = ev.currentTarget.value as Acao;
             setAcoes((anterior) => ({ ...anterior, [l.linha]: acao }));
             setPagina(0);
           }}>
             {!Object.hasOwn(ACOES_PLANILHA, l.acao) && <option value={l.acao}>Ação inválida</option>}
             {Object.entries(ACOES_PLANILHA).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-          </select>}</td>
-          <td>{l.resultado}</td><td>{l.detalhe}{!l.erro && l.cadastros?.map(({ registro, codigo }) => <div key={registro}>{registro} sem cadastro: {codigo}</div>)}</td>
+          </select>)}</td>
+          <td>{!l.erro && l.cadastros?.length ? 'Importar com pendência' : l.resultado}</td>
+          <td>{(!l.erro || !l.cadastros?.length) && l.detalhe}
+            {l.cadastros?.map((cadastro) => <div className="barra-secao envolve" key={cadastro.registro}>
+              <span>{nomeCadastro[cadastro.registro]} ({cadastro.registro}){cadastro.codigo ? ' sem cadastro: ' + cadastro.codigo : ' · informe o código'}</span>
+              <button disabled={tratamentos[l.linha]?.acao === 'ignorar'}
+                onClick={() => setCorrecao({ ...cadastro, linha: l.linha, cnpj: l.cnpj, periodo: l.periodo })}>Correção</button>
+            </div>)}
+            {l.erro && tratamentos[l.linha]?.acao === 'ignorar' && <div>Corrija os dados obrigatórios ou o conflito para importar esta linha.</div>}
+          </td>
         </tr>)}</tbody>
       </table></div>
       {linhas.length > TAMANHO_PAGINA && <div className="barra-secao envolve">
-        <button disabled={!pagina} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-        <span>Página {pagina + 1} de {Math.ceil(linhas.length / TAMANHO_PAGINA)}</span>
-        <button disabled={(pagina + 1) * TAMANHO_PAGINA >= linhas.length} onClick={() => setPagina(pagina + 1)}>Próxima</button>
+        <button disabled={!paginaAtual} onClick={() => setPagina(paginaAtual - 1)}>Anterior</button>
+        <span>Página {paginaAtual + 1} de {Math.ceil(linhas.length / TAMANHO_PAGINA)}</span>
+        <button disabled={(paginaAtual + 1) * TAMANHO_PAGINA >= linhas.length} onClick={() => setPagina(paginaAtual + 1)}>Próxima</button>
       </div>}
       <p className="fraco">Campos vazios preservam os dados existentes. Linhas não aptas ficam de fora do lote e aparecem no relatório.</p>
     </>}

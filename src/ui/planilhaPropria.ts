@@ -122,9 +122,12 @@ export function sugerirMapa(titulos: string[], atual: string[] = []) {
   return sugestoes.map((id, i) => atual[i] || (sugestoes.indexOf(id) === sugestoes.lastIndexOf(id) ? id : ''));
 }
 
-export interface PendenciaCadastroPlanilha { registro: '0150' | '0200'; codigo: string }
+export type AcaoPendencia = 'ignorar' | 'corrigir';
+export interface PendenciaCadastroPlanilha { registro: '0150' | '0200' | '0190' | '0500'; codigo: string }
+export type TratamentoPendencia = { acao?: AcaoPendencia; codigos?: Partial<Record<PendenciaCadastroPlanilha['registro'], string>> };
+const CAMPO_CADASTRO_PLANILHA = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0190': 'UNID', '0500': 'COD_CTA' } as const;
 interface LinhaPrevia {
-  cnpj: string; periodo: string; chaveAcesso: string; cadastros?: PendenciaCadastroPlanilha[]; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
+  cnpj: string; periodo: string; chaveAcesso: string; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
 interface Grupo {
   e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean;
   cabecalho: Campos; edicoes: PassoEdicao[]; novos: Campos[];
@@ -194,7 +197,7 @@ function exigirCampos(reg: Reg, campos: Campos) {
   if (faltam.length) throw new Error('Campos obrigatórios em ' + reg + ': ' + faltam.map((c) => c.nome).join(', ') + '.');
 }
 
-export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: Escrituracao[], acoes: Partial<Record<number, Acao>> = {}) {
+export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: Escrituracao[], acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
   const selecionados = mapa.filter(Boolean);
   if (selecionados.some((id) => !IDS.has(id)) || new Set(selecionados).size !== selecionados.length) {
     throw new Error('Use cada campo do editor uma única vez no mapeamento.');
@@ -317,6 +320,11 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       if (!posicoes.has('C170.NUM_ITEM')) throw new Error('Mapeie o número sequencial para documentos com itens.');
       const cab = lerCampos(origem, mapa, 'C100');
       const dados = lerCampos(origem, mapa, 'C170');
+      const tratamento = tratamentos[origem.linha];
+      for (const [registro, codigo] of Object.entries(tratamento?.codigos ?? {})) {
+        const reg = registro as PendenciaCadastroPlanilha['registro'];
+        (reg === '0150' ? cab : dados)[CAMPO_CADASTRO_PLANILHA[reg]] = codigo;
+      }
       const cad = indices(e).estabs.get(cnpj)!;
       const codPartInformado = cab.COD_PART ?? '';
       const codItemInformado = dados.COD_ITEM ?? '';
@@ -326,7 +334,12 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       if (!/^\d+$/.test(numero) || numero === '0') throw new Error('Informe um número sequencial de item maior que zero.');
       dados.NUM_ITEM = numero;
       const campoNota = (c: string) => cab[c] ?? '';
-      if (!acesso && (!CHAVE_NOTA.every((c) => posicoes.has('C100.' + c)) || !chaveCompleta(campoNota))) {
+      if (!acesso && !cab.COD_PART && CHAVE_NOTA.every((c) => c === 'COD_PART' || c === 'SER' || campoNota(c))) {
+        const cadastros: PendenciaCadastroPlanilha[] = [{ registro: '0150', codigo: '' }];
+        return { ...previa, item: numero, cadastros, naoIgnoravel: true, resultado: 'Pendência',
+          detalhe: 'Informe o código do participante para identificar a nota.', erro: true };
+      }
+      if (!acesso && (!CHAVE_NOTA.every((c) => posicoes.has('C100.' + c) || (c === 'COD_PART' && tratamento?.codigos?.['0150'])) || !chaveCompleta(campoNota))) {
         throw new Error('Preencha os campos da chave da nota sem acesso. A série pode ficar vazia quando não existir.');
       }
       const chave = prefixo + (acesso ? 'acesso:' + acesso : 'numero:' + numeroNota(campoNota));
@@ -383,10 +396,15 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       const participante = campoDestino('COD_PART');
       const produto = dados.COD_ITEM ?? (item ? get(item, 'COD_ITEM') : '');
       if (participante && !cad.part.has(participante)) cadastros.push({ registro: '0150', codigo: participante });
-      if (produto && !cad.item.has(produto)) cadastros.push({ registro: '0200', codigo: produto });
-      if (dados.UNID && !cad.unid.has(dados.UNID)) throw new Error('Cadastre a unidade (0190) neste estabelecimento.');
+      if (!produto || !cad.item.has(produto)) cadastros.push({ registro: '0200', codigo: produto });
+      if (dados.UNID && !cad.unid.has(dados.UNID)) cadastros.push({ registro: '0190', codigo: dados.UNID });
       if (dados.COD_NAT && !cad.nat.has(dados.COD_NAT)) throw new Error('Cadastre a natureza da operação (0400) neste estabelecimento.');
-      if (dados.COD_CTA && !indices(e).contas.has(dados.COD_CTA)) throw new Error('Cadastre a conta contábil (0500) nesta escrituração.');
+      if (dados.COD_CTA && !indices(e).contas.has(dados.COD_CTA)) cadastros.push({ registro: '0500', codigo: dados.COD_CTA });
+      if (cadastros.length && (!produto || tratamento?.acao !== 'ignorar')) {
+        const detalhe = cadastros.map(({ registro, codigo }) => codigo ? registro + ' sem cadastro: ' + codigo
+          : 'Informe o campo ' + CAMPO_CADASTRO_PLANILHA[registro] + '.').join(' · ');
+        return { ...previa, item: numero, cadastros, naoIgnoravel: !produto, resultado: 'Pendência', detalhe, erro: true };
+      }
       if (!item) exigirCampos('C170', dados);
       const edicoes = item ? Object.entries(dados).filter(([campo, v]) => campo !== 'NUM_ITEM' && mudouCampo(item, campo, v))
         .map(([campo, valor]) => ({ e, r: item, campo, valor })) : [];
