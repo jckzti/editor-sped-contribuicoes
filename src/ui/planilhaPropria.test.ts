@@ -204,3 +204,20 @@ it('mostra e grava CST ICMS com três dígitos sem preencher campos vazios nem t
   desfazer();
   expect(preparar(e, [[...linha('1', '1', 'Alterar', '100'), 1234]], {}, titulos).pendencias).toBe(1);
 });
+
+it('formata COD_SIT do C100 em dois dígitos e valida a situação após o preenchimento', () => {
+  expect(['0', '1', '00', '', '123'].map((v) => formatoPlanilha('C100.COD_SIT', v))).toEqual(['00', '01', '00', '', '123']);
+  const e = destino();
+  const entrada: (string | number)[] = linha('2', '1', 'Incluir', '40', '40');
+  const posicao = cabecalhos.indexOf('C100.COD_SIT');
+  entrada[posicao] = 0;
+  const previa = preparar(e, [entrada]);
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  expect(get(listar(e, 'C100')[1], 'COD_SIT')).toBe('00');
+  desfazer();
+  entrada[posicao] = 2;
+  expect(preparar(e, [entrada]).linhas[0].detalhe).toMatch(/sem itens por situação fiscal/);
+  entrada[posicao] = 123;
+  expect(preparar(e, [entrada]).pendencias).toBe(1);
+});
