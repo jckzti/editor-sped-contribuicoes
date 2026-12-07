@@ -1413,3 +1413,22 @@ fieldset.criterio p {
 .participantes-lista { max-height: 52vh; overflow: auto; }
 .participantes-lista th { position: sticky; top: 0; background: #eef1f5; }
 .participantes-lista table { width: 100%; }
+
+.planilha-barra-mapeamentos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.planilha-barra-mapeamentos label, .planilha-caixa-mapa label { display: grid; gap: 4px; min-width: 0; }
+.planilha-barra-mapeamentos label { width: min(100%, 240px); }
+.planilha-caixa-mapa {
+  width: min(370px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid #bac9da;
+  border-radius: 10px;
+}
+.planilha-caixa-mapa::backdrop { background: rgb(22 41 67 / 40%); }
+.planilha-caixa-mapa h3 { margin: 0 0 12px; }
+.planilha-acoes-mapa { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
