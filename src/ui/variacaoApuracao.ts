@@ -4,7 +4,7 @@ export const brl = (centavos: number) => (centavos / 100).toLocaleString('pt-BR'
 
 export const INDICADORES_VARIACAO = {
   credito: 'Crédito disponível',
-  contribuicao: 'Contribuição apurada',
+  contribuicao: 'Débito Apurado',
   naoCumulativo: 'A recolher não cumulativo',
   cumulativo: 'A recolher cumulativo',
 } as const;
@@ -29,8 +29,8 @@ export function comporVariacao(o: ResumoTributo, a: ResumoTributo, indicador: In
   const totais = (rotulo: string, ler: (t: ResumoTributo) => number) => ({ rotulo, antes: ler(o), depois: ler(a) });
   const credito = (rotulo: string, ler: (c: ResumoTributo['creditos'][number]) => number) =>
     totais(rotulo, (t) => t.creditos.reduce((s, c) => s + ler(c), 0));
-  const naoCumulativa = totais('Contribuição não cumulativa', (t) => t.contribuicaoNaoCumulativa);
-  const cumulativa = totais('Contribuição cumulativa', (t) => t.contribuicaoCumulativa);
+  const naoCumulativa = totais('Débito não cumulativo', (t) => t.contribuicaoNaoCumulativa);
+  const cumulativa = totais('Débito cumulativo', (t) => t.contribuicaoCumulativa);
   if (indicador === 'contribuicao') return [naoCumulativa, cumulativa];
 
   let componentes: Componente[];

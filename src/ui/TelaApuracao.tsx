@@ -93,7 +93,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
   const aoExportarExcel = () => {
     const cabecalhos = [
       'Mês', 'CNPJ', 'Crédito original', 'Crédito atual', 'Variação do crédito',
-      'Contribuição original', 'Contribuição atual', 'Variação da contribuição',
+      'Débito original', 'Débito atual', 'Variação do débito',
         'A recolher original', 'A recolher atual', 'Variação a recolher',
         'A recolher não cumulativo original', 'A recolher não cumulativo atual', 'Variação não cumulativa',
         'A recolher cumulativo original', 'A recolher cumulativo atual', 'Variação cumulativa',
@@ -155,7 +155,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
             {variacao(selecionado, 'credito')}
           </div>
           <div className="cartao">
-            <span className="rotulo">Contribuição apurada</span>
+            <span className="rotulo">Débito Apurado</span>
             <strong className="num">{brl(atual.contribuicaoNaoCumulativa + atual.contribuicaoCumulativa)}</strong>
             {variacao(selecionado, 'contribuicao')}
           </div>
@@ -193,7 +193,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
               <th>Mês</th>
               <th className="num">Crédito</th>
               <th className="num">Variação</th>
-              <th className="num">Contribuição</th>
+              <th className="num">Débito</th>
               <th className="num">Variação</th>
               <th className="num">A recolher não cumulativo</th>
               <th className="num" aria-label="Variação do valor não cumulativo a recolher">Variação</th>
@@ -301,7 +301,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
                             </table>
                           </div>
                           <div>
-                            <h4>Contribuição por tipo</h4>
+                            <h4>Débito por tipo</h4>
                             <table className="tabela compacta">
                               <thead>
                                 <tr>
@@ -309,7 +309,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
                                   <th className="num">Alíq.</th>
                                   <th className="num">Receita</th>
                                   <th className="num">Base</th>
-                                  <th className="num">Contribuição</th>
+                                  <th className="num">Débito</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -325,7 +325,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
                                 {!t.contribuicoes.length && (
                                   <tr>
                                     <td colSpan={5} className="fraco">
-                                      Sem contribuição apurada.
+                                      Sem débito apurado.
                                     </td>
                                   </tr>
                                 )}

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 93;
+export const VERSAO_MANUAL = 94;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -620,8 +620,8 @@ export const SECOES: Secao[] = [
       sub('Ler o antes e o depois'),
       lista(
         'Escolha **PIS/Pasep** ou **COFINS** no alto.',
-        'Os cartões mostram o total dos meses: Crédito disponível, Contribuição apurada, **A recolher** e, quando houver, Saldo credor, com a diferença para o arquivo original.',
-        'A tabela mostra cada mês com as colunas Variação: **verde é bom para a empresa** (mais crédito, menos contribuição ou menos a recolher), vermelho é o contrário. "detalhar" abre os créditos e as contribuições por tipo.',
+        'Os cartões mostram os valores do mês selecionado: Crédito disponível, **Débito Apurado**, valores **A recolher** e Saldo credor, com a diferença para o arquivo original.',
+        'A tabela mensal e o Excel apresentam o **Débito** e sua variação. Na tabela, o verde indica mais crédito, menos débito ou menos a recolher. O vermelho sinaliza a variação contrária. Use **detalhar** para ver créditos e débitos por tipo.',
         '"Antes" é sempre o arquivo como veio, não o último recálculo.',
       ),
       p(

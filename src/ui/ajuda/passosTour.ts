@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 78;
+export const VERSAO_TOUR = 79;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  79: { resumo: 'Na Apuração, o cartão agora se chama Débito Apurado e a coluna se chama Débito.', passos: ['antes-depois'] },
   78: { resumo: 'A subaba Bloco M agora se chama Recálculo Apuração.', passos: ['recalcular'] },
   77: { resumo: 'A aba do Bloco 1 agora se chama Controle Saldo Credor.', passos: ['saldos-credores'] },
   76: { resumo: 'A aba Conferência abre diretamente nos controles de verificação e download.', passos: ['conferencia'] },
