@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 75;
+export const VERSAO_TOUR = 76;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -173,7 +173,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'conferencia',
     titulo: '11. Conferir',
     texto:
-      'A aba **Conferência** verifica cada mês (cadastros, CST × operação, base × alíquota, datas) e lista tudo o que mudou, com reverter e restaurar. A validação que vale continua sendo a do PVA.',
+      'Na aba **Conferência**, use os controles no alto para verificar os meses e baixar o arquivo. A tela mostra ocorrências de cadastro, CST, valores e datas, além das mudanças que você pode reverter ou restaurar.',
     tela: 'conferencia',
     ancoras: ['conferencia-acoes'],
     secaoManual: 'conferencia',
@@ -203,6 +203,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  76: { resumo: 'A aba Conferência abre diretamente nos controles de verificação e download.', passos: ['conferencia'] },
   75: { resumo: 'A inclusão de participante tem rótulos curtos e campos separados em Identificação e Endereço.', passos: ['cadastros'] },
   74: { resumo: 'Na planilha própria, trate pendências por item ou em lote e corrija cadastros na prévia.', passos: ['tipo-linha'] },
   73: { resumo: 'A planilha própria aceita documentos cancelados, denegados ou inutilizados como C100 sem itens.', passos: ['tipo-linha'] },

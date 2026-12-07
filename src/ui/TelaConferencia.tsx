@@ -3,7 +3,7 @@
  *
  * Por mês: as verificações do editor (agrupadas por gravidade e por tipo de
  * problema), a lista do que mudou desde a abertura (com reverter registro) e o
- * download. A validação que vale é a do PVA — a tela diz isso.
+ * download.
  */
 import { useMemo, useState } from 'react';
 import { diferencas, restaurarExcluido, reverterRegistro, type Diferenca } from '../core/edicao';
@@ -94,12 +94,6 @@ export function TelaConferencia({ sessao, escrituracoes, versao, mudou, desatual
 
   return (
     <div className="apuracao">
-      <div className="aviso info">
-        <strong>A validação que vale é a do PVA.</strong> Esta tela pega o que o PVA costuma recusar e o que normalmente é engano de edição, mas não substitui o
-        programa da Receita: gere o arquivo, importe no PVA, valide e transmita por lá. Preferências, regras e arquivos carregados e editados ficam guardados
-        somente neste navegador.
-      </div>
-
       <div className="barra-secao envolve" data-tour="conferencia-acoes">
         <button className="primario" onClick={() => aoBaixar(escrituracoes)}>
           {desatualizada ? 'Recalcular e baixar' : 'Baixar'} {escrituracoes.length > 1 ? `os ${escrituracoes.length} arquivos (.zip)` : 'o arquivo'}
