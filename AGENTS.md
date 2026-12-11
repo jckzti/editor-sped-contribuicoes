@@ -37,6 +37,7 @@ git status -sb       # "atrás"/"behind" = está desatualizado
 - Entenda o pedido pelo que a pessoa quer conseguir. Se houver dúvida que muda o resultado, faça
   **uma** pergunta curta, com opções e a sua recomendação. O resto, decida.
 - Mude só o que foi pedido, mais o que as regras deste arquivo exigem (tour, manual, versões, carimbo).
+- Antes de pôr a mão, veja em "Qual modelo usar" se o serviço é leve o bastante para um subagente menor.
 - **Pedido que muda número fiscal** (base, alíquota, CST, crédito, apuração, saldo): antes de fazer,
   explique em uma frase o que muda no arquivo que vai para a Receita e espere um "sim". Não invente
   regra fiscal: sem fonte (Guia Prático ou a pessoa responsável), não faça.
@@ -66,6 +67,68 @@ git status -sb       # "atrás"/"behind" = está desatualizado
 
 Você não consegue cumprir os passos acima. Diga isso logo no começo e oriente a usar uma ferramenta
 que trabalhe na pasta do projeto (Codex ou Claude Code). Não entregue código para a pessoa colar.
+
+## Qual modelo usar (e quando instanciar um subagente menor)
+
+A sessão roda no **Sol**, que é o padrão do projeto. Não mate formiga com bazuca: quando o serviço for
+leve, o agente principal **instancia um subagente no modelo menor**, entrega o serviço inteiro a ele e
+só confere o resultado. O principal continua custando o preço do Sol, mas a maior parte do gasto
+(achar o arquivo, editar, rodar os testes e ler a saída) passa a ser cobrada no preço do menor.
+
+Os nomes abaixo são do Codex, onde o projeto costuma ser editado. Em outra ferramenta, aplique a mesma
+ideia com os modelos dela.
+
+| Nível | Modelo no Codex | Custo perto do Sol | Para quê |
+|---|---|---|---|
+| Leve | `gpt-6-luna` | cerca de 20 vezes menor | Serviço claro, pequeno e mecânico |
+| Visual | `gpt-6.1-terra` | metade | Olhar a tela no navegador e conferir como ficou |
+| Padrão | `gpt-6.2-sol` | referência | O dia a dia: entender o pedido, decidir, revisar e enviar |
+| Pesado | `gpt-6.2-astra` | 4 vezes maior | Só a parte difícil, quando o Sol não der conta |
+
+Conferido em 11/12/2026 na [tabela de créditos da OpenAI](https://help.openai.com/en/articles/20001106-codex-rate-card-2)
+e na [documentação de subagentes do Codex](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+### Exemplos
+
+- **Leve (Luna):** trocar cor, tamanho, espaçamento, ícone ou alinhamento de botão, etiqueta ou tabela;
+  corrigir erro de digitação; trocar um texto da tela em todos os lugares quando o texto novo já está
+  decidido; renomear algo sem mudar o comportamento; descobrir em que arquivo fica uma tela ou um botão;
+  rodar `typecheck`, `test` e `build` e resumir o que falhou; acompanhar a publicação no GitHub Actions.
+- **Visual (Terra):** abrir o sistema no navegador e conferir a tela depois de uma mudança (alinhamento,
+  tela estreita, antes e depois); reproduzir um problema de aparência que a pessoa descreveu.
+- **Padrão (Sol), sem delegar para baixo:** tela ou fluxo novo; mudança de comportamento; erro que exige
+  investigar; escrever o conteúdo do manual e do tour; resolver conflito do git; decidir o que perguntar
+  à pessoa; **tudo em `src/core`** e todo pedido que muda número fiscal; a conferência final e o envio.
+- **Pesado (Astra), como subagente só da parte difícil:** mudança grande no motor de apuração que mexe em
+  vários registros de uma vez; erro que o Sol tentou resolver duas vezes e não conseguiu; segunda opinião
+  sobre uma mudança fiscal antes do pull request. Nunca como padrão da sessão.
+
+Na dúvida entre dois níveis, fique no maior: refazer custa mais do que a diferença de preço.
+
+### Como delegar
+
+1. O principal faz o passo 1 (atualizar o projeto), entende o pedido e escolhe o nível.
+2. Ao instanciar o subagente, **diga o modelo pelo nome** (por exemplo: "subagente no modelo `gpt-6-luna`,
+   esforço `high`"). Sem isso ele herda o modelo do principal e não economiza nada.
+3. O subagente não viu a conversa. O pedido a ele leva tudo: o que mudar, em quais arquivos ou telas, as
+   regras deste arquivo que valem para o caso (tour, manual, versões, carimbo), os comandos de "Antes de
+   todo commit" e o que devolver (arquivos alterados e resultado dos comandos). Ele **não** faz commit
+   nem push.
+4. O principal lê o `git diff` e o resultado dos testes e é ele quem envia (passo 3). A responsabilidade
+   pelo que vai ao ar continua sendo do principal.
+5. O subagente errou ou se enrolou: tente uma vez de novo com instrução melhor. Errou de novo, o principal
+   faz. Vaivém gasta mais do que economiza.
+6. Entregue o serviço inteiro. Delegar só a troca de uma linha e fazer o resto no principal não economiza.
+
+Se a própria sessão foi aberta num modelo menor que o Sol e o pedido não é do nível leve, avise a pessoa
+antes de mexer e peça para trocar para o Sol.
+
+### Modelos novos
+
+Modelos novos aparecem com frequência. Em cada família (Luna, Terra, Sol, Astra), use a versão mais nova
+que a ferramenta oferecer. Viu uma mais nova que a da tabela? Use-a e atualize a tabela e a data na mesma
+alteração. Não chute nome de modelo: confira na lista da ferramenta (no Codex, o seletor de modelo ou o
+arquivo `~/.codex/models_cache.json`).
 
 ## Antes de todo commit (obrigatório)
 
