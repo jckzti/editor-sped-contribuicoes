@@ -137,6 +137,7 @@ interface Grupo {
 
 export const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
 const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2,
+  'F120.CST_PIS': 2, 'F120.CST_COFINS': 2, 'F120.NAT_BC_CRED': 2, 'F120.IDENT_BEM_IMOB': 2,
   'F100.CST_PIS': 2, 'F100.CST_COFINS': 2, 'F100.NAT_BC_CRED': 2,
   'D100.COD_SIT': 2, 'D100.COD_MOD': 2, 'D101.CST_PIS': 2, 'D105.CST_COFINS': 2, 'D101.NAT_BC_CRED': 2, 'D105.NAT_BC_CRED': 2 };
 const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');

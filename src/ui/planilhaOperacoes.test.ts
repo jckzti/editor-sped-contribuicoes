@@ -22,10 +22,14 @@ function sessao() {
 }
 
 function folha(tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][]) {
+  return folhaDoRegistro('F100', tipo, titulos, ...dados);
+}
+
+function folhaDoRegistro(principal: 'F100' | 'F120', tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][]) {
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...dados]), tipo);
   const f = lerFolhaPropria(pasta, tipo);
-  return { tipo, nome: tipo, folha: f, mapa: sugerirMapaOperacao(f.titulos, [], tipo) };
+  return { tipo, nome: tipo, folha: f, mapa: sugerirMapaOperacao(f.titulos, [], tipo, principal) };
 }
 
 it('inclui operação e processo, altera pelo identificador exportado e preserva os campos vazios', () => {
@@ -46,6 +50,33 @@ it('inclui operação e processo, altera pelo identificador exportado e preserva
   desfazer();
   desfazer();
   expect(listar(e, 'F100')).toHaveLength(0);
+});
+
+it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
+  const e = sessao();
+  const cabecalho = ['cnpj', 'periodo', 'Ação', 'Vínculo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
+    'F120.VL_OPER_DEP', 'F120.PARC_OPER_NAO_BC_CRED', 'F120.CST_PIS', 'F120.ALIQ_PIS', 'F120.CST_COFINS', 'F120.ALIQ_COFINS'];
+  const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, 'Incluir', 'DEP-1', '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6']);
+  const p = folhaDoRegistro('F120', 'F129', ['cnpj', 'periodo', 'Vínculo', 'F129.NUM_PROC', 'F129.IND_PROC'], [...destino, 'DEP-1', 'P0001', '1']);
+  const previa = prepararPlanilhaOperacoes([f, p], [e], {}, {}, 'F120');
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  const [r] = listar(e, 'F120');
+  expect([get(r, 'VL_BC_PIS'), get(r, 'VL_PIS'), get(r, 'VL_COFINS')]).toEqual(['80', '1,32', '6,08']);
+  expect(listar(e, 'F129')).toHaveLength(1);
+  const identificador = idLinha(linhasDe(e, 'imobDepreciacao')[0]);
+  const nova = ['cnpj', 'periodo', 'Identificador do editor', 'F120.DESC_BEM_IMOB', 'F120.VL_OPER_DEP'];
+  const gerar = (encargo: string) => prepararPlanilhaOperacoes([
+    folhaDoRegistro('F120', 'Principal', nova, [...destino, identificador, 'Máquina', encargo]),
+  ], [e], {}, {}, 'F120');
+  expect(gerar('200').linhas[0].detalhe).toMatch(/VL_BC_PIS/);
+  gerar('').aplicar();
+  expect(get(r, 'DESC_BEM_IMOB')).toBe('Máquina');
+  expect(get(r, 'VL_OPER_DEP')).toBe('100');
+  expect(get(r, 'VL_PIS')).toBe('1,32');
+  desfazer();
+  desfazer();
+  expect(listar(e, 'F120')).toHaveLength(0);
 });
 
 it('bloqueia vínculos repetidos e operações sem ação explícita ou identificador', () => {
