@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 89;
+export const VERSAO_TOUR = 90;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Importar planilha própria** em **Participantes (0150)** ou **Produtos e serviços (0200)**. Identifique o cadastro por estabelecimento, período e código. Confira a prévia e baixe o relatório. **Importar do SPED Fiscal** aceita vários TXT.',
+      'Use **Importar planilha própria** em **Participantes (0150)**, **Produtos e serviços (0200)** ou **Plano de Contas (0500)**. Para contas, informe código, data e referencial quando houver. Confira a prévia e baixe o relatório.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  90: { resumo: 'Plano de Contas (0500) aceita planilha própria com conferência da data e da conta referencial.', passos: ['cadastros'] },
   89: { resumo: 'Produtos e serviços (0200) aceita planilha própria e confere a unidade no 0190.', passos: ['cadastros'] },
   88: { resumo: 'Participantes (0150) aceita planilha própria por estabelecimento, período e código.', passos: ['cadastros'] },
   87: { resumo: 'NFC-e (C175) aceita planilha própria vinculada ao C100 pela chave de acesso.', passos: ['tipo-linha'] },

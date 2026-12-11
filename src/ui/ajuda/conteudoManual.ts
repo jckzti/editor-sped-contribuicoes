@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 104;
+export const VERSAO_MANUAL = 105;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -460,6 +460,7 @@ export const SECOES: Secao[] = [
       p('Ao incluir um participante (0150), selecione o estabelecimento e o período e preencha os grupos **Identificação** e **Endereço**. Em **Identificação**, escolha o **País** pelo nome e código do Banco Central. Em **Endereço**, busque o **Município (IBGE)** por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
       p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
       p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),
+      p('Em **Plano de Contas (0500)**, **Importar planilha própria** usa o CNPJ de um estabelecimento e o período para localizar a escrituração. Dentro dela, a combinação de código da conta, data de inclusão ou alteração e código referencial identifica a linha. Repita essa combinação para atualizar uma conta. Deixe o referencial vazio para identificar uma conta sem referencial. Os demais campos vazios preservam os dados existentes. Confira a prévia e use **Baixar relatório Excel** após confirmar.'),
       p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
       p('Em **Plano de Contas (0500)**, **Importar do SPED Fiscal** traz contas dos TXT compatíveis com as escriturações abertas. A prévia ignora contas com o mesmo código e data já escriturados. Conta referencial e CNPJ específico podem ser preenchidos no editor. Após confirmar, use **Baixar relatório Excel** para conferir inclusões e recusas.'),
       p('Em **Cadastros**, use **Importar do SPED Fiscal** para trazer participantes (0150) e itens (0200) do TXT do mesmo estabelecimento e período. Códigos existentes são ignorados. Se faltar uma unidade de inventário, o editor também traz o 0190 correspondente do TXT. A coluna **Origem** identifica como o registro entrou e o botão **Baixar relatório Excel** lista os cadastros incluídos.'),
