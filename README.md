@@ -39,7 +39,7 @@ Em **Cadastros → Plano de Contas (0500)**, inclua contas manualmente, exporte 
 
 Em **Cadastros**, **Importar do SPED Fiscal** inclui os códigos de participantes (0150) e itens (0200) que faltam no mesmo período e estabelecimento. A coluna **Origem** mostra como o cadastro entrou. Após confirmar, use **Baixar relatório Excel** para obter a lista de inclusões.
 
-Em **Documentos → NFC-e (C175)**, inclua registros analíticos de uma NFC-e que já esteja aberta no C100, modelo 65. Exporte todas as colunas para Excel e reimporte alterações ou preencha a folha **Novos C175** para inclusões.
+Em **Documentos → NFC-e (C175)**, inclua registros analíticos de uma NFC-e que já esteja aberta no C100, modelo 65. Exporte todas as colunas para Excel e reimporte alterações ou preencha a folha **Novos C175** para inclusões. Em **Importar planilha própria**, mapeie uma linha por C175. Use CNPJ, período e chave da NFC-e como texto para localizar o C100, e CFOP, CST e alíquotas para identificar o detalhamento.
 
 Em **Itens de Nota (C170)**, **Importar planilha própria** pode mapear automaticamente os campos pelos cabeçalhos de um Excel externo e permite editar e incluir C100/C170 no mesmo lote. As situações 02, 04 e 05 incluem somente o C100. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências. Ao concluir, baixe o relatório de alterações, inclusões, recusas e cadastros pendentes.
 

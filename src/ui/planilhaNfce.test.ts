@@ -1,0 +1,62 @@
+import * as XLSX from 'xlsx';
+import { expect, it } from 'vitest';
+import { lerSped } from '../core/leitor';
+import { get, listar } from '../core/modelo';
+import { desfazer } from '../core/operacao';
+import { dvChave } from '../core/util';
+import { prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
+import { lerFolhaPropria } from './planilhaPropria';
+
+const cnpj = '12345678000195';
+const base = '422501' + cnpj + '65' + '001000000123100000000';
+const chave = base + dvChave(base);
+const titulos = ['CNPJ estabelecimento', 'Período', 'Chave da NFC-e', 'CFOP', 'CST_PIS', 'CST_COFINS', 'ALIQ_PIS', 'ALIQ_COFINS', 'VL_OPR'];
+const linha = [cnpj, '01/01/2025', ':' + chave, '5102', '01', '01', '1,65', '7,60', '100'];
+
+function sessao(duplicada = false) {
+  const nota = '|C100|1|0||65|00|1|123|' + chave + '|01012025|01012025|150|0|0|0|150|9|0|0|0|0|0|0|0|0|0|0|0|0|';
+  const texto = [
+    '|0000|006|0|||01012025|31012025|EMPRESA TESTE|' + cnpj + '|SC|4202404||00|9|',
+    '|0001|0|', '|0140|1|EMPRESA TESTE|' + cnpj + '|SC||4202404|||', '|0990|3|',
+    '|C001|0|', '|C010|' + cnpj + '|2|', nota, ...(duplicada ? [nota] : []), '|C990|4|', '|9999|9|',
+  ];
+  return lerSped(new TextEncoder().encode(texto.join('\n')), 'teste.txt');
+}
+
+function preparar(e: ReturnType<typeof sessao>, ...dados: (string | number)[][]) {
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...dados]), 'Dados');
+  const folha = lerFolhaPropria(pasta, 'Dados');
+  return prepararPlanilhaNfce(folha, sugerirMapaNfce(folha.titulos, []), [e]);
+}
+
+it('vincula ao C100 existente, distingue alíquotas e preserva os campos vazios ao editar', () => {
+  const e = sessao();
+  const [nota] = listar(e, 'C100');
+  const dadosNota = [...nota.campos];
+  const novaAliquota = [...linha.slice(0, 6), '0,65', '3', '50'];
+  const previa = preparar(e, linha, novaAliquota);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  previa.aplicar();
+  expect(nota.filhos.map((r) => [r.reg, r.origemInclusao, get(r, 'VL_OPR')])).toEqual([['C175', 'excel', '100'], ['C175', 'excel', '50']]);
+  const outraImportacao = preparar(e, [...linha.slice(0, 8), '120'], [...novaAliquota.slice(0, 8), '']);
+  expect(outraImportacao.linhas.map((l) => l.resultado)).toEqual(['Alterar item', 'Sem alterações']);
+  outraImportacao.aplicar();
+  expect(nota.filhos.map((r) => get(r, 'VL_OPR'))).toEqual(['120', '50']);
+  expect(nota.campos).toEqual(dadosNota);
+  desfazer();
+  desfazer();
+  expect(nota.filhos).toEqual([]);
+});
+
+it('recusa ambas as linhas repetidas e aponta chave numérica, período incorreto e vínculo ambíguo', () => {
+  const e = sessao();
+  const repetidas = preparar(e, linha, [...linha.slice(0, 6), '1,6500', '7,6', '110']);
+  expect(repetidas.pendencias).toBe(2);
+  repetidas.aplicar(true);
+  expect(listar(e, 'C175')).toHaveLength(0);
+  expect(preparar(e, [cnpj, '01/2025', Number(chave), ...linha.slice(3)]).linhas[0].detalhe).toMatch(/texto no Excel/);
+  expect(preparar(e, [cnpj, '2025-02', ...linha.slice(2)]).linhas[0].detalhe).toMatch(/NFC-e não localizada/);
+  expect(preparar(sessao(true), linha).linhas[0].detalhe).toMatch(/Mais de um C100/);
+  expect(() => preparar(e, ['11222333000181', ...linha.slice(1)])).toThrow(/CNPJ-raiz/);
+});

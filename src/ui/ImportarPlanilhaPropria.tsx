@@ -15,6 +15,8 @@ import { camposPlanilhaOperacao, FOLHAS_AQUISICAO, FOLHAS_DEPRECIACAO, FOLHAS_OP
 
 import { camposPlanilhaEnergia, FOLHAS_ENERGIA, prepararPlanilhaEnergia, sugerirMapaEnergia, type FolhaEnergia, type TipoFolhaEnergia } from './planilhaEnergia';
 
+import { CAMPOS_PLANILHA_NFCE, prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
+
 type TipoFolha = TipoFolhaServico | TipoFolhaFrete | TipoFolhaOperacao | TipoFolhaEnergia;
 type FolhaConfigurada = FolhaServico | FolhaFrete | FolhaOperacao;
 type Acao = keyof typeof ACOES_PLANILHA;
@@ -86,7 +88,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
   exportarExcel('relatorio-importacao-' + nome.replace(/\.xlsx?$/i, ''), 'Resumo', ['Informação', 'Valor'], [
     ['Arquivo', nome], ['Folha', folha],
     ...(direto ? [[rotulo + ' · Inclusões', previa.notasNovas], [rotulo + ' · Alterações', resumo.fretes.filter((l) => l.resultado.startsWith('Alterar')).length]]
-      : [['Itens alterados', resumo.alteracoes.length], ['Itens incluídos', resumo.inclusoes.length], ['Notas incluídas', previa.notasNovas]]),
+      : [['Itens alterados', resumo.alteracoes.length], ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
   ], {
@@ -112,8 +114,8 @@ function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
   return titulos.map(() => '');
 }
 
-export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, servicos = false, fretes = false, energia = false, operacoes }: {
-  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; servicos?: boolean; fretes?: boolean; energia?: boolean; operacoes?: RegistroPrincipal;
+export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, nfce = false, servicos = false, fretes = false, energia = false, operacoes }: {
+  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; nfce?: boolean; servicos?: boolean; fretes?: boolean; energia?: boolean; operacoes?: RegistroPrincipal;
 }) {
   const [arquivo, setArquivo] = useState<{ nome: string; pasta: ReturnType<typeof abrirPlanilhaPropria> }>();
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
@@ -123,11 +125,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
-  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : '';
+  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : '';
   const camposDaFolha = (tipo: TipoFolha) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : CAMPOS_PLANILHA;
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : CAMPOS_PLANILHA;
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -169,10 +171,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : energia ? prepararPlanilhaEnergia(folhasDoLote as FolhaEnergia[], escrituracoes, acoes, tratamentos)
         : fretes ? prepararPlanilhaFretes(folhasDoLote as FolhaFrete[], escrituracoes, acoes, tratamentos)
         : servicos ? prepararPlanilhaServicos(folhasDoLote as FolhaServico[], escrituracoes, acoes, tratamentos)
+        : nfce ? prepararPlanilhaNfce(folha!, mapa, escrituracoes, acoes, tratamentos)
         : prepararPlanilhaPropria(folha!, mapa, escrituracoes, acoes, tratamentos) };
     }
     catch (e) { return { erro: (e as Error).message }; }
-  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
+  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, nfce, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
   const previa = analise?.previa;
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
@@ -309,6 +312,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {operacoes ? <p role="status">{conclusao.notasNovas} operação(ões) incluída(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumoFinal.complementos.length} processo(s) vinculado(s).</p>
         : energia ? <p role="status">{conclusao.notasNovas} documento(s) incluído(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) alterado(s) · {resumoFinal.complementos.length} complemento(s) importado(s).</p>
         : fretes ? <p role="status"><strong>{conclusao.notasNovas}</strong> frete(s) incluído(s) · <strong>{resumoFinal.fretes.filter((l) => l.resultado === 'Alterar frete').length}</strong> frete(s) alterado(s) · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s).</p>
+        : nfce ? <p role="status">{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
         : <p role="status"><strong>{resumoFinal.alteracoes.length}</strong> item(ns) alterado(s) · <strong>{resumoFinal.inclusoes.length}</strong> item(ns) incluído(s) · <strong>{conclusao.notasNovas}</strong> nota(s) incluída(s){servicos && <> · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s)</>}.</p>}
       {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas importadas. Confira a folha Cadastros pendentes do relatório.</p>}
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
@@ -318,6 +322,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
+        : nfce ? <p>Use uma linha por detalhamento C175. Informe o CNPJ, o período e a chave de acesso de uma NFC-e já escriturada no C100. Mantenha a chave como texto no Excel. Use CFOP, CST e alíquotas para identificar o detalhamento.</p>
         : <p>Selecione um Excel com uma linha por item ou por documento sem itens. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>}
       <div className="planilha-arquivo-folha">
         <label>Arquivo Excel <input type="file" accept=".xlsx,.xls" disabled={lendo} onChange={async (ev) => {
@@ -385,7 +390,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             const sugerido = operacoes ? sugerirMapaOperacao(folha.titulos, mapa, tipoFolha as TipoFolhaOperacao, operacoes)
               : energia ? sugerirMapaEnergia(folha.titulos, mapa, tipoFolha as TipoFolhaEnergia)
               : fretes ? sugerirMapaFrete(folha.titulos, mapa, tipoFolha as TipoFolhaFrete)
-              : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico) : sugerirMapa(folha.titulos, mapa);
+              : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico)
+              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
             setMapa(sugerido);
             setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
@@ -426,6 +432,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     {previa && resumo && <>
       <p role="status">
         {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length} processo(s) apto(s)</>
+          : nfce ? <>{resumo.inclusoes.length} C175 novo(s) · {resumo.alteracoes.length} C175 a alterar</>
           : energia ? <>{previa.notasNovas} documento(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
           : fretes ? <>{previa.notasNovas} frete(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar frete').length} frete(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
           : <>{resumo.alteracoes.length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s)</>}
