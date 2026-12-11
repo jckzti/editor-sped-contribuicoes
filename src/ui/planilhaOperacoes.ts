@@ -1,0 +1,213 @@
+import { indices } from '../core/cadastros';
+import { cstCredito, cstReceita } from '../core/construir';
+import { aplicarPlano } from '../core/edicao';
+import { estabNoBloco } from '../core/importar';
+import { coluna, linhasDe } from '../core/linhas';
+import { filhosDe, get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
+import { inserir } from '../core/mutacao';
+import { executar } from '../core/operacao';
+import { periodoIso } from '../core/util';
+import { idLinha } from './importarExcel';
+import { sugerirMapaPorCampos } from './planilhaServicos';
+import {
+  ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+  type Acao, type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia,
+} from './planilhaPropria';
+
+export const FOLHAS_OPERACOES = ['Principal', 'F111'] as const;
+export type TipoFolhaOperacao = typeof FOLHAS_OPERACOES[number];
+export type FolhaOperacao = { tipo: TipoFolhaOperacao; nome: string; folha: Folha; mapa: string[] };
+type Campos = Record<string, string>;
+type Operacao = {
+  e: Escrituracao; cnpj: string; registro?: Registro; campos?: Campos;
+  processos: Campos[]; vinculo?: string; linhaNova?: LinhaPrevia;
+};
+
+export function camposPlanilhaOperacao(tipo: TipoFolhaOperacao) {
+  const reg = tipo === 'Principal' ? 'F100' : tipo;
+  return [
+    { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' },
+    { id: 'acao', nome: 'Ação' }, { id: 'identificador', nome: 'Identificador do editor' },
+    { id: 'vinculo', nome: 'Código de vínculo na planilha' },
+    ...leiaute.registros[reg].campos.slice(1).map(({ nome }) => ({
+      id: reg + '.' + nome, nome: reg + ' · ' + (coluna('f100', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
+    })),
+  ];
+}
+
+export function sugerirMapaOperacao(titulos: string[], atual: string[], tipo: TipoFolhaOperacao) {
+  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaOperacao(tipo), {
+    cnpj: ['CNPJ', 'Estabelecimento', 'CNPJ Estab', 'cnpjEstab'],
+    periodo: ['Competência', 'Período', 'Data Ini'],
+    identificador: ['ID do editor'], vinculo: ['Grupo', 'Vínculo'],
+    'F100.COD_PART': ['Código do participante'], 'F100.COD_ITEM': ['Código do item'],
+    'F100.VL_OPER': ['Valor da operação'], 'F100.DT_OPER': ['Data da operação'],
+  }, { F100: 'f' });
+}
+
+function conferirTributacao(campos: Campos) {
+  for (const tributo of ['PIS', 'COFINS']) {
+    const cst = campos['CST_' + tributo];
+    if (cstCredito(cst) && (campos.IND_OPER !== '0' || !campos.NAT_BC_CRED)) {
+      throw new Error('CST de crédito exige operação de aquisição e natureza da base de cálculo.');
+    }
+    if (cstReceita(cst) && campos.IND_OPER === '0') throw new Error('CST de receita não se aplica à aquisição.');
+  }
+}
+
+export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escrituracao[],
+  acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
+  const linhas: LinhaPrevia[] = [];
+  const destinos = new Map<string, Escrituracao[]>();
+  const registros = new Map<string, Operacao>();
+  const novas = new Map<string, Operacao[]>();
+  const processos = new Map<Escrituracao, { judicial: Set<string>; administrativo: Set<string> }>();
+  const operacoes = new Set<Operacao>();
+  const registrados = new Set<Registro>();
+  const raizes = new Set(abertas.map((e) => e.cnpj.slice(0, 8)));
+  for (const e of abertas) {
+    processos.set(e, {
+      judicial: new Set(listar(e, '1010').map((r) => get(r, 'NUM_PROC'))),
+      administrativo: new Set(listar(e, '1020').map((r) => get(r, 'NUM_PROC'))),
+    });
+    for (const cnpj of indices(e).estabs.keys()) {
+      const chave = JSON.stringify([cnpj, periodoIso(e.periodo)]);
+      destinos.set(chave, [...destinos.get(chave) ?? [], e]);
+    }
+    for (const l of linhasDe(e, 'f100')) {
+      if (!l.est) continue;
+      const cnpj = get(l.est, 'CNPJ');
+      registros.set(idLinha(l), { e, cnpj, registro: l.reg, processos: [] });
+    }
+  }
+
+  let id = 1;
+  for (const { tipo, folha, nome, mapa } of [...folhas].sort((a, b) => FOLHAS_OPERACOES.indexOf(a.tipo) - FOLHAS_OPERACOES.indexOf(b.tipo))) {
+    const reg = tipo === 'Principal' ? 'F100' : 'F111';
+    const camposValidos = new Set(camposPlanilhaOperacao(tipo).map((c) => c.id));
+    const mapeados = mapa.filter(Boolean);
+    const posicoes = new Map(mapa.map((campo, i) => [campo, i]));
+    if (mapeados.some((c) => !camposValidos.has(c)) || new Set(mapeados).size !== mapeados.length) {
+      throw new Error('Mapeamento inválido na folha ' + nome + '.');
+    }
+    if (!posicoes.has('cnpj') || !posicoes.has('periodo')) throw new Error('Mapeie o estabelecimento e o período na folha ' + nome + '.');
+    for (const origem of folha.linhas) {
+      const ler = (campo: string) => origem.campos[posicoes.get(campo) ?? -1] ?? '';
+      const cnpj = formatoPlanilha('cnpj', ler('cnpj'));
+      const periodo = formatoPlanilha('periodo', origem.datas.get(posicoes.get('periodo') ?? -1) ?? ler('periodo'));
+      if (/^\d{14}$/.test(cnpj) && !raizes.has(cnpj.slice(0, 8))) throw new Error('CNPJ-raiz de outra empresa na folha ' + nome + ', linha ' + origem.linha + '.');
+      const destino = JSON.stringify([cnpj, periodo]);
+      const identificador = semPrefixo(ler('identificador'));
+      const vinculo = semPrefixo(ler('vinculo'));
+      const chaveVinculo = JSON.stringify([destino, vinculo]);
+      const acao = acoes[++id] ?? (semPrefixo(ler('acao')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || 'automatico') as Acao;
+      const linha: LinhaPrevia = {
+        cnpj, periodo, acao, linha: id, linhaExcel: origem.linha, folha: nome, registro: reg,
+        nota: identificador || vinculo, chaveAcesso: '', item: '', resultado: 'Sem alterações', detalhe: '',
+      };
+      linhas.push(linha);
+      try {
+        if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Escolha uma ação válida.');
+        const candidatos = destinos.get(destino) ?? [];
+        if (candidatos.length !== 1) throw new Error(candidatos.length ? 'Há mais de uma escrituração para este destino.' : 'Estabelecimento e período não estão em aberto.');
+        const [e] = candidatos;
+        let operacao = identificador ? registros.get(identificador) : undefined;
+        if (identificador && (!operacao || operacao.e !== e || operacao.cnpj !== cnpj)) {
+          throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
+        }
+        const v = tratamentos[id];
+        const dados = lerCampos(origem, mapa, reg);
+        if (reg === 'F100') {
+          const existente = operacao?.registro;
+          if (existente && acao === 'incluir') throw new Error('O identificador pertence a uma operação existente.');
+          if (!existente && acao !== 'incluir') throw new Error('Para alterar, informe o Identificador do editor. Para criar, selecione Incluir.');
+          if (existente && registrados.has(existente)) throw new Error('Identificador repetido na folha principal.');
+          const codigos = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0500': 'COD_CTA' } as const;
+          const cad = indices(e);
+          const estabelecimento = cad.estabs.get(cnpj)!;
+          const tabelas = { '0150': estabelecimento.part, '0200': estabelecimento.item, '0500': cad.contas };
+          const pendencias: PendenciaCadastroPlanilha[] = [];
+          for (const registro of ['0150', '0200', '0500'] as const) {
+            const campo = codigos[registro];
+            const corrigido = v?.codigos?.[registro];
+            if (corrigido) dados[campo] = corrigido;
+            if (dados[campo] && !tabelas[registro].has(dados[campo])) pendencias.push({ registro, codigo: dados[campo] });
+          }
+          linha.cadastros = pendencias;
+          if (pendencias.length && v?.acao !== 'ignorar') throw new Error('Confira os cadastros indicados para esta linha.');
+          if (!existente) exigirCampos('F100', dados);
+          if (!existente && !e.raiz.filhos.some((r) => r.reg === 'F001')) throw new Error('A escrituração não tem o Bloco F.');
+          const efetivos = Object.fromEntries(leiaute.registros.F100.campos.slice(1)
+            .map(({ nome }) => [nome, dados[nome] ?? (existente ? get(existente, nome) : '')]));
+          conferirTributacao(efetivos);
+          if (!existente) {
+            operacao = { e, cnpj, campos: dados, processos: [], vinculo: vinculo ? chaveVinculo : undefined, linhaNova: linha };
+            if (vinculo) {
+              const anteriores = novas.get(chaveVinculo) ?? [];
+              anteriores.push(operacao);
+              novas.set(chaveVinculo, anteriores);
+            }
+            linha.resultado = 'Incluir operação';
+          } else {
+            registrados.add(existente);
+            const mudancas = Object.fromEntries(Object.entries(dados).filter(([campo, valor]) => mudouCampo(existente, campo, valor)));
+            operacao!.campos = mudancas;
+            if (Object.keys(mudancas).length) linha.resultado = 'Alterar operação';
+          }
+        } else {
+          if (identificador && vinculo) throw new Error('Informe apenas o identificador do editor ou o código de vínculo.');
+          const vinculadas = novas.get(chaveVinculo);
+          if (vinculo && vinculadas?.length === 1) operacao = vinculadas[0];
+          if (!operacao || operacao.e !== e || operacao.cnpj !== cnpj) throw new Error('F100 não localizado ou vínculo ambíguo na folha principal.');
+          exigirCampos('F111', dados);
+          const ref = processos.get(e)!;
+          const judicial = ref.judicial.has(dados.NUM_PROC);
+          const administrativo = ref.administrativo.has(dados.NUM_PROC);
+          if (!(dados.IND_PROC === '1' ? judicial : dados.IND_PROC === '3' ? administrativo : judicial || administrativo)) {
+            throw new Error('Informe o processo correspondente no registro 1010 ou 1020.');
+          }
+          const igual = (lerCampo: (c: string) => string) => lerCampo('NUM_PROC') === dados.NUM_PROC && lerCampo('IND_PROC') === dados.IND_PROC;
+          const encontrados = operacao.registro ? filhosDe(operacao.registro, 'F111').filter((r) => igual((c) => get(r, c))) : [];
+          if (encontrados.length > 1 || operacao.processos.some((p) => igual((c) => p[c]))) throw new Error('Processo repetido para a operação.');
+          if (acao === 'alterar' && !encontrados.length) throw new Error('Processo referenciado não localizado para alteração.');
+          if (acao === 'incluir' && encontrados.length) throw new Error('O processo já está vinculado à operação.');
+          if (!encontrados.length) {
+            operacao.processos.push(dados);
+            linha.resultado = 'Incluir complemento';
+          }
+          linha.item = dados.NUM_PROC;
+        }
+        operacoes.add(operacao!);
+        linha.detalhe = linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.' : reg + ' apto.';
+        linha.dados = Object.entries(dados).map(([c, valor]) => reg + '.' + c + '=' + valor).join(' · ');
+      } catch (e) {
+        Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe: (e as Error).message });
+      }
+    }
+  }
+  const aptas = [...operacoes].filter((o) => {
+    if (!o.vinculo || novas.get(o.vinculo)?.length === 1) return true;
+    Object.assign(o.linhaNova!, { erro: true, resultado: 'Pendência', detalhe: 'Código de vínculo repetido na folha principal.' });
+    return false;
+  });
+  const pendencias = linhas.filter((l) => l.erro).length;
+  return {
+    linhas, pendencias, notasNovas: [...aptas].filter((o) => !o.registro).length,
+    aplicar: (somenteAptas = false) => executar('Importar planilha própria de outras operações', () => {
+      if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
+      for (const { e, cnpj, registro, campos, processos } of aptas) {
+        const pai = registro ?? novoRegistro('F100', campos!);
+        if (registro) aplicarPlano(Object.entries(campos ?? {}).map(([campo, valor]) => ({ e, r: registro, campo, valor })));
+        else {
+          pai.origemInclusao = 'excel';
+          inserir(e, estabNoBloco(e, 'F001', 'F010', cnpj), pai);
+        }
+        for (const dados of processos) {
+          const r = novoRegistro('F111', dados);
+          r.origemInclusao = 'excel';
+          inserir(e, pai, r);
+        }
+      }
+    }),
+  };
+}

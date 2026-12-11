@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 97;
+export const VERSAO_MANUAL = 98;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -553,6 +553,7 @@ export const SECOES: Secao[] = [
       p('Para trazer complementos, escolha o **Tipo de folha** A110, A111 ou A120, selecione a folha correspondente do mesmo arquivo e mapeie as colunas. Repita os identificadores da nota em cada folha. Para A110, informe o código de informação já cadastrado no 0450. Para A111, informe número e origem do processo com referência no 1010 ou 1020. No A120, informe a posição do registro entre os A120 da nota, começando em 1. Para novas linhas A120, use os próximos números em ordem crescente. Um item de serviço importado com origem do crédito 1 exige A120.'),
       p('Em **Fretes (D100)**, use uma linha por frete na folha principal. Informe estabelecimento, período e a chave do CT-e como texto. Quando o documento puder ser escriturado sem chave, identifique-o por emitente, modelo, série, subsérie, número e participante na emissão por terceiros. Campos vazios ou sem mapeamento preservam os valores existentes.'),
       p('Use **Tipo de folha** para mapear **D101** (PIS/Pasep), **D105** (Cofins) ou **D111** (processo referenciado) no mesmo Excel. Repita a identificação do D100 nas folhas de complementos. D101 e D105 são identificados pelo indicador da natureza do frete. Para um frete novo regular, informe os dois complementos correspondentes por natureza. Em D111, informe o número e a origem do processo referenciado no 1010 ou 1020. Confira a prévia e o relatório Excel após importar.'),
+      p('Em **Outras operações (F100)**, use uma linha por operação. Para alterar, mapeie **Identificador do editor** a partir de um Excel exportado na mesma sessão. Para lançar uma operação nova, indique **Incluir**. Use **Tipo de folha** para mapear F111. Vincule o processo a um F100 existente pelo identificador ou a um F100 novo pelo mesmo código de vínculo nas duas folhas. O processo deve constar no 1010 ou 1020. Campos vazios preservam os dados existentes.'),
       p('Ao concluir a importação da planilha própria, confira os totais e clique em **Baixar relatório Excel** para ver as alterações, inclusões, pendências de cadastro e linhas recusadas com o motivo.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),

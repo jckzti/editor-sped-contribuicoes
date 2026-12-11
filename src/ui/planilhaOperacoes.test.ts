@@ -1,0 +1,59 @@
+import * as XLSX from 'xlsx';
+import { expect, it } from 'vitest';
+import { lerSped } from '../core/leitor';
+import { linhasDe } from '../core/linhas';
+import { get, listar } from '../core/modelo';
+import { desfazer } from '../core/operacao';
+import { idLinha } from './importarExcel';
+import { lerFolhaPropria } from './planilhaPropria';
+import { prepararPlanilhaOperacoes, sugerirMapaOperacao, type TipoFolhaOperacao } from './planilhaOperacoes';
+
+const cnpj = '12345678000195';
+const destino = [cnpj, '2025-01'];
+const campos = ['cnpj', 'periodo', 'Ação', 'Vínculo', 'F100.IND_OPER', 'F100.DT_OPER', 'F100.VL_OPER', 'F100.CST_PIS', 'F100.CST_COFINS'];
+const principal = [...destino, 'Incluir', 'OP-1', '2', '10/01/2025', '50', '08', '08'];
+
+function sessao() {
+  return lerSped(new TextEncoder().encode([
+    '|0000|006|0|||01012025|31012025|EMPRESA TESTE|' + cnpj + '|SC|4202404||00|9|',
+    '|0001|0|', '|0140|1|EMPRESA TESTE|' + cnpj + '|SC||4202404|||', '|0990|3|',
+    '|F001|1|', '|F990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1990|3|', '|9999|10|',
+  ].join('\n')), 'teste.txt');
+}
+
+function folha(tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][]) {
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...dados]), tipo);
+  const f = lerFolhaPropria(pasta, tipo);
+  return { tipo, nome: tipo, folha: f, mapa: sugerirMapaOperacao(f.titulos, [], tipo) };
+}
+
+it('inclui operação e processo, altera pelo identificador exportado e preserva os campos vazios', () => {
+  const e = sessao();
+  const f = folha('Principal', campos, principal);
+  const p = folha('F111', ['cnpj', 'periodo', 'Vínculo', 'F111.NUM_PROC', 'F111.IND_PROC'], [...destino, 'OP-1', 'P0001', '1']);
+  const previa = prepararPlanilhaOperacoes([f, p], [e]);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Incluir operação', 'Incluir complemento']);
+  previa.aplicar();
+  const identificador = idLinha(linhasDe(e, 'f100')[0]);
+  expect(listar(e, 'F111')).toHaveLength(1);
+  const titulos = ['cnpj', 'periodo', 'Identificador do editor', 'F100.VL_OPER', 'F100.DT_OPER'];
+  const alteracao = prepararPlanilhaOperacoes([folha('Principal', titulos, [...destino, identificador, '75', ''])], [e]);
+  expect(alteracao.linhas[0].resultado).toBe('Alterar operação');
+  alteracao.aplicar();
+  expect(get(listar(e, 'F100')[0], 'VL_OPER')).toBe('75');
+  expect(get(listar(e, 'F100')[0], 'DT_OPER')).toBe('10012025');
+  desfazer();
+  desfazer();
+  expect(listar(e, 'F100')).toHaveLength(0);
+});
+
+it('bloqueia vínculos repetidos e operações sem ação explícita ou identificador', () => {
+  const e = sessao();
+  const linhas = folha('Principal', campos, principal, principal, [...destino, 'Automático', 'OP-2', '2', '10/01/2025', '70', '08', '08']);
+  const previa = prepararPlanilhaOperacoes([linhas], [e]);
+  expect(previa.pendencias).toBe(3);
+  expect(previa.notasNovas).toBe(0);
+  previa.aplicar(true);
+  expect(listar(e, 'F100')).toHaveLength(0);
+});
