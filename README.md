@@ -49,7 +49,7 @@ Em **Fretes (D100)**, **Importar planilha própria** usa uma linha por D100. Use
 
 Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Para incluir, indique a ação **Incluir**. A folha F111 vincula processos ao F100 pelo identificador ou pelo código de vínculo da nova operação.
 
-O mesmo fluxo está disponível em **Imobilizado: depreciação (F120)**, com uma linha por lançamento e folha opcional F129 para processos referenciados.
+O mesmo fluxo está disponível em **Imobilizado: depreciação (F120)**, com uma linha por lançamento e folha opcional F129 para processos referenciados. Em **Imobilizado: aquisição (F130)**, use uma linha por aquisição e uma folha opcional F139 para os processos.
 
 Em **Notas (C100)** ou **Itens de Nota (C170)**, use **Importar do SPED Fiscal** para trazer C100/C170 do TXT ICMS/IPI sem duplicar notas. Em **Fretes (D100)**, o mesmo botão importa CT-e contratados (D100) e deixa D101/D105 pendentes de preenchimento. Em **Energia (C500)**, importa contas de entrada (C500) e deixa C501/C505 para preenchimento. O editor inclui os cadastros 0150 e 0200 faltantes por código no estabelecimento e período, e marca em vermelho as linhas com pendência. Selecione um ou mais TXT. A prévia avisa quais arquivos não correspondem a um período e estabelecimento em aberto. Use **Baixar relatório Excel** junto ao arquivo desejado para obter os registros incluídos e as recusas com motivo, sem duplicatas. Dados incompletos de PIS ou Cofins impedem o recálculo até o preenchimento.
 

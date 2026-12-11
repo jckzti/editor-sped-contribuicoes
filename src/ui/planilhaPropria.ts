@@ -137,6 +137,7 @@ interface Grupo {
 
 export const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
 const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2,
+  'F130.CST_PIS': 2, 'F130.CST_COFINS': 2, 'F130.NAT_BC_CRED': 2, 'F130.IDENT_BEM_IMOB': 2,
   'F120.CST_PIS': 2, 'F120.CST_COFINS': 2, 'F120.NAT_BC_CRED': 2, 'F120.IDENT_BEM_IMOB': 2,
   'F100.CST_PIS': 2, 'F100.CST_COFINS': 2, 'F100.NAT_BC_CRED': 2,
   'D100.COD_SIT': 2, 'D100.COD_MOD': 2, 'D101.CST_PIS': 2, 'D105.CST_COFINS': 2, 'D101.NAT_BC_CRED': 2, 'D105.NAT_BC_CRED': 2 };
@@ -146,6 +147,11 @@ export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
   const campo = id.split('.')[1];
   const largura = LARGURAS_CODIGO[id];
+  if (id === 'F130.MES_OPER_AQUIS') {
+    const periodo = formatoPlanilha('periodo', valor);
+    if (/^\d{4}-\d{2}$/.test(periodo)) return periodo.slice(5) + periodo.slice(0, 4);
+    if (/^\d{5,6}$/.test(valor)) return valor.padStart(6, '0');
+  }
   if (id === 'A100.NUM_DOC') return valor;
   if (largura && /^\d+$/.test(valor)) return valor.padStart(largura, '0');
   if (id === 'cnpj' || ['CHV_NFE', 'CHV_CTE', 'CHV_CTE_REF', 'NUM_DOC', 'NUM_ITEM', 'CFOP', 'CST_PIS', 'CST_COFINS'].includes(campo)) {
@@ -177,7 +183,7 @@ export function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: s
     if (!id.startsWith(reg + '.') || !folha.campos[i]) return;
     const campo = id.slice(5);
     if (permitidos && !permitidos.has(campo)) return;
-    const origem = campo.startsWith('DT_') ? folha.datas.get(i) ?? folha.campos[i] : folha.campos[i];
+    const origem = (campo.startsWith('DT_') || campo === 'MES_OPER_AQUIS') ? folha.datas.get(i) ?? folha.campos[i] : folha.campos[i];
     const valor = formatoPlanilha(id, origem);
     if (!valor) return;
     const n = normalizarCampo(reg, campo, valor);

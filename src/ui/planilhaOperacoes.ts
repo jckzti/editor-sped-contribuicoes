@@ -1,7 +1,7 @@
 import { indices } from '../core/cadastros';
 import { cstCredito, cstReceita } from '../core/construir';
 import { centavos, fmtCentavos, mulAliq, paraEscala } from '../core/dec';
-import { baseImobilizado } from '../core/imobilizado';
+import { baseImobilizado, MESES_PARCELAS } from '../core/imobilizado';
 import { aplicarPlano } from '../core/edicao';
 import { estabNoBloco } from '../core/importar';
 import { coluna, linhasDe } from '../core/linhas';
@@ -18,8 +18,11 @@ import {
 
 export const FOLHAS_OPERACOES = ['Principal', 'F111'] as const;
 export const FOLHAS_DEPRECIACAO = ['Principal', 'F129'] as const;
-export type TipoFolhaOperacao = typeof FOLHAS_OPERACOES[number] | typeof FOLHAS_DEPRECIACAO[number];
-type RegistroPrincipal = 'F100' | 'F120';
+export const FOLHAS_AQUISICAO = ['Principal', 'F139'] as const;
+export type TipoFolhaOperacao = 'Principal' | 'F111' | 'F129' | 'F139';
+export type RegistroPrincipal = 'F100' | 'F120' | 'F130';
+const GRADES = { F100: 'f100', F120: 'imobDepreciacao', F130: 'imobAquisicao' } as const;
+const FILHOS = { F100: 'F111', F120: 'F129', F130: 'F139' } as const;
 export type FolhaOperacao = { tipo: TipoFolhaOperacao; nome: string; folha: Folha; mapa: string[] };
 type Campos = Record<string, string>;
 type Operacao = {
@@ -34,7 +37,7 @@ export function camposPlanilhaOperacao(tipo: TipoFolhaOperacao, principal: Regis
     { id: 'acao', nome: 'Ação' }, { id: 'identificador', nome: 'Identificador do editor' },
     { id: 'vinculo', nome: 'Código de vínculo na planilha' },
     ...leiaute.registros[reg].campos.slice(1).map(({ nome }) => ({
-      id: reg + '.' + nome, nome: reg + ' · ' + (coluna(principal === 'F120' ? 'imobDepreciacao' : 'f100', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
+      id: reg + '.' + nome, nome: reg + ' · ' + (coluna(GRADES[principal], reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
     })),
   ];
 }
@@ -48,7 +51,10 @@ export function sugerirMapaOperacao(titulos: string[], atual: string[], tipo: Ti
     'F100.VL_OPER': ['Valor da operação'], 'F100.DT_OPER': ['Data da operação'],
     'F120.VL_OPER_DEP': ['Encargo de depreciação', 'Valor da depreciação'],
     'F120.DESC_BEM_IMOB': ['Descrição do bem'],
-  }, { F100: 'f', F120: 'f' });
+    'F130.DESC_BEM_IMOB': ['Descrição do bem'],
+    'F130.MES_OPER_AQUIS': ['Mês da aquisição', 'Mês/ano da aquisição'],
+    'F130.VL_OPER_AQUIS': ['Valor de aquisição'],
+  }, { F100: 'f', F120: 'f', F130: 'f' });
 }
 
 function conferirTributacao(campos: Campos) {
@@ -61,26 +67,49 @@ function conferirTributacao(campos: Campos) {
   }
 }
 
-function conferirDepreciacao(dados: Campos, existente?: Registro) {
+function conferirImobilizadoPlanilha(registro: 'F120' | 'F130', dados: Campos, periodo: string, existente?: Registro) {
   const ler = (campo: string) => dados[campo] ?? (existente ? get(existente, campo) : '');
-  const base = baseImobilizado(novoRegistro('F120', {
-    VL_OPER_DEP: ler('VL_OPER_DEP'), PARC_OPER_NAO_BC_CRED: ler('PARC_OPER_NAO_BC_CRED'),
+  const aquisicao = registro === 'F130';
+  const entrada = aquisicao ? 'VL_OPER_AQUIS' : 'VL_OPER_DEP';
+  const mudou = (campo: string) => campo in dados && (!existente || mudouCampo(existente, campo, dados[campo]));
+  const mudouTotal = !existente || [entrada, 'PARC_OPER_NAO_BC_CRED', 'VL_BC_CRED'].some(mudou);
+  const mudouBase = mudouTotal || mudou('IND_NR_PARC');
+  const total = centavos(ler(entrada)) - centavos(ler('PARC_OPER_NAO_BC_CRED'));
+  if (mudouTotal && total < 0) throw new Error('A parcela sem direito a crédito excede o valor informado.');
+  const parcelas = aquisicao ? ler('IND_NR_PARC') : '';
+  if (aquisicao) {
+    if ((!existente || mudou('NAT_BC_CRED')) && ler('NAT_BC_CRED') !== '10') throw new Error('Informe a natureza da base 10 para o F130.');
+    const mes = ler('MES_OPER_AQUIS');
+    if (mes && (!existente || mudou('MES_OPER_AQUIS')) &&
+        (!/^(0[1-9]|1[0-2])[0-9]{4}$/.test(mes) || mes.slice(2) + '-' + mes.slice(0, 2) > periodo)) {
+      throw new Error('Informe o mês da aquisição no formato MMAAAA, até o período da escrituração.');
+    }
+    if (mudouBase && !MESES_PARCELAS[parcelas] && parcelas !== '9') throw new Error('Informe um indicador de parcelas válido para o F130.');
+    if (!existente && dados.VL_OPER_AQUIS) dados.VL_BC_CRED ??= fmtCentavos(total);
+    if (mudouTotal && (!ler('VL_BC_CRED') || centavos(ler('VL_BC_CRED')) !== total)) {
+      throw new Error('Informe VL_BC_CRED igual ao valor da aquisição menos a parcela sem crédito.');
+    }
+  }
+  const base = baseImobilizado(novoRegistro(registro, {
+    [entrada]: ler(entrada), PARC_OPER_NAO_BC_CRED: ler('PARC_OPER_NAO_BC_CRED'), ...(aquisicao ? { IND_NR_PARC: parcelas } : {}),
   }));
-  const mudouEncargo = !existente || ['VL_OPER_DEP', 'PARC_OPER_NAO_BC_CRED'].some((c) => c in dados && mudouCampo(existente, c, dados[c]));
-  if (mudouEncargo && base < 0) throw new Error('A parcela sem direito a crédito excede o encargo.');
   for (const tributo of ['PIS', 'COFINS']) {
     const cst = 'CST_' + tributo;
     const campoBase = 'VL_BC_' + tributo;
     const aliquota = 'ALIQ_' + tributo;
     const valor = 'VL_' + tributo;
-    const mudouTributo = mudouEncargo || [cst, campoBase, aliquota, valor].some((c) => c in dados && (!existente || mudouCampo(existente, c, dados[c])));
+    const mudouTributo = mudouBase || [cst, campoBase, aliquota, valor].some(mudou);
     if (!mudouTributo) continue;
-    if (cstReceita(ler(cst))) throw new Error('O F120 não aceita CST de receita.');
+    if (cstReceita(ler(cst))) throw new Error('O ' + registro + ' não aceita CST de receita.');
     if (!cstCredito(ler(cst))) continue;
-    if (!existente) dados[campoBase] ??= fmtCentavos(base);
-    if (!ler(campoBase) || centavos(ler(campoBase)) !== base) throw new Error('Informe ' + campoBase + ' igual ao encargo menos a parcela sem crédito.');
+    if (!existente && Number.isFinite(base)) dados[campoBase] ??= fmtCentavos(base);
+    const baseInformada = centavos(ler(campoBase));
+    if (!ler(campoBase) || baseInformada < 0 || (aquisicao && parcelas === '9' && baseInformada > total) ||
+        (Number.isFinite(base) && Math.abs(baseInformada - base) > (aquisicao ? 1 : 0))) {
+      throw new Error('Informe ' + campoBase + (aquisicao ? ' de acordo com a periodicidade do crédito.' : ' igual ao encargo menos a parcela sem crédito.'));
+    }
     if (paraEscala(ler(aliquota), 4) <= 0n) throw new Error('Informe alíquota positiva de ' + tributo + ' para o CST de crédito.');
-    const calculado = mulAliq(base, ler(aliquota));
+    const calculado = mulAliq(baseInformada, ler(aliquota));
     if (!existente) dados[valor] ??= fmtCentavos(calculado);
     if (!ler(valor) || centavos(ler(valor)) !== calculado) throw new Error('Informe ' + valor + ' de acordo com a base e a alíquota.');
   }
@@ -88,8 +117,8 @@ function conferirDepreciacao(dados: Campos, existente?: Registro) {
 
 export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escrituracao[],
   acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}, principal: RegistroPrincipal = 'F100') {
-  const tipoGrade = principal === 'F120' ? 'imobDepreciacao' : 'f100';
-  const filho = principal === 'F120' ? 'F129' : 'F111';
+  const tipoGrade = GRADES[principal];
+  const filho = FILHOS[principal];
   const linhas: LinhaPrevia[] = [];
   const destinos = new Map<string, Escrituracao[]>();
   const registros = new Map<string, Operacao>();
@@ -169,10 +198,11 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
           }
           linha.cadastros = pendencias;
           if (pendencias.length && v?.acao !== 'ignorar') throw new Error('Confira os cadastros indicados para esta linha.');
-          if (!existente) exigirCampos(principal, dados);
+          if (!existente && (principal !== 'F130' || !dados.VL_OPER_AQUIS)) exigirCampos(principal, dados);
+          if (principal !== 'F100') conferirImobilizadoPlanilha(principal, dados, periodo, existente);
+          if (!existente && principal === 'F130') exigirCampos(principal, dados);
           if (!existente && !e.raiz.filhos.some((r) => r.reg === 'F001')) throw new Error('A escrituração não tem o Bloco F.');
-          if (principal === 'F120') conferirDepreciacao(dados, existente);
-          else conferirTributacao(Object.fromEntries(leiaute.registros.F100.campos.slice(1)
+          if (principal === 'F100') conferirTributacao(Object.fromEntries(leiaute.registros.F100.campos.slice(1)
             .map(({ nome }) => [nome, dados[nome] ?? (existente ? get(existente, nome) : '')])));
           if (!existente) {
             operacao = { e, cnpj, campos: dados, processos: [], vinculo: vinculo ? chaveVinculo : undefined, linhaNova: linha };
@@ -231,7 +261,7 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
       for (const { e, cnpj, registro, campos, processos } of aptas) {
         const pai = registro ?? novoRegistro(principal, campos!);
-        if (registro && principal === 'F120') {
+        if (registro && principal !== 'F100') {
           for (const [campo, valor] of Object.entries(campos ?? {})) alterar(e, registro, campo, valor);
         } else if (registro) aplicarPlano(Object.entries(campos ?? {}).map(([campo, valor]) => ({ e, r: registro, campo, valor })));
         else {
