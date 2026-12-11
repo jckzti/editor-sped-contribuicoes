@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 87;
+export const VERSAO_TOUR = 88;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Em **Incluir** participante, preencha **Identificação** e **Endereço**. Escolha o país e busque o município por nome, UF ou código IBGE. **Importar do SPED Fiscal** aceita vários TXT e avisa sobre destinos fechados. Após confirmar, use **Baixar relatório Excel**.',
+      'Em **Participantes (0150)**, use **Importar planilha própria** para incluir ou atualizar cadastros por estabelecimento, período e código. Confira a prévia e baixe o relatório. Em **Incluir**, escolha o país e busque o município. **Importar do SPED Fiscal** aceita vários TXT.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  88: { resumo: 'Participantes (0150) aceita planilha própria por estabelecimento, período e código.', passos: ['cadastros'] },
   87: { resumo: 'NFC-e (C175) aceita planilha própria vinculada ao C100 pela chave de acesso.', passos: ['tipo-linha'] },
   86: { resumo: 'Energia (C500) aceita planilha própria com detalhamentos C501, C505 e processos C509.', passos: ['tipo-linha'] },
   85: { resumo: 'Imobilizado: aquisição (F130) aceita planilha própria com processos F139.', passos: ['tipo-linha'] },

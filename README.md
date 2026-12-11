@@ -33,6 +33,8 @@ O `npm test` falha quando eles ficam para trás. Detalhes e checklist em [`AGENT
 
 Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens, notas de serviço e operações F100, ou em Cadastros para incluir participantes e produtos. O formulário permite selecionar cadastros existentes ou criar os necessários antes de confirmar.
 
+Em **Cadastros → Participantes (0150)**, use **Importar planilha própria** para mapear seu Excel e incluir ou atualizar cadastros por CNPJ do estabelecimento, período e código do participante.
+
 Em **Cadastros → Unidades Medida (0190)**, inclua unidades manualmente, exporte ou importe pelo Excel e importe unidades do SPED Fiscal por estabelecimento e período.
 
 Em **Cadastros → Plano de Contas (0500)**, inclua contas manualmente, exporte ou importe pelo Excel e importe o 0500 de arquivos do SPED Fiscal com período e estabelecimento compatíveis.
