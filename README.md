@@ -45,6 +45,8 @@ Em **Itens de Nota (C170)**, **Importar planilha própria** pode mapear automati
 
 Em **Serviços (A100)**, o mesmo botão importa A100 e A170 e permite mapear folhas opcionais para A110, A111 e A120. Selecione a folha principal e, para cada complemento, escolha **Tipo de folha** e vincule as colunas correspondentes.
 
+Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
+
 Em **Fretes (D100)**, **Importar planilha própria** usa uma linha por D100. Use **Tipo de folha** para mapear D101, D105 e D111 no mesmo Excel. Confira os complementos por natureza do frete na prévia.
 
 Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Para incluir, indique a ação **Incluir**. A folha F111 vincula processos ao F100 pelo identificador ou pelo código de vínculo da nova operação.

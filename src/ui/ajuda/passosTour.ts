@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 85;
+export const VERSAO_TOUR = 86;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, abra **Documentos** e escolha o registro. Em **NFC-e (C175)**, use **Incluir** para vincular o registro a uma NFC-e escriturada ou use Excel. Use **Importar planilha própria** em **Itens de Nota (C170)**, **Serviços (A100)**, **Fretes (D100)** ou **Imobilizado: aquisição (F130)**.',
+      'Na **Árvore fiscal**, escolha o registro em **Documentos**. Em **NFC-e (C175)**, use **Incluir** para vincular o registro a uma NFC-e escriturada ou use Excel. Use **Importar planilha própria** em **Itens de Nota (C170)**, **Serviços (A100)**, **Fretes (D100)**, **Energia (C500)** ou **Imobilizado: aquisição (F130)**.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  86: { resumo: 'Energia (C500) aceita planilha própria com detalhamentos C501, C505 e processos C509.', passos: ['tipo-linha'] },
   85: { resumo: 'Imobilizado: aquisição (F130) aceita planilha própria com processos F139.', passos: ['tipo-linha'] },
   84: { resumo: 'Imobilizado: depreciação (F120) aceita planilha própria com processos F129.', passos: ['tipo-linha'] },
   83: { resumo: 'Outras operações (F100) aceita planilha própria e vínculos com processos F111.', passos: ['tipo-linha'] },
