@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { filhosDe, get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { prepararPlanilhaParticipantes, sugerirMapaParticipantes } from './planilhaParticipantes';
+import { prepararPlanilhaCadastro, sugerirMapaCadastro } from './planilhaCadastros';
 import { lerFolhaPropria } from './planilhaPropria';
 
 const matriz = '12345678000195';
@@ -24,7 +24,7 @@ function preparar(e: ReturnType<typeof sessao>, ...dados: string[][]) {
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...dados]), 'Dados');
   const f = lerFolhaPropria(pasta, 'Dados');
-  return prepararPlanilhaParticipantes(f, sugerirMapaParticipantes(f.titulos, []), [e]);
+  return prepararPlanilhaCadastro(f, sugerirMapaCadastro(f.titulos, [], '0150'), [e], '0150');
 }
 
 it('altera pelo código exato e inclui o mesmo código em outro estabelecimento, preservando campos vazios', () => {

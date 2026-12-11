@@ -76,6 +76,8 @@ Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha
 
 Em **Participantes (0150)**, o botão **Importar planilha própria** aceita uma linha por cadastro. Mapeie CNPJ do estabelecimento, período e código do participante. Para incluir, informe também nome e código do país.
 
+Em **Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Mapeie CNPJ do estabelecimento, período e código do item. Para incluir, informe descrição e tipo. A unidade de inventário informada precisa existir no 0190 do destino.
+
 Em **NFC-e (C175)**, use uma linha por detalhamento. Mapeie CNPJ, período e chave da NFC-e como texto para localizar o C100 já escriturado. A combinação de CFOP, CST e alíquotas identifica os registros C175.
 
 Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
