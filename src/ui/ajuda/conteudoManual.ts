@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 102;
+export const VERSAO_MANUAL = 103;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -455,6 +455,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Em **Participantes (0150)**, **Importar planilha própria** permite mapear uma linha por participante em um Excel próprio. O CNPJ do estabelecimento, o período e o código do participante identificam o cadastro. Para incluir, informe também o nome e o código do país. Campos vazios preservam os dados nas alterações. Confira as duplicidades e demais pendências na prévia e use **Baixar relatório Excel** após confirmar.'),
       p('Ao incluir um participante (0150), selecione o estabelecimento e o período e preencha os grupos **Identificação** e **Endereço**. Em **Identificação**, escolha o **País** pelo nome e código do Banco Central. Em **Endereço**, busque o **Município (IBGE)** por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
       p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
       p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),

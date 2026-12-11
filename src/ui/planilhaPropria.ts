@@ -148,6 +148,14 @@ export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
   const campo = id.split('.')[1];
   const largura = LARGURAS_CODIGO[id];
+  if (['0150.CNPJ', '0150.CPF', '0150.COD_MUN', '0150.COD_PAIS'].includes(id)) {
+    const codigo = valor.replace(/[.\/\s-]/g, '');
+    if (/^\d+$/.test(codigo)) {
+      if (campo === 'CNPJ' || campo === 'CPF') return codigo.padStart(campo === 'CNPJ' ? 14 : 11, '0');
+      if (campo === 'COD_PAIS') return codigo.replace(/^0+(?=\d)/, '').padStart(4, '0');
+      return codigo;
+    }
+  }
   if (id === 'F130.MES_OPER_AQUIS') {
     const periodo = formatoPlanilha('periodo', valor);
     if (/^\d{4}-\d{2}$/.test(periodo)) return periodo.slice(5) + periodo.slice(0, 4);
