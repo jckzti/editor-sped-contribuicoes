@@ -21,6 +21,13 @@ export function montarC175(valores: Record<string, string>) {
   return novoRegistro('C175', campos);
 }
 
+export function grupoC175(ler: (campo: string) => string) {
+  return [
+    ...['CFOP', 'CST_PIS', 'CST_COFINS'].map(ler),
+    ...['ALIQ_PIS', 'ALIQ_COFINS', 'ALIQ_PIS_QUANT', 'ALIQ_COFINS_QUANT'].map((c) => Number(normalizarNumero(ler(c)) || 0)),
+  ].join('|');
+}
+
 export function inserirC175(e: Escrituracao, nota: Registro, registro: Registro) {
   if (nota.reg !== 'C100' || get(nota, 'COD_MOD') !== '65' || nota.pai?.reg !== 'C010') {
     throw new Error('Selecione uma NFC-e (C100, modelo 65) da escrituração em aberto.');
@@ -28,10 +35,7 @@ export function inserirC175(e: Escrituracao, nota: Registro, registro: Registro)
   if (nota.filhos.some((r) => r.reg === 'C170')) {
     throw new Error('A NFC-e já tem itens C170. Revise a escrituração da nota antes de incluir C175.');
   }
-  const grupo = (r: Registro) => [
-    ...['CFOP', 'CST_PIS', 'CST_COFINS'].map((c) => get(r, c)),
-    ...['ALIQ_PIS', 'ALIQ_COFINS', 'ALIQ_PIS_QUANT', 'ALIQ_COFINS_QUANT'].map((c) => Number(normalizarNumero(get(r, c)) || 0)),
-  ].join('|');
+  const grupo = (r: Registro) => grupoC175((c) => get(r, c));
   if (nota.filhos.some((r) => r.reg === 'C175' && grupo(r) === grupo(registro))) {
     throw new Error('A NFC-e já tem um C175 com o mesmo CFOP, CST e alíquotas. Edite o registro existente.');
   }

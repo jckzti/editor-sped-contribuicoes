@@ -74,6 +74,8 @@ Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem 
 
 Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha principal, uma linha por item ou nota cancelada. Acrescente folhas opcionais A110, A111 ou A120 e mapeie cada uma pelo seletor **Tipo de folha**. Informe estabelecimento, período, chave ou código da NFS-e ou a identificação alternativa da nota. Para A120, informe também o sequencial dentro da nota.
 
+Em **NFC-e (C175)**, use uma linha por detalhamento. Mapeie CNPJ, período e chave da NFC-e como texto para localizar o C100 já escriturado. A combinação de CFOP, CST e alíquotas identifica os registros C175.
+
 Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
 
 Em **Fretes (D100)**, use uma linha por D100 e escolha **Tipo de folha** para mapear D101, D105 e D111. Identifique o documento nas folhas pelo estabelecimento, período e chave do CT-e ou pela identificação alternativa. Para D101 e D105, informe a natureza de cada parcela.
