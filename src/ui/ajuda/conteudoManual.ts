@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 98;
+export const VERSAO_MANUAL = 99;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -554,6 +554,7 @@ export const SECOES: Secao[] = [
       p('Em **Fretes (D100)**, use uma linha por frete na folha principal. Informe estabelecimento, período e a chave do CT-e como texto. Quando o documento puder ser escriturado sem chave, identifique-o por emitente, modelo, série, subsérie, número e participante na emissão por terceiros. Campos vazios ou sem mapeamento preservam os valores existentes.'),
       p('Use **Tipo de folha** para mapear **D101** (PIS/Pasep), **D105** (Cofins) ou **D111** (processo referenciado) no mesmo Excel. Repita a identificação do D100 nas folhas de complementos. D101 e D105 são identificados pelo indicador da natureza do frete. Para um frete novo regular, informe os dois complementos correspondentes por natureza. Em D111, informe o número e a origem do processo referenciado no 1010 ou 1020. Confira a prévia e o relatório Excel após importar.'),
       p('Em **Outras operações (F100)**, use uma linha por operação. Para alterar, mapeie **Identificador do editor** a partir de um Excel exportado na mesma sessão. Para lançar uma operação nova, indique **Incluir**. Use **Tipo de folha** para mapear F111. Vincule o processo a um F100 existente pelo identificador ou a um F100 novo pelo mesmo código de vínculo nas duas folhas. O processo deve constar no 1010 ou 1020. Campos vazios preservam os dados existentes.'),
+      p('Em **Imobilizado: depreciação (F120)**, use uma linha por lançamento. Informe **Identificador do editor** do Excel exportado na sessão atual para alterar, ou indique **Incluir** para criar. Para F129, repita o identificador do lançamento existente ou o código de vínculo da linha nova. O processo deve constar no 1010 ou 1020. A prévia verifica as bases e os créditos informados. Em lançamentos novos com CST de crédito, pode calcular bases e valores deixados em branco a partir do encargo, da parcela sem crédito e das alíquotas. Nas alterações, campos vazios preservam os valores existentes. Se os valores ficarem incompatíveis, informe também os campos dependentes.'),
       p('Ao concluir a importação da planilha própria, confira os totais e clique em **Baixar relatório Excel** para ver as alterações, inclusões, pendências de cadastro e linhas recusadas com o motivo.'),
       p('Em **Documentos** ou **Cadastros**, clique em **Exportar Excel** para obter a planilha com todas as colunas do tipo de linha selecionado, inclusive as ocultas na tela. Edite os campos permitidos sem alterar os títulos, o identificador ou a revisão do registro. Use **Importar de Excel** no mesmo tipo de linha e na mesma sessão do editor. As linhas removidas da planilha não excluem registros.'),
       p('Para incluir uma nota, preencha **Novas notas** e informe o mesmo grupo nos itens da aba **Novos itens**. Para acrescentar um item a uma nota existente, deixe o grupo vazio e indique estabelecimento, período e chave da nota ou número, série e CPF/CNPJ do participante. Para incluir um participante ou produto, use **Novos cadastros** no tipo correspondente.'),
