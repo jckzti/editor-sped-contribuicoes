@@ -17,7 +17,7 @@ import { camposPlanilhaEnergia, FOLHAS_ENERGIA, prepararPlanilhaEnergia, sugerir
 
 import { CAMPOS_PLANILHA_NFCE, prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
 
-import { CAMPOS_PLANILHA_PARTICIPANTES, prepararPlanilhaParticipantes, sugerirMapaParticipantes } from './planilhaParticipantes';
+import { camposPlanilhaCadastro, prepararPlanilhaCadastro, sugerirMapaCadastro, type CadastroPlanilha } from './planilhaCadastros';
 
 type TipoFolha = TipoFolhaServico | TipoFolhaFrete | TipoFolhaOperacao | TipoFolhaEnergia;
 type FolhaConfigurada = FolhaServico | FolhaFrete | FolhaOperacao;
@@ -82,16 +82,18 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
   const direto = previa.linhas.some((l) => /^(?:[DF]|C500$)/.test(l.registro ?? ''));
   const rotulo = previa.linhas.some((l) => l.registro?.startsWith('F')) ? 'Operações' : previa.linhas.some((l) => l.registro === 'C500') ? 'Documentos de energia' : 'Fretes';
   const cadastroParticipantes = previa.linhas.some((l) => l.registro === '0150');
+  const cadastroProdutos = previa.linhas.some((l) => l.registro === '0200');
+  const cadastro = cadastroParticipantes || cadastroProdutos;
   const camposFolha = servicos ? ['Folha', 'Registro'] : [];
   const origemFolha = (l: Previa['linhas'][number]) => servicos ? [l.folha ?? '', l.registro ?? ''] : [];
-  const titulos = [...camposFolha, 'Linha no Excel', 'Estabelecimento', 'Período', ...(cadastroParticipantes ? ['Participante', 'Código do participante'] : ['Nota', 'Chave de acesso', 'Item']), 'Resultado', 'Detalhe', 'Campos da planilha'];
+  const titulos = [...camposFolha, 'Linha no Excel', 'Estabelecimento', 'Período', ...(cadastroParticipantes ? ['Participante', 'Código do participante'] : cadastroProdutos ? ['Descrição do item', 'Código do item'] : ['Nota', 'Chave de acesso', 'Item']), 'Resultado', 'Detalhe', 'Campos da planilha'];
   const registrar = (l: Previa['linhas'][number]) =>
-    [...origemFolha(l), l.linhaExcel ?? l.linha, l.cnpj, l.periodo, l.nota, ...(cadastroParticipantes ? [] : [l.chaveAcesso]), l.item, l.resultado, l.detalhe, l.dados ?? ''];
+    [...origemFolha(l), l.linhaExcel ?? l.linha, l.cnpj, l.periodo, l.nota, ...(cadastro ? [] : [l.chaveAcesso]), l.item, l.resultado, l.detalhe, l.dados ?? ''];
   const aba = (linhas: Previa['linhas']) => ({ titulos, linhas: linhas.map(registrar) });
   exportarExcel('relatorio-importacao-' + nome.replace(/\.xlsx?$/i, ''), 'Resumo', ['Informação', 'Valor'], [
     ['Arquivo', nome], ['Folha', folha],
     ...(direto ? [[rotulo + ' · Inclusões', previa.notasNovas], [rotulo + ' · Alterações', resumo.fretes.filter((l) => l.resultado.startsWith('Alterar')).length]]
-      : cadastroParticipantes ? [['Participantes alterados', resumo.alteracoes.length], ['Participantes incluídos', resumo.inclusoes.length]]
+      : cadastro ? [[cadastroProdutos ? 'Itens alterados' : 'Participantes alterados', resumo.alteracoes.length], [cadastroProdutos ? 'Itens incluídos' : 'Participantes incluídos', resumo.inclusoes.length]]
       : [['Itens alterados', resumo.alteracoes.length], ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
@@ -118,8 +120,8 @@ function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
   return titulos.map(() => '');
 }
 
-export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, participantes = false, nfce = false, servicos = false, fretes = false, energia = false, operacoes }: {
-  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; participantes?: boolean; nfce?: boolean; servicos?: boolean; fretes?: boolean; energia?: boolean; operacoes?: RegistroPrincipal;
+export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, cadastroPlanilha, nfce = false, servicos = false, fretes = false, energia = false, operacoes }: {
+  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; cadastroPlanilha?: CadastroPlanilha; nfce?: boolean; servicos?: boolean; fretes?: boolean; energia?: boolean; operacoes?: RegistroPrincipal;
 }) {
   const [arquivo, setArquivo] = useState<{ nome: string; pasta: ReturnType<typeof abrirPlanilhaPropria> }>();
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
@@ -129,11 +131,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
-  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : participantes ? 'participantes' : '';
+  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : '';
   const camposDaFolha = (tipo: TipoFolha) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : participantes ? CAMPOS_PLANILHA_PARTICIPANTES : CAMPOS_PLANILHA;
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA;
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -175,12 +177,12 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : energia ? prepararPlanilhaEnergia(folhasDoLote as FolhaEnergia[], escrituracoes, acoes, tratamentos)
         : fretes ? prepararPlanilhaFretes(folhasDoLote as FolhaFrete[], escrituracoes, acoes, tratamentos)
         : servicos ? prepararPlanilhaServicos(folhasDoLote as FolhaServico[], escrituracoes, acoes, tratamentos)
-        : participantes ? prepararPlanilhaParticipantes(folha!, mapa, escrituracoes, acoes)
+        : cadastroPlanilha ? prepararPlanilhaCadastro(folha!, mapa, escrituracoes, cadastroPlanilha, acoes)
         : nfce ? prepararPlanilhaNfce(folha!, mapa, escrituracoes, acoes, tratamentos)
         : prepararPlanilhaPropria(folha!, mapa, escrituracoes, acoes, tratamentos) };
     }
     catch (e) { return { erro: (e as Error).message }; }
-  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, participantes, nfce, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
+  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, cadastroPlanilha, nfce, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
   const previa = analise?.previa;
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
@@ -317,7 +319,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {operacoes ? <p role="status">{conclusao.notasNovas} operação(ões) incluída(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumoFinal.complementos.length} processo(s) vinculado(s).</p>
         : energia ? <p role="status">{conclusao.notasNovas} documento(s) incluído(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) alterado(s) · {resumoFinal.complementos.length} complemento(s) importado(s).</p>
         : fretes ? <p role="status"><strong>{conclusao.notasNovas}</strong> frete(s) incluído(s) · <strong>{resumoFinal.fretes.filter((l) => l.resultado === 'Alterar frete').length}</strong> frete(s) alterado(s) · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s).</p>
-        : participantes ? <p role="status">{resumoFinal.inclusoes.length} participante(s) incluído(s) · {resumoFinal.alteracoes.length} participante(s) alterado(s).</p>
+        : cadastroPlanilha === '0200' ? <p role="status">{resumoFinal.inclusoes.length} item(ns) incluído(s) · {resumoFinal.alteracoes.length} item(ns) alterado(s).</p>
+        : cadastroPlanilha === '0150' ? <p role="status">{resumoFinal.inclusoes.length} participante(s) incluído(s) · {resumoFinal.alteracoes.length} participante(s) alterado(s).</p>
         : nfce ? <p role="status">{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
         : <p role="status"><strong>{resumoFinal.alteracoes.length}</strong> item(ns) alterado(s) · <strong>{resumoFinal.inclusoes.length}</strong> item(ns) incluído(s) · <strong>{conclusao.notasNovas}</strong> nota(s) incluída(s){servicos && <> · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s)</>}.</p>}
       {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas importadas. Confira a folha Cadastros pendentes do relatório.</p>}
@@ -328,7 +331,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
-        : participantes ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>
+        : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
+        : cadastroPlanilha === '0150' ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>
         : nfce ? <p>Use uma linha por detalhamento C175. Informe o CNPJ, o período e a chave de acesso de uma NFC-e já escriturada no C100. Mantenha a chave como texto no Excel. Use CFOP, CST e alíquotas para identificar o detalhamento.</p>
         : <p>Selecione um Excel com uma linha por item ou por documento sem itens. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>}
       <div className="planilha-arquivo-folha">
@@ -398,7 +402,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               : energia ? sugerirMapaEnergia(folha.titulos, mapa, tipoFolha as TipoFolhaEnergia)
               : fretes ? sugerirMapaFrete(folha.titulos, mapa, tipoFolha as TipoFolhaFrete)
               : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico)
-              : participantes ? sugerirMapaParticipantes(folha.titulos, mapa)
+              : cadastroPlanilha ? sugerirMapaCadastro(folha.titulos, mapa, cadastroPlanilha)
               : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
             setMapa(sugerido);
@@ -440,7 +444,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     {previa && resumo && <>
       <p role="status">
         {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length} processo(s) apto(s)</>
-          : participantes ? <>{resumo.inclusoes.length} participante(s) novo(s) · {resumo.alteracoes.length} participante(s) a alterar</>
+          : cadastroPlanilha === '0200' ? <>{resumo.inclusoes.length} item(ns) novo(s) · {resumo.alteracoes.length} item(ns) a alterar</>
+          : cadastroPlanilha === '0150' ? <>{resumo.inclusoes.length} participante(s) novo(s) · {resumo.alteracoes.length} participante(s) a alterar</>
           : nfce ? <>{resumo.inclusoes.length} C175 novo(s) · {resumo.alteracoes.length} C175 a alterar</>
           : energia ? <>{previa.notasNovas} documento(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
           : fretes ? <>{previa.notasNovas} frete(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar frete').length} frete(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
@@ -464,7 +469,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       </div>
       {!linhas.length && <p>Nenhuma linha nesta categoria.</p>}
       <div className="participantes-lista"><table>
-        <thead><tr><th>Linha</th><th>{participantes ? 'Participante / código' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+        <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
         <tbody>{linhas.slice(paginaAtual * TAMANHO_PAGINA, (paginaAtual + 1) * TAMANHO_PAGINA).map((l, i) => <tr key={i}>
           <td>{l.folha && <>{l.folha} · </>}{(l.linhaExcel ?? l.linha) || '—'}</td><td>{l.nota} / {l.item || l.registro || '—'}</td>
           <td>{!!l.linha && (l.erro || !!l.cadastros?.length ? <select aria-label={'Ação a realizar na linha ' + l.linha}

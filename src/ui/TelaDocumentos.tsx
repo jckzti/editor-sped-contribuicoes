@@ -304,7 +304,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           Exportar Excel ({inteiro(linhas.length)})
         </button>
         <button onClick={() => entradaExcel.current?.click()}>Importar de Excel</button>
-        {(tipo === 'item' || tipo === 'nfce' || tipo === 'participante' || tipo === 'servico' || tipo === 'frete' || tipo === 'energia' || tipo === 'f100' || tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && <button onClick={() => setImportarPropria(true)}>Importar planilha própria</button>}
+        {(tipo === 'item' || tipo === 'nfce' || tipo === 'participante' || tipo === 'produto' || tipo === 'servico' || tipo === 'frete' || tipo === 'energia' || tipo === 'f100' || tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && <button onClick={() => setImportarPropria(true)}>Importar planilha própria</button>}
         {(cadastro || tipo === 'nota' || tipo === 'item' || tipo === 'frete' || tipo === 'energia') && <button onClick={() => setImportarFiscal(true)}>Importar do SPED Fiscal</button>}
         <input type="file" hidden accept=".xlsx" ref={entradaExcel} onChange={(ev) => {
           const arquivo = ev.currentTarget.files?.[0];
@@ -313,7 +313,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         }} />
       </div>
 
-      {(tipo === 'item' || tipo === 'nfce' || tipo === 'participante' || tipo === 'servico' || tipo === 'frete' || tipo === 'energia' || tipo === 'f100' || tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && importarPropria && <ImportarPlanilhaPropria key={tipo} participantes={tipo === 'participante'} nfce={tipo === 'nfce'} servicos={tipo === 'servico'} fretes={tipo === 'frete'} energia={tipo === 'energia'} operacoes={tipo === 'f100' ? 'F100' : tipo === 'imobDepreciacao' ? 'F120' : tipo === 'imobAquisicao' ? 'F130' : undefined} escrituracoes={escrituracoes} versao={versao}
+      {(tipo === 'item' || tipo === 'nfce' || tipo === 'participante' || tipo === 'produto' || tipo === 'servico' || tipo === 'frete' || tipo === 'energia' || tipo === 'f100' || tipo === 'imobDepreciacao' || tipo === 'imobAquisicao') && importarPropria && <ImportarPlanilhaPropria key={tipo} cadastroPlanilha={tipo === 'participante' ? '0150' : tipo === 'produto' ? '0200' : undefined} nfce={tipo === 'nfce'} servicos={tipo === 'servico'} fretes={tipo === 'frete'} energia={tipo === 'energia'} operacoes={tipo === 'f100' ? 'F100' : tipo === 'imobDepreciacao' ? 'F120' : tipo === 'imobAquisicao' ? 'F130' : undefined} escrituracoes={escrituracoes} versao={versao}
         aoImportar={mudou} aoFechar={() => setImportarPropria(false)} />}
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? (tipo === 'conta' ? 'contas' : tipo === 'unidade' ? 'unidades' : 'cadastros') : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}

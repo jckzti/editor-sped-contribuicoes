@@ -35,6 +35,8 @@ Use **Incluir** em Documentos para lançar notas fiscais de mercadorias, itens, 
 
 Em **Cadastros → Participantes (0150)**, use **Importar planilha própria** para mapear seu Excel e incluir ou atualizar cadastros por CNPJ do estabelecimento, período e código do participante.
 
+Em **Cadastros → Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Informe o CNPJ do estabelecimento, o período e o código do item. Se informar unidade de inventário, use o código do 0190 do mesmo estabelecimento e período.
+
 Em **Cadastros → Unidades Medida (0190)**, inclua unidades manualmente, exporte ou importe pelo Excel e importe unidades do SPED Fiscal por estabelecimento e período.
 
 Em **Cadastros → Plano de Contas (0500)**, inclua contas manualmente, exporte ou importe pelo Excel e importe o 0500 de arquivos do SPED Fiscal com período e estabelecimento compatíveis.
