@@ -25,7 +25,7 @@ function idRegistro(r?: Registro): string {
   return id;
 }
 
-function idLinha(linha: LinhaQualquer): string {
+export function idLinha(linha: LinhaQualquer): string {
   return [idRegistro(linha.reg), idRegistro(linha.pis), idRegistro(linha.cofins)].join(':');
 }
 

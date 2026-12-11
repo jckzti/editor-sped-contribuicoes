@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 82;
+export const VERSAO_TOUR = 83;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  83: { resumo: 'Outras operações (F100) aceita planilha própria e vínculos com processos F111.', passos: ['tipo-linha'] },
   82: { resumo: 'Fretes (D100) aceita planilha própria com D101, D105 e D111.', passos: ['tipo-linha'] },
   81: { resumo: 'Serviços (A100) aceita planilha própria de notas, itens e complementos.', passos: ['tipo-linha'] },
   80: { resumo: 'Receitas Não Tributadas mostra M400 e M800 por mês, com os registros M410 e M810 ao detalhar o CST.', passos: ['receitas-nao-tributadas'] },
