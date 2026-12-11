@@ -158,7 +158,7 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
                 Excluir empresa
               </button>
             </div>
-          </> : <p className="fraco biblioteca-vazia">{restaurando ? 'Carregando períodos salvos…' : 'Nenhum período salvo. Importe um arquivo TXT para começar.'}</p>}
+          </> : <p className="fraco biblioteca-vazia">{restaurando ? 'Carregando períodos salvos…' : 'Nenhum período salvo. Importe um arquivo TXT para começar. POR FAVOR!'}</p>}
         </section>
         <section className="biblioteca-novo" aria-labelledby="biblioteca-importacao-titulo">
           <h2 id="biblioteca-importacao-titulo">Novo arquivo</h2>
