@@ -25,7 +25,7 @@ function folha(tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][])
   return folhaDoRegistro('F100', tipo, titulos, ...dados);
 }
 
-function folhaDoRegistro(principal: 'F100' | 'F120', tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][]) {
+function folhaDoRegistro(principal: 'F100' | 'F120' | 'F130', tipo: TipoFolhaOperacao, titulos: string[], ...dados: string[][]) {
   const pasta = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, ...dados]), tipo);
   const f = lerFolhaPropria(pasta, tipo);
@@ -59,7 +59,7 @@ it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, 'Incluir', 'DEP-1', '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6']);
   const p = folhaDoRegistro('F120', 'F129', ['cnpj', 'periodo', 'Vínculo', 'F129.NUM_PROC', 'F129.IND_PROC'], [...destino, 'DEP-1', 'P0001', '1']);
   const previa = prepararPlanilhaOperacoes([f, p], [e], {}, {}, 'F120');
-  expect(previa.pendencias).toBe(0);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
   previa.aplicar();
   const [r] = listar(e, 'F120');
   expect([get(r, 'VL_BC_PIS'), get(r, 'VL_PIS'), get(r, 'VL_COFINS')]).toEqual(['80', '1,32', '6,08']);
@@ -87,4 +87,36 @@ it('bloqueia vínculos repetidos e operações sem ação explícita ou identifi
   expect(previa.notasNovas).toBe(0);
   previa.aplicar(true);
   expect(listar(e, 'F100')).toHaveLength(0);
+});
+
+it('importa a aquisição e o processo vinculado, valida a periodicidade e preserva o crédito ao editar a descrição', () => {
+  const e = sessao();
+  const titulos = ['cnpj', 'periodo', 'Ação', 'Vínculo', 'F130.NAT_BC_CRED', 'F130.IDENT_BEM_IMOB',
+    'F130.IND_UTIL_BEM_IMOB', 'F130.MES_OPER_AQUIS', 'F130.VL_OPER_AQUIS', 'F130.PARC_OPER_NAO_BC_CRED',
+    'F130.IND_NR_PARC', 'F130.CST_PIS', 'F130.ALIQ_PIS', 'F130.CST_COFINS', 'F130.ALIQ_COFINS'];
+  const linha = (mes: string, indicador: string) =>
+    folhaDoRegistro('F130', 'Principal', titulos, [...destino, 'Incluir', 'BEM-1', '10', '1', '1', mes,
+      '1250', '50', indicador, '50', '1,65', '50', '7,6']);
+  const processo = folhaDoRegistro('F130', 'F139', ['cnpj', 'periodo', 'Vínculo', 'F139.NUM_PROC', 'F139.IND_PROC'],
+    [...destino, 'BEM-1', 'P0001', '1']);
+  const preparar = (...folhas: ReturnType<typeof folhaDoRegistro>[]) => prepararPlanilhaOperacoes(folhas, [e], {}, {}, 'F130');
+  expect(preparar(linha('02/2025', '2')).linhas[0].detalhe).toMatch(/mês da aquisição/);
+  expect(preparar(linha('01/2025', '9')).linhas[0].detalhe).toMatch(/VL_BC_PIS/);
+  const previa = preparar(linha('01/2025', '2'), processo);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  previa.aplicar();
+  const [r] = listar(e, 'F130');
+  expect(['MES_OPER_AQUIS', 'VL_BC_CRED', 'VL_BC_PIS', 'VL_PIS', 'VL_COFINS'].map((campo) => get(r, campo)))
+    .toEqual(['012025', '1200', '100', '1,65', '7,6']);
+  expect(r.filhos.map((filho) => filho.reg)).toEqual(['F139']);
+  const id = idLinha(linhasDe(e, 'imobAquisicao')[0]);
+  const alteracao = preparar(folhaDoRegistro('F130', 'Principal',
+    ['cnpj', 'periodo', 'ID do editor', 'F130.DESC_BEM_IMOB'], [...destino, id, 'Máquina']));
+  alteracao.aplicar();
+  expect(get(r, 'DESC_BEM_IMOB')).toBe('Máquina');
+  expect(get(r, 'VL_COFINS')).toBe('7,6');
+  desfazer();
+  desfazer();
+  expect(listar(e, 'F130')).toHaveLength(0);
+  expect(listar(e, 'F139')).toHaveLength(0);
 });

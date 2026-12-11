@@ -78,7 +78,7 @@ Em **Fretes (D100)**, use uma linha por D100 e escolha **Tipo de folha** para ma
 
 Em **Outras operações (F100)**, use o Identificador do editor do Excel exportado na sessão para alterar um F100. Para operações novas, indique **Incluir**. Mapeie os processos em folha F111, com o identificador do F100 existente ou o código de vínculo da operação nova.
 
-Para **Imobilizado: depreciação (F120)**, use o mesmo fluxo, com uma linha por F120 e folha F129 para os processos.
+Para **Imobilizado: depreciação (F120)**, use o mesmo fluxo, com uma linha por F120 e folha F129 para os processos. Em **Imobilizado: aquisição (F130)**, use uma linha por F130 e folha F139 para os processos. Para outra periodicidade, mapeie também a base mensal.
 
 - `.xlsx`: tente `python3 -c "import openpyxl"`. Se não houver, **não instale globalmente**: crie um ambiente virtual numa pasta temporária (`python3 -m venv`) e instale lá, ou peça para a pessoa salvar como CSV. `.xls` antigo: peça para salvar como `.xlsx` ou CSV.
 - CSV: teste as codificações `utf-8-sig` e `cp1252`, e o separador (`;` é o mais comum no Brasil).

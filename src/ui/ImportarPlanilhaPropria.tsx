@@ -11,7 +11,7 @@ import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa, type AcaoPendencia, type PendenciaCadastroPlanilha, type TratamentoPendencia } from './planilhaPropria';
 import { camposPlanilhaServico, FOLHAS_SERVICOS, prepararPlanilhaServicos, sugerirMapaServico, type FolhaServico, type TipoFolhaServico } from './planilhaServicos';
 import { camposPlanilhaFrete, FOLHAS_FRETES, prepararPlanilhaFretes, sugerirMapaFrete, type FolhaFrete, type TipoFolhaFrete } from './planilhaFretes';
-import { camposPlanilhaOperacao, FOLHAS_DEPRECIACAO, FOLHAS_OPERACOES, prepararPlanilhaOperacoes, sugerirMapaOperacao, type FolhaOperacao, type TipoFolhaOperacao } from './planilhaOperacoes';
+import { camposPlanilhaOperacao, FOLHAS_AQUISICAO, FOLHAS_DEPRECIACAO, FOLHAS_OPERACOES, prepararPlanilhaOperacoes, sugerirMapaOperacao, type FolhaOperacao, type RegistroPrincipal, type TipoFolhaOperacao } from './planilhaOperacoes';
 
 type TipoFolha = TipoFolhaServico | TipoFolhaFrete | TipoFolhaOperacao;
 type FolhaConfigurada = FolhaServico | FolhaFrete | FolhaOperacao;
@@ -111,7 +111,7 @@ function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
 }
 
 export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, servicos = false, fretes = false, operacoes }: {
-  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; servicos?: boolean; fretes?: boolean; operacoes?: 'F100' | 'F120';
+  escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; servicos?: boolean; fretes?: boolean; operacoes?: RegistroPrincipal;
 }) {
   const [arquivo, setArquivo] = useState<{ nome: string; pasta: ReturnType<typeof abrirPlanilhaPropria> }>();
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
@@ -119,8 +119,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [mapa, setMapa] = useState<string[]>([]);
   const [tipoFolha, setTipoFolha] = useState<TipoFolha>('Principal');
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
-  const perfil = operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : fretes ? 'fretes' : servicos ? 'servicos' : '';
-  const tiposDisponiveis = operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
+  const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : fretes ? 'fretes' : servicos ? 'servicos' : '';
+  const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
   const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : '';
   const camposDaFolha = (tipo: TipoFolha) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
@@ -309,7 +309,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
-      {operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Para criar uma operação, selecione Incluir na coluna Ação. Para vincular processos, mapeie a folha {operacoes === 'F120' ? 'F129' : 'F111'} e repita o identificador ou o código de vínculo da operação nova.</p>
+      {operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Para criar uma operação, selecione Incluir na coluna Ação. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
         : <p>Selecione um Excel com uma linha por item ou por documento sem itens. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>}
@@ -393,7 +393,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';
             const [registro, campo] = id.split('.');
-            const origem = id === 'periodo' || campo?.startsWith('DT_') ? exemplo?.datas.get(i) ?? valor : valor;
+            const origem = id === 'periodo' || campo?.startsWith('DT_') || id === 'F130.MES_OPER_AQUIS' ? exemplo?.datas.get(i) ?? valor : valor;
             const adaptado = formatoPlanilha(id, origem);
             const data = valor && campo?.startsWith('DT_') ? normalizarCampo(registro, campo, adaptado) : null;
             const convertido = data && 'valor' in data ? spedParaBr(data.valor) : adaptado;
