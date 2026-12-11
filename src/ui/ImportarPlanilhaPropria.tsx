@@ -66,8 +66,8 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
 }
 
 function resumoImportacao(previa: Previa) {
-  const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar item' || l.resultado === 'Alterar participante');
-  const inclusoes = previa.linhas.filter((l) => l.resultado === 'Incluir item' || l.resultado === 'Incluir nota e item' || l.resultado === 'Incluir participante');
+  const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar item' || l.resultado === 'Alterar participante' || l.resultado === 'Alterar conta');
+  const inclusoes = previa.linhas.filter((l) => l.resultado === 'Incluir item' || l.resultado === 'Incluir nota e item' || l.resultado === 'Incluir participante' || l.resultado === 'Incluir conta');
   const semItens = previa.linhas.filter((l) => l.resultado === 'Incluir nota sem itens');
   const complementos = previa.linhas.filter((l) => l.resultado === 'Incluir complemento' || l.resultado === 'Alterar complemento');
   const fretes = previa.linhas.filter((l) => /^(Incluir|Alterar) (frete|operação|documento)$/.test(l.resultado));
@@ -83,17 +83,18 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
   const rotulo = previa.linhas.some((l) => l.registro?.startsWith('F')) ? 'Operações' : previa.linhas.some((l) => l.registro === 'C500') ? 'Documentos de energia' : 'Fretes';
   const cadastroParticipantes = previa.linhas.some((l) => l.registro === '0150');
   const cadastroProdutos = previa.linhas.some((l) => l.registro === '0200');
-  const cadastro = cadastroParticipantes || cadastroProdutos;
+  const cadastroContas = previa.linhas.some((l) => l.registro === '0500');
+  const cadastro = cadastroParticipantes || cadastroProdutos || cadastroContas;
   const camposFolha = servicos ? ['Folha', 'Registro'] : [];
   const origemFolha = (l: Previa['linhas'][number]) => servicos ? [l.folha ?? '', l.registro ?? ''] : [];
-  const titulos = [...camposFolha, 'Linha no Excel', 'Estabelecimento', 'Período', ...(cadastroParticipantes ? ['Participante', 'Código do participante'] : cadastroProdutos ? ['Descrição do item', 'Código do item'] : ['Nota', 'Chave de acesso', 'Item']), 'Resultado', 'Detalhe', 'Campos da planilha'];
+  const titulos = [...camposFolha, 'Linha no Excel', 'Estabelecimento', 'Período', ...(cadastroParticipantes ? ['Participante', 'Código do participante'] : cadastroProdutos ? ['Descrição do item', 'Código do item'] : cadastroContas ? ['Nome da conta', 'Código · data · referencial'] : ['Nota', 'Chave de acesso', 'Item']), 'Resultado', 'Detalhe', 'Campos da planilha'];
   const registrar = (l: Previa['linhas'][number]) =>
     [...origemFolha(l), l.linhaExcel ?? l.linha, l.cnpj, l.periodo, l.nota, ...(cadastro ? [] : [l.chaveAcesso]), l.item, l.resultado, l.detalhe, l.dados ?? ''];
   const aba = (linhas: Previa['linhas']) => ({ titulos, linhas: linhas.map(registrar) });
   exportarExcel('relatorio-importacao-' + nome.replace(/\.xlsx?$/i, ''), 'Resumo', ['Informação', 'Valor'], [
     ['Arquivo', nome], ['Folha', folha],
     ...(direto ? [[rotulo + ' · Inclusões', previa.notasNovas], [rotulo + ' · Alterações', resumo.fretes.filter((l) => l.resultado.startsWith('Alterar')).length]]
-      : cadastro ? [[cadastroProdutos ? 'Itens alterados' : 'Participantes alterados', resumo.alteracoes.length], [cadastroProdutos ? 'Itens incluídos' : 'Participantes incluídos', resumo.inclusoes.length]]
+      : cadastro ? [[cadastroContas ? 'Contas alteradas' : cadastroProdutos ? 'Itens alterados' : 'Participantes alterados', resumo.alteracoes.length], [cadastroContas ? 'Contas incluídas' : cadastroProdutos ? 'Itens incluídos' : 'Participantes incluídos', resumo.inclusoes.length]]
       : [['Itens alterados', resumo.alteracoes.length], ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
@@ -131,7 +132,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
-  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : '';
+  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
   const camposDaFolha = (tipo: TipoFolha) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
@@ -319,6 +320,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {operacoes ? <p role="status">{conclusao.notasNovas} operação(ões) incluída(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumoFinal.complementos.length} processo(s) vinculado(s).</p>
         : energia ? <p role="status">{conclusao.notasNovas} documento(s) incluído(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) alterado(s) · {resumoFinal.complementos.length} complemento(s) importado(s).</p>
         : fretes ? <p role="status"><strong>{conclusao.notasNovas}</strong> frete(s) incluído(s) · <strong>{resumoFinal.fretes.filter((l) => l.resultado === 'Alterar frete').length}</strong> frete(s) alterado(s) · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s).</p>
+        : cadastroPlanilha === '0500' ? <p role="status">{resumoFinal.inclusoes.length} conta(s) incluída(s) · {resumoFinal.alteracoes.length} conta(s) alterada(s).</p>
         : cadastroPlanilha === '0200' ? <p role="status">{resumoFinal.inclusoes.length} item(ns) incluído(s) · {resumoFinal.alteracoes.length} item(ns) alterado(s).</p>
         : cadastroPlanilha === '0150' ? <p role="status">{resumoFinal.inclusoes.length} participante(s) incluído(s) · {resumoFinal.alteracoes.length} participante(s) alterado(s).</p>
         : nfce ? <p role="status">{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
@@ -331,6 +333,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
+        : cadastroPlanilha === '0500' ? <p>Use uma linha por conta. Informe o CNPJ de um estabelecimento da escrituração, o período, o código e a data de inclusão ou alteração. Repita também o código referencial para atualizar uma conta que já o possui.</p>
         : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
         : cadastroPlanilha === '0150' ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>
         : nfce ? <p>Use uma linha por detalhamento C175. Informe o CNPJ, o período e a chave de acesso de uma NFC-e já escriturada no C100. Mantenha a chave como texto no Excel. Use CFOP, CST e alíquotas para identificar o detalhamento.</p>
@@ -444,6 +447,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     {previa && resumo && <>
       <p role="status">
         {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length} processo(s) apto(s)</>
+          : cadastroPlanilha === '0500' ? <>{resumo.inclusoes.length} conta(s) nova(s) · {resumo.alteracoes.length} conta(s) a alterar</>
           : cadastroPlanilha === '0200' ? <>{resumo.inclusoes.length} item(ns) novo(s) · {resumo.alteracoes.length} item(ns) a alterar</>
           : cadastroPlanilha === '0150' ? <>{resumo.inclusoes.length} participante(s) novo(s) · {resumo.alteracoes.length} participante(s) a alterar</>
           : nfce ? <>{resumo.inclusoes.length} C175 novo(s) · {resumo.alteracoes.length} C175 a alterar</>
@@ -469,7 +473,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       </div>
       {!linhas.length && <p>Nenhuma linha nesta categoria.</p>}
       <div className="participantes-lista"><table>
-        <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+        <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : cadastroPlanilha === '0500' ? 'Conta / código · data · referencial' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
         <tbody>{linhas.slice(paginaAtual * TAMANHO_PAGINA, (paginaAtual + 1) * TAMANHO_PAGINA).map((l, i) => <tr key={i}>
           <td>{l.folha && <>{l.folha} · </>}{(l.linhaExcel ?? l.linha) || '—'}</td><td>{l.nota} / {l.item || l.registro || '—'}</td>
           <td>{!!l.linha && (l.erro || !!l.cadastros?.length ? <select aria-label={'Ação a realizar na linha ' + l.linha}

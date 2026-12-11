@@ -137,6 +137,7 @@ interface Grupo {
 
 export const semPrefixo = (v: string) => v.replace(/^(?:\s*:\s*)+/, '').trim();
 const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C170.CST_ICMS': 3, 'A100.COD_SIT': 2, 'A170.CST_PIS': 2, 'A170.CST_COFINS': 2, 'A170.NAT_BC_CRED': 2,
+  '0500.COD_NAT_CC': 2,
   '0200.TIPO_ITEM': 2, '0200.COD_GEN': 2,
   'F130.CST_PIS': 2, 'F130.CST_COFINS': 2, 'F130.NAT_BC_CRED': 2, 'F130.IDENT_BEM_IMOB': 2,
   'F120.CST_PIS': 2, 'F120.CST_COFINS': 2, 'F120.NAT_BC_CRED': 2, 'F120.IDENT_BEM_IMOB': 2,
@@ -157,6 +158,8 @@ export function formatoPlanilha(id: string, valor: string): string {
       return codigo;
     }
   }
+  if (id === '0500.CNPJ_EST') return formatoPlanilha('cnpj', valor);
+  if (id === '0500.IND_CTA') return valor.toUpperCase();
   if (id === '0200.ALIQ_ICMS' && /^\d+(?:[,.]\d+)?\s*%$/.test(valor)) return valor.slice(0, -1).trim();
   if (id === '0200.COD_NCM' && /^\d{4}\.\d{2}\.\d{2}$/.test(valor)) return valor.replaceAll('.', '');
   if (id === '0200.COD_LST' && /^\d{1,2}\.\d{2}$/.test(valor)) return valor.replace('.', '').padStart(4, '0');

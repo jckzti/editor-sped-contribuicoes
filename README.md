@@ -39,6 +39,8 @@ Em **Cadastros → Produtos e serviços (0200)**, use **Importar planilha própr
 
 Em **Cadastros → Unidades Medida (0190)**, inclua unidades manualmente, exporte ou importe pelo Excel e importe unidades do SPED Fiscal por estabelecimento e período.
 
+Em **Cadastros → Plano de Contas (0500)**, **Importar planilha própria** usa o CNPJ de um estabelecimento e o período para localizar a escrituração. Dentro dela, a identificação da conta usa código, data de inclusão ou alteração e referencial, quando houver.
+
 Em **Cadastros → Plano de Contas (0500)**, inclua contas manualmente, exporte ou importe pelo Excel e importe o 0500 de arquivos do SPED Fiscal com período e estabelecimento compatíveis.
 
 Em **Cadastros**, **Importar do SPED Fiscal** inclui os códigos de participantes (0150) e itens (0200) que faltam no mesmo período e estabelecimento. A coluna **Origem** mostra como o cadastro entrou. Após confirmar, use **Baixar relatório Excel** para obter a lista de inclusões.
