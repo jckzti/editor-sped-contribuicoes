@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
+import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
 import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
@@ -293,7 +294,7 @@ it('importa C100 sem C170 para 02, 04 e 05, agrupando linhas e ignorando valores
   expect(listar(e, 'C100')).toHaveLength(1);
 });
 
-it('preserva a nota existente com itens quando a planilha pede situação sem itens', () => {
+it('preserva a nota quando o mesmo arquivo pede alterações com itens e cancelamento', () => {
   const e = destino();
   const cancelada = linha('1', '1', 'Automático', '0');
   cancelada[cabecalhos.indexOf('C100.COD_SIT')] = '02';
@@ -303,4 +304,33 @@ it('preserva a nota existente com itens quando a planilha pede situação sem it
   const [original] = listar(e, 'C100');
   expect([get(original, 'COD_SIT'), get(original.filhos[0], 'VL_ITEM')]).toEqual(['00', '100']);
   desfazer();
+});
+
+it.each(['02', '03', '05'])('converte uma nota existente para situação %s sem filhos e permite desfazer', (situacao) => {
+  const e = destino();
+  const [original] = listar(e, 'C100');
+  const titulos = [...cabecalhos, 'C100.CHV_NFE'];
+  if (situacao === '05') set(original, 'CHV_NFE', '41180678393592000146558900000006041028190697');
+  const cancelada = (item: string) => {
+    const dados = linha('1', item, 'Automático', 'texto que não é valor', '99');
+    dados[cabecalhos.indexOf('C100.COD_SIT')] = situacao;
+    return [...dados, situacao === '05' ? 'campo a descartar' : ''];
+  };
+  const previa = preparar(e, [cancelada('1'), cancelada('2')], {}, titulos);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Alterar nota sem itens', 'Sem alterações']);
+  expect(previa.linhas[0].detalhe).toMatch(/Descartar dados de item em 2/);
+  expect(() => previa.aplicar()).toThrow(/Confirme as alterações de situação/);
+  expect(original.filhos).toHaveLength(1);
+  previa.aplicar(true, true);
+  expect(listar(e, 'C100')).toEqual([original]);
+  expect(original.filhos).toEqual([]);
+  expect(['COD_SIT', 'COD_PART', 'DT_DOC', 'VL_DOC', 'VL_MERC', 'VL_PIS', 'VL_COFINS', 'CHV_NFE'].map((c) => get(original, c)))
+    .toEqual([situacao, '', '', '', '', '', '', '']);
+  const exportado = lerSped(Buffer.from(escreverTexto(e), 'latin1'), 'saida.txt');
+  expect(listar(exportado, 'C170')).toHaveLength(0);
+  expect(get(listar(exportado, 'C100')[0], 'VL_DOC')).toBe('');
+  desfazer();
+  expect(get(original, 'COD_SIT')).toBe('00');
+  expect(get(original, 'VL_DOC')).toBe('100');
+  expect(original.filhos).toHaveLength(1);
 });
