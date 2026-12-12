@@ -129,7 +129,7 @@ export type TratamentoPendencia = { acao?: AcaoPendencia; codigos?: Partial<Reco
 const CAMPO_CADASTRO_PLANILHA = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0190': 'UNID', '0500': 'COD_CTA' } as const;
 export interface LinhaPrevia {
   folha?: string; linhaExcel?: number; registro?: string;
-  cnpj: string; periodo: string; chaveAcesso: string; normalizarNotaSemItens?: boolean; processosVinculados?: number; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
+  cnpj: string; periodo: string; chaveAcesso: string; normalizarNotaSemItens?: boolean; cabecalhoNfce?: 'incluir' | 'alterar'; processosVinculados?: number; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
 interface Grupo {
   e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean; converter?: boolean; linhasComItens?: number;
   cabecalho: Campos; edicoes: PassoEdicao[]; novos: Campos[];
@@ -220,8 +220,8 @@ export function mudouCampo(r: Registro, campo: string, valor: string): boolean {
   return 'erro' in normal || normal.valor !== valor;
 }
 
-export function exigirCampos(reg: string, campos: Campos) {
-  const faltam = leiaute.registros[reg].campos.slice(1).filter((c) => c.obrig === 'S' && !campos[c.nome]);
+export function exigirCampos(reg: string, campos: Campos, opcionais: string[] = []) {
+  const faltam = leiaute.registros[reg].campos.slice(1).filter((c) => c.obrig === 'S' && !campos[c.nome] && !opcionais.includes(c.nome));
   if (faltam.length) throw new Error('Campos obrigatórios em ' + reg + ': ' + faltam.map((c) => c.nome).join(', ') + '.');
 }
 

@@ -60,3 +60,39 @@ it('recusa ambas as linhas repetidas e aponta chave numérica, período incorret
   expect(preparar(sessao(true), linha).linhas[0].detalhe).toMatch(/Mais de um C100/);
   expect(() => preparar(e, ['11222333000181', ...linha.slice(1)])).toThrow(/CNPJ-raiz/);
 });
+
+it('importa um C100 novo para vários C175 e atualiza o cabeçalho e os detalhes após confirmação', () => {
+  const e = sessao();
+  const baseNova = '422501' + cnpj + '65' + '001000000124100000000';
+  const nova = baseNova + dvChave(baseNova);
+  const prepararCompleta = (...dados: string[][]) => {
+    const pasta = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([
+      [...titulos, 'C100.COD_SIT', 'C100.DT_DOC', 'C100.VL_DOC', 'C100.IND_PGTO', 'C100.IND_FRT'], ...dados,
+    ]), 'Dados');
+    const folha = lerFolhaPropria(pasta, 'Dados');
+    return prepararPlanilhaNfce(folha, sugerirMapaNfce(folha.titulos, [], true), [e], {}, {}, true);
+  };
+  const item = (cfop: string, total: string, valor: string) =>
+    [cnpj, '2025-01', nova, cfop, '01', '01', '1,65', '7,6', valor, '00', '01/01/2025', total, '0', '9'];
+  const cria = prepararCompleta(item('5102', '120', '100'), item('5405', '120', '20'));
+  expect(cria.pendencias, JSON.stringify(cria.linhas)).toBe(0);
+  expect(cria.notasNovas).toBe(1);
+  expect(() => cria.aplicar()).toThrow(/Confirme/);
+  expect(listar(e, 'C100')).toHaveLength(1);
+  cria.aplicar(false, true);
+  const [nota] = listar(e, 'C100').filter((r) => get(r, 'CHV_NFE') === nova);
+  expect([get(nota, 'NUM_DOC'), get(nota, 'VL_DOC'), nota.filhos.length]).toEqual(['124', '120', 2]);
+  const muda = prepararCompleta(item('5102', '150', '130'), item('5405', '150', '20'));
+  expect(muda.pendencias).toBe(0);
+  expect(muda.linhas[0].cabecalhoNfce).toBe('alterar');
+  muda.aplicar(false, true);
+  expect([get(nota, 'VL_DOC'), get(nota.filhos[0], 'VL_OPR')]).toEqual(['150', '130']);
+  const conflito = prepararCompleta(item('5102', '140', '120'), item('5405', '150', '20'));
+  expect(conflito.pendencias).toBe(2);
+  conflito.aplicar(true, true);
+  expect(get(nota, 'VL_DOC')).toBe('150');
+  desfazer();
+  desfazer();
+  expect(listar(e, 'C100')).toHaveLength(1);
+});

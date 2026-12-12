@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 95;
+export const VERSAO_TOUR = 96;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  96: { resumo: 'A planilha própria de NFC-e oferece um leiaute completo com C100 e C175 na mesma linha.', passos: ['tipo-linha'] },
   95: { resumo: 'A importação por planilha própria identifica inclusões e alterações sem mapear a coluna Ação.', passos: ['tipo-linha', 'cadastros'] },
   94: { resumo: 'Na planilha própria de C100 e C170, o mapeamento usa a identificação automática de inclusões e alterações.', passos: ['tipo-linha'] },
   93: { resumo: 'A planilha própria do C100 permite converter notas canceladas ou inutilizadas após confirmação na prévia.', passos: ['tipo-linha'] },

@@ -15,7 +15,7 @@ import { camposPlanilhaOperacao, FOLHAS_AQUISICAO, FOLHAS_DEPRECIACAO, FOLHAS_OP
 
 import { camposPlanilhaEnergia, FOLHAS_ENERGIA, prepararPlanilhaEnergia, sugerirMapaEnergia, type FolhaEnergia, type TipoFolhaEnergia } from './planilhaEnergia';
 
-import { CAMPOS_PLANILHA_NFCE, prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
+import { CAMPOS_PLANILHA_NFCE, CAMPOS_PLANILHA_NFCE_COMPLETA, prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
 
 import { camposPlanilhaCadastro, prepararPlanilhaCadastro, sugerirMapaCadastro, type CadastroPlanilha } from './planilhaCadastros';
 
@@ -74,11 +74,13 @@ export function resumoImportacao(previa: Previa) {
   const fretes = previa.linhas.filter((l) => /^(Incluir|Alterar) (frete|operação|documento)$/.test(l.resultado));
   const importadas = [...alteracoes, ...inclusoes, ...semItens, ...complementos, ...fretes];
   const conferidasComPendencia = previa.linhas.filter((l) => !l.erro && l.resultado === 'Sem alterações' && !!l.cadastros?.length);
+  const c100NfceIncluidos = importadas.filter((l) => l.cabecalhoNfce === 'incluir').length;
+  const c100NfceAlterados = importadas.filter((l) => l.cabecalhoNfce === 'alterar').length;
   const aptas = importadas.length + conferidasComPendencia.length;
   const notasConvertidas = alteracoes.filter((l) => l.normalizarNotaSemItens).length;
   const processosF111 = importadas.reduce((total, l) => total + (l.processosVinculados ?? 0), 0);
   const cadastros = [...importadas, ...conferidasComPendencia].flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
-  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, aptas, conferidasComPendencia, notasConvertidas, processosF111, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
+  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, aptas, c100NfceIncluidos, c100NfceAlterados, conferidasComPendencia, notasConvertidas, processosF111, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
 }
 
 function baixarRelatorio(nome: string, folha: string, previa: Previa) {
@@ -101,6 +103,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
     ...(direto ? [[rotulo + ' · Inclusões', previa.notasNovas], [rotulo + ' · Alterações', resumo.fretes.filter((l) => l.resultado.startsWith('Alterar')).length]]
       : cadastro ? [[cadastroContas ? 'Contas alteradas' : cadastroProdutos ? 'Itens alterados' : 'Participantes alterados', resumo.alteracoes.length], [cadastroContas ? 'Contas incluídas' : cadastroProdutos ? 'Itens incluídos' : 'Participantes incluídos', resumo.inclusoes.length]]
       : [['Itens alterados', resumo.alteracoes.length - resumo.notasConvertidas], ...(resumo.notasConvertidas ? [['Notas convertidas em C100 sem filhos', resumo.notasConvertidas]] : []), ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
+    ...(resumo.c100NfceIncluidos || resumo.c100NfceAlterados ? [['C100 incluídos', resumo.c100NfceIncluidos], ['C100 alterados', resumo.c100NfceAlterados]] : []),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
     ...(previa.linhas.some((l) => l.registro === 'F100') ? [['Processos F111 vinculados', resumo.processosF111]] : []),
     ...(resumo.conferidasComPendencia.length ? [['Linhas conferidas sem alteração', resumo.conferidasComPendencia.length]] : []),
@@ -132,6 +135,7 @@ function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
 export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoFechar, cadastroPlanilha, nfce = false, servicos = false, fretes = false, energia = false, operacoes }: {
   escrituracoes: Escrituracao[]; versao: number; aoImportar: () => void; aoFechar: () => void; cadastroPlanilha?: CadastroPlanilha; nfce?: boolean; servicos?: boolean; fretes?: boolean; energia?: boolean; operacoes?: RegistroPrincipal;
 }) {
+  const [nfceComC100, setNfceComC100] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; pasta: ReturnType<typeof abrirPlanilhaPropria> }>();
   const [folha, setFolha] = useState<ReturnType<typeof lerFolhaPropria>>();
   const [nomeFolha, setNomeFolha] = useState('');
@@ -143,11 +147,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [paresVisiveis, setParesVisiveis] = useState(2);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
-  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
+  const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? nfceComC100 ? 'nfce-c100-c175' : 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
   const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => (operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? nfceComC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -191,11 +195,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : fretes ? prepararPlanilhaFretes(folhasDoLote as FolhaFrete[], escrituracoes, acoes, tratamentos)
         : servicos ? prepararPlanilhaServicos(folhasDoLote as FolhaServico[], escrituracoes, acoes, tratamentos)
         : cadastroPlanilha ? prepararPlanilhaCadastro(folha!, mapa, escrituracoes, cadastroPlanilha, acoes)
-        : nfce ? prepararPlanilhaNfce(folha!, mapa, escrituracoes, acoes, tratamentos)
+        : nfce ? prepararPlanilhaNfce(folha!, mapa, escrituracoes, acoes, tratamentos, nfceComC100)
         : prepararPlanilhaPropria(folha!, mapa, escrituracoes, acoes, tratamentos) };
     }
     catch (e) { return { erro: (e as Error).message }; }
-  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, cadastroPlanilha, nfce, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
+  }, [conclusao, folha, mapa, escrituracoes, acoes, tratamentos, versao, versaoPrevia, pronta, cadastroPlanilha, nfce, nfceComC100, servicos, fretes, energia, operacoes, perfil, folhasDoLote]);
   const previa = analise?.previa;
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
@@ -208,7 +212,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
   const inclusoesParaConfirmar = operacoes ? previa?.notasNovas ?? 0 : 0;
   const conversoes = resumo?.notasConvertidas ?? 0;
-  const aguardandoConfirmacao = (inclusoesParaConfirmar > 0 || conversoes > 0) && !confirmaInclusoes;
+  const confirmarNfce = nfceComC100 && !!resumo?.importadas.length;
+  const aguardandoConfirmacao = (inclusoesParaConfirmar > 0 || conversoes > 0 || confirmarNfce) && !confirmaInclusoes;
   const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length / TAMANHO_PAGINA) - 1));
   const definirAcao = (linhasAlvo: typeof linhas, acao: AcaoPendencia) => {
     setConfirmaInclusoes(false);
@@ -228,7 +233,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           if (perfil) for (const f of folhasDoLote) {
             localStorage.setItem(chaveMapa(f.folha.titulos, escopoDaFolha(f.tipo)), JSON.stringify(f.mapa));
           }
-          else if (folha) localStorage.setItem(chaveMapa(folha.titulos), JSON.stringify(mapa));
+          else if (folha) localStorage.setItem(chaveMapa(folha.titulos, escopo), JSON.stringify(mapa));
         }
         catch { /* A importação já foi aplicada. */ }
       }
@@ -362,7 +367,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : cadastroPlanilha === '0500' ? <p role="status">{resumoFinal.inclusoes.length} conta(s) incluída(s) · {resumoFinal.alteracoes.length} conta(s) alterada(s).</p>
         : cadastroPlanilha === '0200' ? <p role="status">{resumoFinal.inclusoes.length} item(ns) incluído(s) · {resumoFinal.alteracoes.length} item(ns) alterado(s).</p>
         : cadastroPlanilha === '0150' ? <p role="status">{resumoFinal.inclusoes.length} participante(s) incluído(s) · {resumoFinal.alteracoes.length} participante(s) alterado(s).</p>
-        : nfce ? <p role="status">{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
+        : nfce ? <p role="status">{nfceComC100 && <>{resumoFinal.c100NfceIncluidos} C100 incluído(s) · {resumoFinal.c100NfceAlterados} C100 alterado(s) · </>}{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
         : <p role="status"><strong>{resumoFinal.alteracoes.length - resumoFinal.notasConvertidas}</strong> item(ns) alterado(s){!!resumoFinal.notasConvertidas && <> · <strong>{resumoFinal.notasConvertidas}</strong> nota(s) convertida(s) em C100 sem filhos</>} · <strong>{resumoFinal.inclusoes.length}</strong> item(ns) incluído(s) · <strong>{conclusao.notasNovas}</strong> nota(s) incluída(s){servicos && <> · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s)</>}.</p>}
       {!!resumoFinal.conferidasComPendencia.length && <p>{resumoFinal.conferidasComPendencia.length} linha(s) já tinham os mesmos dados e foram conferidas sem alteração.</p>}
       {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas aptas. Confira a folha Cadastros pendentes do relatório.</p>}
@@ -377,8 +382,23 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : cadastroPlanilha === '0500' ? <p>Use uma linha por conta. Informe o CNPJ de um estabelecimento da escrituração, o período, o código e a data de inclusão ou alteração. Repita também o código referencial para atualizar uma conta que já o possui.</p>
         : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
         : cadastroPlanilha === '0150' ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>
+        : nfceComC100 ? <p>Use uma linha por detalhamento C175 com o cabeçalho C100 na mesma folha. Informe a chave em texto e repita a mesma identificação e os mesmos dados de cabeçalho nas linhas da mesma nota.</p>
         : nfce ? <p>Use uma linha por detalhamento C175. Informe o CNPJ, o período e a chave de acesso de uma NFC-e já escriturada no C100. Mantenha a chave como texto no Excel. Use CFOP, CST e alíquotas para identificar o detalhamento.</p>
         : <p>Selecione um Excel com uma linha por item ou por documento sem itens. Para cada campo do editor, selecione a coluna correspondente. Mantenha a chave de acesso como texto.</p>}
+      {nfce && <label>Leiaute da planilha <select value={nfceComC100 ? 'completo' : 'c175'} onChange={(ev) => {
+        const completo = ev.currentTarget.value === 'completo';
+        const novoEscopo = completo ? 'nfce-c100-c175' : 'nfce';
+        const novosCampos = (completo ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE).filter(({ id }) => id !== 'acao');
+        setNfceComC100(completo);
+        setMapeamentos(lerMapeamentosNomeados(novoEscopo, novosCampos));
+        setIdMapeamento('');
+        setAvisoMapa('');
+        setAcoes({});
+        setTratamentos({});
+        setConfirmaInclusoes(false);
+        setErro('');
+        if (folha) setMapa(mapaInicial(folha.titulos, novoEscopo, novosCampos));
+      }}><option value="c175">Somente C175</option><option value="completo">C100 + C175 na mesma linha</option></select></label>}
       <div className="planilha-arquivo-folha">
         <label>Arquivo Excel <input type="file" accept=".xlsx,.xls" disabled={lendo} onChange={async (ev) => {
           const selecionado = ev.currentTarget.files?.[0];
@@ -449,7 +469,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               : fretes ? sugerirMapaFrete(folha.titulos, mapa, tipoFolha as TipoFolhaFrete)
               : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico)
               : cadastroPlanilha ? sugerirMapaCadastro(folha.titulos, mapa, cadastroPlanilha)
-              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa), escopo);
+              : nfce ? sugerirMapaNfce(folha.titulos, mapa, nfceComC100) : sugerirMapa(folha.titulos, mapa), escopo);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
             setMapa(sugerido);
             setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
@@ -495,12 +515,13 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           : cadastroPlanilha === '0500' ? <>{resumo.inclusoes.length} conta(s) nova(s) · {resumo.alteracoes.length} conta(s) a alterar</>
           : cadastroPlanilha === '0200' ? <>{resumo.inclusoes.length} item(ns) novo(s) · {resumo.alteracoes.length} item(ns) a alterar</>
           : cadastroPlanilha === '0150' ? <>{resumo.inclusoes.length} participante(s) novo(s) · {resumo.alteracoes.length} participante(s) a alterar</>
-          : nfce ? <>{resumo.inclusoes.length} C175 novo(s) · {resumo.alteracoes.length} C175 a alterar</>
+          : nfce ? <>{nfceComC100 && <>{resumo.c100NfceIncluidos} C100 novo(s) · {resumo.c100NfceAlterados} C100 a alterar · </>}{resumo.inclusoes.length} C175 novo(s) · {resumo.alteracoes.length} C175 a alterar</>
           : energia ? <>{previa.notasNovas} documento(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
           : fretes ? <>{previa.notasNovas} frete(s) novo(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar frete').length} frete(s) a alterar · {resumo.complementos.length} complemento(s) apto(s)</>
           : <>{resumo.alteracoes.length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s)</>}
         {' · '}{previa.pendencias} linha(s) não apta(s)
       </p>
+      {confirmarNfce && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo as inclusões e alterações de C100 e C175 das linhas aptas.</label></p>}
       {conversoes > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a conversão de {conversoes} C100 para a situação sem filhos e a limpeza dos campos indicados na prévia.</label></p>}
       {inclusoesParaConfirmar > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a inclusão de {inclusoesParaConfirmar} lançamento(s) novo(s).</label></p>}
       {!!resumo.cadastros.length && <p className="aviso alerta">{resumo.cadastros.length} vínculo(s) de cadastro pendente(s). As linhas aptas serão importadas com os códigos informados.</p>}
