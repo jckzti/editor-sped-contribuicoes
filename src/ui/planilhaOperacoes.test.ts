@@ -80,21 +80,22 @@ it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   expect(listar(e, 'F120')).toHaveLength(0);
 });
 
-it('recusa um identificador inválido e processos incompletos, ausentes ou repetidos', () => {
+it('propõe inclusão com identificador desconhecido e recusa processos incompletos, ausentes ou repetidos', () => {
   const e = sessao();
   const linhas = folha('Principal', [...campos, 'NUM_PROC', 'IND_PROC', 'NUM_PROC_2', 'IND_PROC_2', 'Ação', 'Vínculo'],
     [...destino, 'ID inválido', ...principal.slice(3)], [...principal, 'P0001'], [...principal, 'AUSENTE', '1'],
-    [...principal, 'P0001', '1', 'P0001', '1']);
+    [...principal, 'P0001', '1', 'P0001', '1'], [cnpj, '2025-02', '4', ...principal.slice(3)]);
   expect(linhas.mapa.slice(-2)).toEqual(['', '']);
   const previa = prepararPlanilhaOperacoes([linhas], [e]);
   expect(previa.linhas.map((l) => l.detalhe)).toEqual([
-    expect.stringMatching(/Identificador do editor não encontrado/), expect.stringMatching(/número e origem/),
-    expect.stringMatching(/1010 ou 1020/), expect.stringMatching(/Processo repetido/),
+    expect.stringMatching(/Incluir como novo F100/), expect.stringMatching(/número e origem/),
+    expect.stringMatching(/1010 ou 1020/), expect.stringMatching(/Processo repetido/), expect.stringMatching(/não estão em aberto/),
   ]);
   expect(previa.pendencias).toBe(4);
-  expect(previa.notasNovas).toBe(0);
+  expect(previa.notasNovas).toBe(1);
   previa.aplicar(true);
-  expect(listar(e, 'F100')).toHaveLength(0);
+  expect(listar(e, 'F100')).toHaveLength(1);
+  desfazer();
 });
 
 it('importa a aquisição e o processo vinculado, valida a periodicidade e preserva o crédito ao editar a descrição', () => {

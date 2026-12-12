@@ -86,7 +86,7 @@ Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha princ
 
 Em **Fretes (D100)**, use uma linha por D100 e escolha **Tipo de folha** para mapear D101, D105 e D111. Identifique o documento nas folhas pelo estabelecimento, período e chave do CT-e ou pela identificação alternativa. Para D101 e D105, informe a natureza de cada parcela.
 
-Em **Outras operações (F100)**, use o Identificador do editor do Excel exportado na sessão para alterar um F100. Para operações novas, deixe o identificador em branco e confirme as inclusões na prévia. Na mesma linha do F100, mapeie um par de colunas (número e origem) para cada processo F111.
+Em **Outras operações (F100)**, use o Identificador do editor do Excel exportado na sessão para alterar um F100. Um identificador vazio ou sem correspondência propõe inclusão, que precisa de confirmação na prévia. Na mesma linha do F100, mapeie um par de colunas (número e origem) para cada processo F111.
 
 Para **Imobilizado: depreciação (F120)**, use o mesmo fluxo, com uma linha por F120 e folha F129 para os processos. Em **Imobilizado: aquisição (F130)**, use uma linha por F130 e folha F139 para os processos. Para outra periodicidade, mapeie também a base mensal.
 

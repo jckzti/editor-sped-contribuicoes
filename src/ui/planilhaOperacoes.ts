@@ -216,7 +216,7 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
       const vinculo = semPrefixo(ler('vinculo'));
       const chaveVinculo = JSON.stringify([destino, vinculo]);
       id++;
-      const acao = f100 ? (identificador ? 'alterar' : 'incluir') : acoes[id] ?? (semPrefixo(ler('acao')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || 'automatico') as Acao;
+      let acao = f100 ? 'automatico' : acoes[id] ?? (semPrefixo(ler('acao')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || 'automatico') as Acao;
       const linha: LinhaPrevia = {
         cnpj, periodo, acao, linha: id, linhaExcel: origem.linha, folha: nome, registro: reg,
         nota: identificador || vinculo, chaveAcesso: '', item: '', resultado: 'Sem alterações', detalhe: '',
@@ -229,8 +229,11 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
         const [e] = candidatos;
         let operacao = identificador ? registros.get(identificador) : undefined;
         if (identificador && (!operacao || operacao.e !== e || operacao.cnpj !== cnpj)) {
-          throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
+          if (!f100) throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
+          operacao = undefined;
         }
+        if (f100) linha.acao = acao = operacao ? 'alterar' : 'incluir';
+        const identificadorSemCorrespondencia = f100 && !!identificador && !operacao;
         const v = tratamentos[id];
         const dados = lerCampos(origem, mapa, reg);
         if (tipo === 'Principal') {
@@ -301,8 +304,9 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
           linha.item = dados.NUM_PROC;
         }
         operacoes.add(operacao!);
-        linha.detalhe = linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.' : reg + ' apto.'
-          + (linha.processosVinculados ? ' Vincular ' + linha.processosVinculados + ' processo(s) F111.' : '');
+        linha.detalhe = linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.'
+          : (identificadorSemCorrespondencia ? 'Identificador sem correspondência neste estabelecimento e período. Incluir como novo F100.' : reg + ' apto.')
+            + (linha.processosVinculados ? ' Vincular ' + linha.processosVinculados + ' processo(s) F111.' : '');
         linha.dados = [
           ...Object.entries(dados).map(([c, valor]) => reg + '.' + c + '=' + valor),
           ...(f100 ? operacao!.processos.map((p) => 'F111.NUM_PROC=' + p.NUM_PROC + ' / F111.IND_PROC=' + p.IND_PROC) : []),

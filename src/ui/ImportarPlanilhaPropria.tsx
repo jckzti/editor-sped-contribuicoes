@@ -194,6 +194,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
   const pendentes = previa?.linhas.filter((l) => l.erro || l.cadastros?.length) ?? [];
+  const pendenciasIgnoraveis = f100 ? pendentes.filter((l) => l.cadastros?.length && !l.naoIgnoravel) : pendentes;
   const linhas = previa?.linhas.filter((l) => !filtro || (filtro === 'Pendência' ? l.erro || l.cadastros?.length : l.resultado === filtro)) ?? [];
   const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
   const inclusoesParaConfirmar = f100 ? previa?.notasNovas ?? 0 : 0;
@@ -343,7 +344,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
-      {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Deixe-o em branco para incluir. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
+      {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Um identificador vazio ou sem correspondência propõe uma inclusão. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
         : operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Para criar uma operação, selecione Incluir na coluna Ação. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
@@ -474,7 +475,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           : <>{resumo.alteracoes.length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s)</>}
         {' · '}{previa.pendencias} linha(s) não apta(s)
       </p>
-      {inclusoesParaConfirmar > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a inclusão de {inclusoesParaConfirmar} lançamento(s) sem identificador.</label></p>}
+      {inclusoesParaConfirmar > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a inclusão de {inclusoesParaConfirmar} lançamento(s) novo(s).</label></p>}
       {!!resumo.cadastros.length && <p className="aviso alerta">{resumo.cadastros.length} vínculo(s) de cadastro pendente(s). As linhas aptas serão importadas com os códigos informados.</p>}
       <div className="barra-secao envolve">
       <label>Exibir <select value={filtro} onChange={(ev) => { setFiltro(ev.currentTarget.value); setPagina(0); }}>
@@ -483,13 +484,14 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       </select></label>
       {!!pendentes.length && <label>Ação geral <select value="" onChange={(ev) => {
         const acao = ev.currentTarget.value as AcaoPendencia;
-        if (acao) definirAcao(pendentes, acao);
+        if (acao) definirAcao(acao === 'ignorar' ? pendenciasIgnoraveis : pendentes, acao);
       }}>
         <option value="">Selecione</option>
-        <option value="ignorar">Ignorar todas</option>
+        <option value="ignorar" disabled={!pendenciasIgnoraveis.length}>Ignorar todas</option>
         <option value="corrigir">Corrigir todos</option>
       </select></label>}
       </div>
+      {f100 && previa.pendencias > 0 && <p>Ignorar só se aplica a vínculos de cadastro. Corrija os dados obrigatórios, processos ou o destino para tornar a linha apta.</p>}
       {!linhas.length && <p>Nenhuma linha nesta categoria.</p>}
       <div className="participantes-lista"><table>
         <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : cadastroPlanilha === '0500' ? 'Conta / código · data · referencial' : f100 ? 'Identificador / processos novos' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : f100 ? 'Tratamento de pendências' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
@@ -497,7 +499,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           <td>{l.folha && <>{l.folha} · </>}{(l.linhaExcel ?? l.linha) || '—'}</td><td>{l.nota || (f100 ? '—' : '')} / {l.item || (f100 ? '—' : l.registro || '—')}</td>
           <td>{!!l.linha && (l.erro || !!l.cadastros?.length ? <select aria-label={'Ação a realizar na linha ' + l.linha}
             value={tratamentos[l.linha]?.acao ?? 'corrigir'} onChange={(ev) => definirAcao([l], ev.currentTarget.value as AcaoPendencia)}>
-            {Object.entries(ACOES_PENDENCIA).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            {Object.entries(ACOES_PENDENCIA).map(([id, nome]) => <option key={id} value={id} disabled={f100 && id === 'ignorar' && !pendenciasIgnoraveis.includes(l)}>{nome}</option>)}
           </select> : f100 ? null : <select aria-label={'Ação da linha ' + l.linha} value={l.acao} onChange={(ev) => {
             const acao = ev.currentTarget.value as Acao;
             setAcoes((anterior) => ({ ...anterior, [l.linha]: acao }));
