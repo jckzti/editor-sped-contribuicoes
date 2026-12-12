@@ -12,7 +12,7 @@ export interface DialogoProps {
   children: React.ReactNode;
   rodape?: React.ReactNode;
   /** "largo" para prévias com tabela. */
-  tamanho?: 'normal' | 'largo';
+  tamanho?: 'normal' | 'largo' | 'compacto';
 }
 
 export function Dialogo({ titulo, subtitulo, aoFechar, children, rodape, tamanho = 'normal' }: DialogoProps) {
@@ -59,7 +59,7 @@ export function Dialogo({ titulo, subtitulo, aoFechar, children, rodape, tamanho
 
   return (
     <div className="cortina" onMouseDown={(ev) => ev.target === ev.currentTarget && aoFechar()}>
-      <div className={`dialogo${tamanho === 'largo' ? ' largo' : ''}`} role="dialog" aria-modal="true" aria-label={titulo} ref={caixa}>
+      <div className={`dialogo${tamanho === 'normal' ? '' : ' ' + tamanho}`} role="dialog" aria-modal="true" aria-label={titulo} ref={caixa}>
         <div className="dialogo-topo">
           <div>
             <strong>{titulo}</strong>
