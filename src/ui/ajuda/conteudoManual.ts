@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 110;
+export const VERSAO_MANUAL = 111;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -455,6 +455,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Ao corrigir uma pendência de produto ou serviço (0200) na prévia de importação, preencha os mesmos campos da tela **Incluir**. Na correção de unidade (0190), preencha **Descrição** na mesma janela compacta da inclusão. O código indicado na pendência fica fixo. No 0200, selecione a unidade de inventário. Use **Salvar e reavaliar** para voltar à prévia.'),
       p('Em **Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Mapeie CNPJ do estabelecimento, período e código do item. Para incluir, informe também descrição e tipo. A unidade de inventário, quando informada, deve constar no 0190 do mesmo estabelecimento e período. Campos vazios preservam os dados existentes. A alíquota de ICMS preenchida atualiza o 0200. Confira o resultado na prévia e em **Baixar relatório Excel**.'),
       p('Em **Participantes (0150)**, **Importar planilha própria** permite mapear uma linha por participante em um Excel próprio. O CNPJ do estabelecimento, o período e o código do participante identificam o cadastro. Para incluir, informe também o nome e o código do país. Campos vazios preservam os dados nas alterações. Confira as duplicidades e demais pendências na prévia e use **Baixar relatório Excel** após confirmar.'),
       p('Ao incluir um participante (0150), selecione o estabelecimento e o período e preencha os grupos **Identificação** e **Endereço**. Em **Identificação**, escolha o **País** pelo nome e código do Banco Central. Em **Endereço**, busque o **Município (IBGE)** por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),

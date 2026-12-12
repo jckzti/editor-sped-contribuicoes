@@ -670,6 +670,7 @@ button:focus-visible {
   gap: 10px 12px;
   margin: 12px 0;
 }
+.produto-unidade-correcao { display: grid; gap: 4px; width: min(100%, 22rem); margin-top: 12px; }
 .produto-campos label { display: grid; gap: 4px; min-width: 0; }
 .produto-campos input, .produto-campos select { width: 100%; min-width: 0; box-sizing: border-box; }
 .produto-descricao { grid-column: span 2; }

@@ -49,8 +49,8 @@ export function SeletorCampo({ rotulo, opcoes, valor, aoAlterar, opcional = true
   </label>;
 }
 
-export function Campos({ campos, valores, mudar, registro, calculos }: {
-  campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro; calculos?: readonly CamposCalculoTributo[];
+export function Campos({ campos, valores, mudar, registro, calculos, campoFixo }: {
+  campos: string[][]; valores: Valores; mudar: (v: Valores) => void; registro?: TipoCadastro; calculos?: readonly CamposCalculoTributo[]; campoFixo?: string;
 }) {
   return <div className="inclusao-campos">{campos.map(([id, rotulo, tipo]) => {
     const valoresCadastro = registro && leiaute.registros[registro].campos.find((c) => c.nome === id)?.valores;
@@ -60,7 +60,7 @@ export function Campos({ campos, valores, mudar, registro, calculos }: {
     if (id === 'COD_MUN') return <SeletorMunicipio key={id} valor={valores[id] ?? ''} aoAlterar={alterar} />;
     if (opcoes) return <SeletorCampo key={id} rotulo={rotulo} opcoes={opcoes} valor={valores[id] ?? ''} aoAlterar={alterar} />;
     return <label key={id}>{rotulo}
-      <input type={tipo || 'text'} value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)} />
+      <input type={tipo || 'text'} readOnly={id === campoFixo} value={valores[id] ?? ''} onChange={(ev) => alterar(ev.target.value)} />
     </label>;
   })}</div>;
 }
@@ -74,7 +74,7 @@ const CAMPOS_PRODUTO = [
 const TIPOS_PRODUTO = Object.entries(leiaute.registros['0200'].campos.find((campo) => campo.nome === 'TIPO_ITEM')!.valores!)
   .sort(([a], [b]) => Number(a) - Number(b));
 
-function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valores) => void }) {
+export function CamposProduto({ valores, mudar, codigoFixo = false }: { valores: Valores; mudar: (v: Valores) => void; codigoFixo?: boolean }) {
   return <div className="produto-campos">
     {CAMPOS_PRODUTO.map(([id, rotulo]) => <label key={id} className={id === 'DESCR_ITEM' ? 'produto-descricao' : undefined}>
       {rotulo}
@@ -83,7 +83,7 @@ function CamposProduto({ valores, mudar }: { valores: Valores; mudar: (v: Valore
           <option value="">Selecione</option>
           {TIPOS_PRODUTO.map(([codigo, descricao]) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
         </select>
-        : <input value={valores[id] ?? ''} onChange={(ev) => mudar({ ...valores, [id]: ev.target.value })} />}
+        : <input value={valores[id] ?? ''} readOnly={id === 'COD_ITEM' && codigoFixo} onChange={(ev) => mudar({ ...valores, [id]: ev.target.value })} />}
     </label>)}
   </div>;
 }
@@ -112,6 +112,10 @@ const CADASTROS_ITEM = {
       ['COD_NAT_CC', 'Natureza da conta *'], ['IND_CTA', 'Tipo da conta *'], ['NIVEL', 'Nível *'],
       ['COD_CTA_REF', 'Conta referencial'], ['CNPJ_EST', 'CNPJ do estabelecimento']] },
 };
+export function CamposUnidade({ valores, mudar, codigoFixo = false }: { valores: Valores; mudar: (v: Valores) => void; codigoFixo?: boolean }) {
+  return <Campos campos={CADASTROS_ITEM['0190'].campos} valores={valores} mudar={mudar} campoFixo={codigoFixo ? 'UNID' : undefined} />;
+}
+
 type CadastroItem = keyof typeof CADASTROS_ITEM;
 const CAMPO_ITEM: Record<CadastroItem, 'unidade' | 'natureza' | 'conta'> = { '0190': 'unidade', '0400': 'natureza', '0500': 'conta' };
 
@@ -422,7 +426,9 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
           ? <CamposProduto valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
           : cadastro === '0150'
             ? <CamposParticipante valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
-            : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={CADASTROS_ITEM[cadastro].campos} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
+            : cadastro === '0190'
+              ? <CamposUnidade valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
+              : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={CADASTROS_ITEM[cadastro].campos} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
         {cadastro === '0200' && <BotaoCadastro rotulo="Unidade de inventário" valor={dadosCadastro.unidade ?? VAZIA} abrir={() => setSelecionandoCadastroItem({ tipo: '0190', item: 'inventario' })} />}
       </> : <>
         <label>O que incluir
