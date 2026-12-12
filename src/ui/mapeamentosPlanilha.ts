@@ -10,9 +10,8 @@ export interface MapeamentoNomeado {
 const CHAVE_MAPEAMENTOS = 'sped:mapeamentos-nomeados-c100-c170';
 const chave = (escopo: string) => escopo ? 'sped:mapeamentos-nomeados-' + escopo : CHAVE_MAPEAMENTOS;
 
-export function atualizarMapaSalvo(mapa: unknown[], escopo: string) {
-  if (escopo === '') return mapa.map((id) => id === 'acao' ? '' : id);
-  return escopo === 'operacoes-principal' ? mapa.map((id) => id === 'acao' || id === 'vinculo' ? '' : id) : mapa;
+export function atualizarMapaSalvo<T>(mapa: T[], escopo: string) {
+  return mapa.map((id) => id === 'acao' || (escopo === 'operacoes-principal' && id === 'vinculo') ? '' : id);
 }
 
 export function lerMapeamentosNomeados(escopo = '', campos = CAMPOS_PLANILHA): MapeamentoNomeado[] {

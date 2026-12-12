@@ -232,14 +232,16 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
           if (!f100) throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
           operacao = undefined;
         }
-        if (f100) linha.acao = acao = operacao ? 'alterar' : 'incluir';
+        if (f100 || (tipo === 'Principal' && acao === 'automatico' && !posicoes.has('acao'))) {
+          linha.acao = acao = operacao ? 'alterar' : 'incluir';
+        }
         const identificadorSemCorrespondencia = f100 && !!identificador && !operacao;
         const v = tratamentos[id];
         const dados = lerCampos(origem, mapa, reg);
         if (tipo === 'Principal') {
           const existente = operacao?.registro;
           if (existente && acao === 'incluir') throw new Error('O identificador pertence a uma operação existente.');
-          if (!existente && acao !== 'incluir') throw new Error('Para alterar, informe o Identificador do editor. Para criar, selecione Incluir.');
+          if (!existente && acao !== 'incluir') throw new Error('Para alterar, informe um Identificador do editor válido. Para incluir, deixe-o em branco.');
           if (existente && registrados.has(existente)) throw new Error('Identificador repetido na folha principal.');
           const codigos = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0500': 'COD_CTA' } as const;
           const cad = indices(e);
