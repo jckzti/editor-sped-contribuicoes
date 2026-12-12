@@ -6,7 +6,7 @@ import { Campos, CamposParticipante } from './IncluirRegistro';
 import { codigoCadastro, nomeCadastro, opcoesCadastro, prepararInclusao, type Valores } from './inclusaoManual';
 import { exportarExcel } from './exportarExcel';
 import { periodoIso, spedParaBr } from '../core/util';
-import { aplicarMapeamentoNomeado, atualizarMapaF100, excluirMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
+import { aplicarMapeamentoNomeado, atualizarMapaSalvo, excluirMapeamentoNomeado, lerMapeamentosNomeados, salvarMapeamentoNomeado } from './mapeamentosPlanilha';
 import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa, type AcaoPendencia, type PendenciaCadastroPlanilha, type TratamentoPendencia } from './planilhaPropria';
 import { camposPlanilhaServico, FOLHAS_SERVICOS, prepararPlanilhaServicos, sugerirMapaServico, type FolhaServico, type TipoFolhaServico } from './planilhaServicos';
@@ -24,6 +24,7 @@ type FolhaConfigurada = FolhaServico | FolhaFrete | FolhaOperacao;
 type Acao = keyof typeof ACOES_PLANILHA;
 type Previa = ReturnType<typeof prepararPlanilhaPropria>;
 const TAMANHO_PAGINA = 100;
+const CAMPOS_NOTAS = CAMPOS_PLANILHA.filter(({ id }) => id !== 'acao');
 const ACOES_PENDENCIA = { corrigir: 'Corrigir', ignorar: 'Ignorar' } as const;
 type Correcao = PendenciaCadastroPlanilha & { linha: number; cnpj: string; periodo: string };
 
@@ -115,10 +116,10 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
 }
 const chaveMapa = (titulos: string[], escopo = '') => 'sped:mapa-' + (escopo || 'c100-c170') + ':' + JSON.stringify(titulos);
 
-function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
+function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_NOTAS) {
   try {
     const antigo: unknown = JSON.parse(localStorage.getItem(chaveMapa(titulos, escopo)) ?? 'null');
-    const salvo = Array.isArray(antigo) ? atualizarMapaF100(antigo, escopo) : null;
+    const salvo = Array.isArray(antigo) ? atualizarMapaSalvo(antigo, escopo) : null;
     if (Array.isArray(salvo) && salvo.length === titulos.length &&
       salvo.every((v) => v === '' || campos.some(({ id }) => id === v))) return salvo as string[];
   } catch { /* O formulário também funciona sem armazenamento local. */ }
@@ -143,7 +144,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA;
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_NOTAS;
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -426,7 +427,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               : fretes ? sugerirMapaFrete(folha.titulos, mapa, tipoFolha as TipoFolhaFrete)
               : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico)
               : cadastroPlanilha ? sugerirMapaCadastro(folha.titulos, mapa, cadastroPlanilha)
-              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa);
+              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa).map((id) => id === 'acao' ? '' : id);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
             setMapa(sugerido);
             setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
