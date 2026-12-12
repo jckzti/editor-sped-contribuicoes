@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 90;
+export const VERSAO_TOUR = 91;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, escolha o registro em **Documentos**. Use **Importar planilha própria** em **NFC-e (C175)**, **Itens de Nota (C170)**, **Serviços (A100)**, **Fretes (D100)**, **Energia (C500)** ou **Imobilizado: aquisição (F130)**.',
+      'Na **Árvore fiscal**, escolha o registro em **Documentos**. Use **Importar planilha própria** em **NFC-e (C175)**, **Itens de Nota (C170)**, **Serviços (A100)**, **Fretes (D100)**, **Energia (C500)**, **Outras operações (F100)** ou **Imobilizado: aquisição (F130)**.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  91: { resumo: 'Na planilha própria de F100, confirme as inclusões na prévia e informe os processos F111 na mesma linha.', passos: ['tipo-linha'] },
   90: { resumo: 'Plano de Contas (0500) aceita planilha própria com conferência da data e da conta referencial.', passos: ['cadastros'] },
   89: { resumo: 'Produtos e serviços (0200) aceita planilha própria e confere a unidade no 0190.', passos: ['cadastros'] },
   88: { resumo: 'Participantes (0150) aceita planilha própria por estabelecimento, período e código.', passos: ['cadastros'] },

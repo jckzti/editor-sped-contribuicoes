@@ -10,14 +10,14 @@ import { prepararPlanilhaOperacoes, sugerirMapaOperacao, type TipoFolhaOperacao 
 
 const cnpj = '12345678000195';
 const destino = [cnpj, '2025-01'];
-const campos = ['cnpj', 'periodo', 'Ação', 'Vínculo', 'F100.IND_OPER', 'F100.DT_OPER', 'F100.VL_OPER', 'F100.CST_PIS', 'F100.CST_COFINS'];
-const principal = [...destino, 'Incluir', 'OP-1', '2', '10/01/2025', '50', '08', '08'];
+const campos = ['cnpj', 'periodo', 'Identificador do editor', 'F100.IND_OPER', 'F100.DT_OPER', 'F100.VL_OPER', 'F100.CST_PIS', 'F100.CST_COFINS'];
+const principal = [...destino, '', '2', '10/01/2025', '50', '08', '08'];
 
 function sessao() {
   return lerSped(new TextEncoder().encode([
     '|0000|006|0|||01012025|31012025|EMPRESA TESTE|' + cnpj + '|SC|4202404||00|9|',
     '|0001|0|', '|0140|1|EMPRESA TESTE|' + cnpj + '|SC||4202404|||', '|0990|3|',
-    '|F001|1|', '|F990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1990|3|', '|9999|10|',
+    '|F001|1|', '|F990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1010|P0002|SC|01|01|||', '|1990|4|', '|9999|10|',
   ].join('\n')), 'teste.txt');
 }
 
@@ -34,19 +34,20 @@ function folhaDoRegistro(principal: 'F100' | 'F120' | 'F130', tipo: TipoFolhaOpe
 
 it('inclui operação e processo, altera pelo identificador exportado e preserva os campos vazios', () => {
   const e = sessao();
-  const f = folha('Principal', campos, principal);
-  const p = folha('F111', ['cnpj', 'periodo', 'Vínculo', 'F111.NUM_PROC', 'F111.IND_PROC'], [...destino, 'OP-1', 'P0001', '1']);
-  const previa = prepararPlanilhaOperacoes([f, p], [e]);
-  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Incluir operação', 'Incluir complemento']);
+  const f = folha('Principal', [...campos, 'Número do processo', 'Origem do processo', 'Número do processo 2', 'Origem do processo 2'],
+    [...principal, 'P0001', '1', 'P0002', '1']);
+  const previa = prepararPlanilhaOperacoes([f], [e]);
+  expect(previa.linhas.map((l) => [l.resultado, l.processosVinculados])).toEqual([['Incluir operação', 2]]);
   previa.aplicar();
   const identificador = idLinha(linhasDe(e, 'f100')[0]);
-  expect(listar(e, 'F111')).toHaveLength(1);
-  const titulos = ['cnpj', 'periodo', 'Identificador do editor', 'F100.VL_OPER', 'F100.DT_OPER'];
-  const alteracao = prepararPlanilhaOperacoes([folha('Principal', titulos, [...destino, identificador, '75', ''])], [e]);
+  expect(listar(e, 'F111').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
+  const titulos = ['cnpj', 'periodo', 'Identificador do editor', 'F100.VL_OPER', 'F100.DT_OPER', 'F111.NUM_PROC', 'F111.IND_PROC'];
+  const alteracao = prepararPlanilhaOperacoes([folha('Principal', titulos, [...destino, identificador, '75', '', 'P0001', '1'])], [e]);
   expect(alteracao.linhas[0].resultado).toBe('Alterar operação');
   alteracao.aplicar();
   expect(get(listar(e, 'F100')[0], 'VL_OPER')).toBe('75');
   expect(get(listar(e, 'F100')[0], 'DT_OPER')).toBe('10012025');
+  expect(listar(e, 'F111')).toHaveLength(2);
   desfazer();
   desfazer();
   expect(listar(e, 'F100')).toHaveLength(0);
@@ -79,11 +80,18 @@ it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   expect(listar(e, 'F120')).toHaveLength(0);
 });
 
-it('bloqueia vínculos repetidos e operações sem ação explícita ou identificador', () => {
+it('recusa um identificador inválido e processos incompletos, ausentes ou repetidos', () => {
   const e = sessao();
-  const linhas = folha('Principal', campos, principal, principal, [...destino, 'Automático', 'OP-2', '2', '10/01/2025', '70', '08', '08']);
+  const linhas = folha('Principal', [...campos, 'NUM_PROC', 'IND_PROC', 'NUM_PROC_2', 'IND_PROC_2', 'Ação', 'Vínculo'],
+    [...destino, 'ID inválido', ...principal.slice(3)], [...principal, 'P0001'], [...principal, 'AUSENTE', '1'],
+    [...principal, 'P0001', '1', 'P0001', '1']);
+  expect(linhas.mapa.slice(-2)).toEqual(['', '']);
   const previa = prepararPlanilhaOperacoes([linhas], [e]);
-  expect(previa.pendencias).toBe(3);
+  expect(previa.linhas.map((l) => l.detalhe)).toEqual([
+    expect.stringMatching(/Identificador do editor não encontrado/), expect.stringMatching(/número e origem/),
+    expect.stringMatching(/1010 ou 1020/), expect.stringMatching(/Processo repetido/),
+  ]);
+  expect(previa.pendencias).toBe(4);
   expect(previa.notasNovas).toBe(0);
   previa.aplicar(true);
   expect(listar(e, 'F100')).toHaveLength(0);
