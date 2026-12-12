@@ -382,7 +382,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
   }
 
   return <Dialogo titulo={cadastro === '0150' ? 'Incluir participante (0150)' : cadastro ? `Incluir ${nomeCadastro[cadastro].toLowerCase()}` : 'Incluir documento ou itens'}
-    tamanho={cadastro === '0200' || cadastro === '0150' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
+    tamanho={cadastro === '0190' ? 'compacto' : cadastro === '0200' || cadastro === '0150' ? 'normal' : 'largo'} aoFechar={aoFechar} rodape={<>
       <button onClick={previa ? () => setPrevia(null) : aoFechar}>{previa ? 'Voltar ao formulário' : 'Cancelar'}</button>
       <button className="primario" disabled={!alvo} onClick={() => {
         if (!previa) return revisar();
@@ -398,7 +398,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
       <p>{cadastro ? 'O cadastro será incluído no estabelecimento e período selecionados.' : notaSemItens ? 'Será incluída uma nota sem itens.' : `Serão incluídos ${itens.length} item(ns)${modo === 'nota' ? ' em uma nota nova' : ' na nota selecionada'}.`}</p>
       {previa.avisos.length > 0 && <ul>{previa.avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}
     </> : <>
-      <label className={cadastro === '0150' ? 'participante-destino' : undefined}>Estabelecimento e período
+      <label className={cadastro === '0150' || cadastro === '0190' ? 'participante-destino' : undefined}>Estabelecimento e período
         <select value={destino} onChange={(ev) => {
           setDestino(Number(ev.target.value)); setNotaExistente(''); setParticipante(VAZIA);
           setDadosCadastro((d) => ({ ...d, unidade: undefined }));
@@ -406,9 +406,10 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
         }}>
           {destinos.map(({ e, cnpj }, i) => {
             const periodo = periodoIso(e.periodo);
-            const mostrarArquivo = cadastro !== '0150' || destinos.some((d, j) =>
+            const destinoCurto = cadastro === '0150' || cadastro === '0190';
+            const mostrarArquivo = !destinoCurto || destinos.some((d, j) =>
               i !== j && d.cnpj === cnpj && periodoIso(d.e.periodo) === periodo);
-            const rotulo = cadastro === '0150'
+            const rotulo = destinoCurto
               ? periodo.slice(5) + '/' + periodo.slice(0, 4) + ' · ' + cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
               : periodo + ' · ' + cnpj;
             return <option key={i} value={i}>{rotulo}{mostrarArquivo ? ' · ' + e.nomeArquivo : ''}</option>;

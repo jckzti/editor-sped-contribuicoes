@@ -1016,6 +1016,12 @@ button.ligacao {
   max-height: 100%;
 }
 
+.dialogo.compacto { width: min(540px, 100%); }
+.dialogo.compacto .inclusao-campos { grid-template-columns: 10rem minmax(0, 1fr); gap: 12px; }
+@media (max-width: 480px) {
+  .dialogo.compacto .inclusao-campos { grid-template-columns: minmax(0, 1fr); }
+}
+
 .dialogo.largo {
   width: min(1180px, 100%);
 }

@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 109;
+export const VERSAO_MANUAL = 110;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -458,7 +458,7 @@ export const SECOES: Secao[] = [
       p('Em **Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Mapeie CNPJ do estabelecimento, período e código do item. Para incluir, informe também descrição e tipo. A unidade de inventário, quando informada, deve constar no 0190 do mesmo estabelecimento e período. Campos vazios preservam os dados existentes. A alíquota de ICMS preenchida atualiza o 0200. Confira o resultado na prévia e em **Baixar relatório Excel**.'),
       p('Em **Participantes (0150)**, **Importar planilha própria** permite mapear uma linha por participante em um Excel próprio. O CNPJ do estabelecimento, o período e o código do participante identificam o cadastro. Para incluir, informe também o nome e o código do país. Campos vazios preservam os dados nas alterações. Confira as duplicidades e demais pendências na prévia e use **Baixar relatório Excel** após confirmar.'),
       p('Ao incluir um participante (0150), selecione o estabelecimento e o período e preencha os grupos **Identificação** e **Endereço**. Em **Identificação**, escolha o **País** pelo nome e código do Banco Central. Em **Endereço**, busque o **Município (IBGE)** por nome, UF ou código e selecione o resultado. Para participante do exterior, deixe o município em branco.'),
-      p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
+      p('Em **Unidades Medida (0190)**, use **Incluir** para informar código e descrição por estabelecimento e período. O seletor mostra o mês e o CNPJ do estabelecimento. **Exportar Excel** baixa todas as colunas. Na planilha, edite a descrição das linhas existentes ou preencha **Novos cadastros** com o CNPJ do estabelecimento, o período, UNID e DESCR.'),
       p('Em **Unidades Medida (0190)**, **Importar do SPED Fiscal** aceita vários TXT, confere os períodos e estabelecimentos em aberto e ignora códigos de unidade já cadastrados no mesmo destino. A prévia mostra as recusas com o motivo. Use **Baixar relatório Excel** para conferir o resultado.'),
       p('Em **Plano de Contas (0500)**, **Importar planilha própria** usa o CNPJ de um estabelecimento e o período para localizar a escrituração. Dentro dela, a combinação de código da conta, data de inclusão ou alteração e código referencial identifica a linha. Repita essa combinação para atualizar uma conta. Deixe o referencial vazio para identificar uma conta sem referencial. Os demais campos vazios preservam os dados existentes. Confira a prévia e use **Baixar relatório Excel** após confirmar.'),
       p('Em **Plano de Contas (0500)**, use **Incluir** para cadastrar uma conta na escrituração do período selecionado. **Exportar Excel** inclui todas as colunas. Para editar, use a folha de dados exportada. Para incluir, preencha **Novos cadastros** com o CNPJ de um estabelecimento da escrituração, o período e os campos do 0500.'),
