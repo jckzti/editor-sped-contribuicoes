@@ -67,17 +67,19 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
   </Dialogo>;
 }
 
-function resumoImportacao(previa: Previa) {
+export function resumoImportacao(previa: Previa) {
   const alteracoes = previa.linhas.filter((l) => l.resultado === 'Alterar nota sem itens' || l.resultado === 'Alterar item' || l.resultado === 'Alterar participante' || l.resultado === 'Alterar conta');
   const inclusoes = previa.linhas.filter((l) => l.resultado === 'Incluir item' || l.resultado === 'Incluir nota e item' || l.resultado === 'Incluir participante' || l.resultado === 'Incluir conta');
   const semItens = previa.linhas.filter((l) => l.resultado === 'Incluir nota sem itens');
   const complementos = previa.linhas.filter((l) => l.resultado === 'Incluir complemento' || l.resultado === 'Alterar complemento');
   const fretes = previa.linhas.filter((l) => /^(Incluir|Alterar) (frete|operação|documento)$/.test(l.resultado));
   const importadas = [...alteracoes, ...inclusoes, ...semItens, ...complementos, ...fretes];
+  const conferidasComPendencia = previa.linhas.filter((l) => !l.erro && l.resultado === 'Sem alterações' && !!l.cadastros?.length);
+  const aptas = importadas.length + conferidasComPendencia.length;
   const notasConvertidas = alteracoes.filter((l) => l.normalizarNotaSemItens).length;
   const processosF111 = importadas.reduce((total, l) => total + (l.processosVinculados ?? 0), 0);
-  const cadastros = importadas.flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
-  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, notasConvertidas, processosF111, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
+  const cadastros = [...importadas, ...conferidasComPendencia].flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
+  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, aptas, conferidasComPendencia, notasConvertidas, processosF111, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
 }
 
 function baixarRelatorio(nome: string, folha: string, previa: Previa) {
@@ -102,6 +104,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
       : [['Itens alterados', resumo.alteracoes.length - resumo.notasConvertidas], ...(resumo.notasConvertidas ? [['Notas convertidas em C100 sem filhos', resumo.notasConvertidas]] : []), ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
     ...(previa.linhas.some((l) => l.registro === 'F100') ? [['Processos F111 vinculados', resumo.processosF111]] : []),
+    ...(resumo.conferidasComPendencia.length ? [['Linhas conferidas sem alteração', resumo.conferidasComPendencia.length]] : []),
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
   ], {
     'Alterações': aba([...resumo.alteracoes, ...resumo.fretes.filter((l) => l.resultado.startsWith('Alterar'))]),
@@ -217,7 +220,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     });
   };
   const aplicar = () => {
-    if (!previa || !resumo?.importadas.length || conclusao || versaoPrevia !== versao || aguardandoConfirmacao) return;
+    if (!previa || !resumo?.aptas || conclusao || versaoPrevia !== versao || aguardandoConfirmacao) return;
     try {
       previa.aplicar(true, confirmaInclusoes);
       setConclusao(previa);
@@ -326,7 +329,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       catch (e) { setErro((e as Error).message); }
     }}>Baixar relatório Excel</button> : previaAtiva ? <>
       <button onClick={() => { setVersaoPrevia(undefined); setErro(''); }}>Voltar ao mapeamento</button>
-      <button className="primario" onClick={aplicar} disabled={!resumo?.importadas.length || aguardandoConfirmacao}>{previa?.pendencias ? 'Aplicar linhas aptas' : 'Aplicar importação'}</button>
+      <button className="primario" onClick={aplicar} disabled={!resumo?.aptas || aguardandoConfirmacao}>{(previa?.pendencias || resumo?.cadastros.length) ? 'Aplicar linhas aptas' : 'Aplicar importação'}</button>
     </> : <>
       <span className="espaco" />
       <button type="button" disabled={lendo || !folha || !mapa.some(Boolean)} onClick={() => abrirCaixaMapa('salvar')}>Salvar</button>
@@ -362,7 +365,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : cadastroPlanilha === '0150' ? <p role="status">{resumoFinal.inclusoes.length} participante(s) incluído(s) · {resumoFinal.alteracoes.length} participante(s) alterado(s).</p>
         : nfce ? <p role="status">{resumoFinal.inclusoes.length} C175 incluído(s) · {resumoFinal.alteracoes.length} C175 alterado(s).</p>
         : <p role="status"><strong>{resumoFinal.alteracoes.length - resumoFinal.notasConvertidas}</strong> item(ns) alterado(s){!!resumoFinal.notasConvertidas && <> · <strong>{resumoFinal.notasConvertidas}</strong> nota(s) convertida(s) em C100 sem filhos</>} · <strong>{resumoFinal.inclusoes.length}</strong> item(ns) incluído(s) · <strong>{conclusao.notasNovas}</strong> nota(s) incluída(s){servicos && <> · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s)</>}.</p>}
-      {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas importadas. Confira a folha Cadastros pendentes do relatório.</p>}
+      {!!resumoFinal.conferidasComPendencia.length && <p>{resumoFinal.conferidasComPendencia.length} linha(s) já tinham os mesmos dados e foram conferidas sem alteração.</p>}
+      {!!resumoFinal.cadastros.length && <p className="aviso alerta">{resumoFinal.cadastros.length} vínculo(s) de cadastro pendente(s) em linhas aptas. Confira a folha Cadastros pendentes do relatório.</p>}
       {!!resumoFinal.recusadas.length && <p>{resumoFinal.recusadas.length} linha(s) não importada(s). Os motivos estão no relatório.</p>}
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
@@ -532,7 +536,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             {!Object.hasOwn(ACOES_PLANILHA, l.acao) && <option value={l.acao}>Ação inválida</option>}
             {Object.entries(ACOES_PLANILHA).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
           </select>)}</td>
-          <td>{!l.erro && l.cadastros?.length ? 'Importar com pendência' : l.resultado}</td>
+          <td>{!l.erro && l.cadastros?.length && l.resultado !== 'Sem alterações' ? 'Importar com pendência' : l.resultado}</td>
           <td>{(!l.erro || !l.cadastros?.length) && l.detalhe}
             {l.cadastros?.map((cadastro) => <div className="barra-secao envolve" key={cadastro.registro}>
               <span>{nomeCadastro[cadastro.registro]} ({cadastro.registro}){cadastro.codigo ? ' sem cadastro: ' + cadastro.codigo : ' · informe o código'}</span>
