@@ -4,7 +4,8 @@ import { aplicarPlano, normalizarCampo, type PassoEdicao } from '../core/edicao'
 import { coluna } from '../core/linhas';
 import { estabNoBloco } from '../core/importar';
 import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
-import { inserir } from '../core/mutacao';
+import { alterar, inserir, remover } from '../core/mutacao';
+import { ajustarResiduoPorEdicao } from '../core/totais';
 import { executar } from '../core/operacao';
 import { chaveValida, periodoIso, spedParaBr } from '../core/util';
 
@@ -23,7 +24,7 @@ export const CAMPOS_PLANILHA = [
 ];
 const IDS = new Set(CAMPOS_PLANILHA.map(({ id }) => id));
 const CHAVE_NOTA = ['IND_OPER', 'IND_EMIT', 'COD_MOD', 'SER', 'NUM_DOC', 'COD_PART'];
-const SITUACOES_IMPORTAVEIS_SEM_ITENS = new Set(['02', '04', '05']);
+const SITUACOES_IMPORTAVEIS_SEM_ITENS = new Set(['02', '03', '04', '05']);
 const CAMPOS_NOTA_SEM_ITENS = new Set(['IND_OPER', 'IND_EMIT', 'COD_MOD', 'COD_SIT', 'SER', 'NUM_DOC', 'CHV_NFE']);
 const SITUACOES_SEM_ITENS = new Set(['02', '03', '04', '05']);
 const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
@@ -128,9 +129,9 @@ export type TratamentoPendencia = { acao?: AcaoPendencia; codigos?: Partial<Reco
 const CAMPO_CADASTRO_PLANILHA = { '0150': 'COD_PART', '0200': 'COD_ITEM', '0190': 'UNID', '0500': 'COD_CTA' } as const;
 export interface LinhaPrevia {
   folha?: string; linhaExcel?: number; registro?: string;
-  cnpj: string; periodo: string; chaveAcesso: string; processosVinculados?: number; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
+  cnpj: string; periodo: string; chaveAcesso: string; normalizarNotaSemItens?: boolean; processosVinculados?: number; cadastros?: PendenciaCadastroPlanilha[]; naoIgnoravel?: boolean; dados?: string; linha: number; nota: string; item: string; acao: Acao; resultado: string; detalhe: string; erro?: boolean }
 interface Grupo {
-  e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean;
+  e: Escrituracao; cnpj: string; doc?: Registro; semItens?: boolean; converter?: boolean; linhasComItens?: number;
   cabecalho: Campos; edicoes: PassoEdicao[]; novos: Campos[];
   itens: Map<string, Registro | null>;
 }
@@ -313,36 +314,52 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
           if (!cabecalho[campo]) throw new Error('Informe ' + campo + ' para identificar o documento sem itens.');
         }
         const identidade = prefixo + 'sem-participante:' + numeroSemParticipante((c) => cabecalho[c] ?? '');
+        const temItem = mapa.some((id, i) => id.startsWith('C170.') && semPrefixo(origem.campos[i] ?? ''));
         const peloNumero = docs.get(identidade) ?? [];
         const pelaChave = acesso ? docs.get(prefixo + 'acesso:' + acesso) ?? [] : [];
         const achados = pelaChave.length ? pelaChave : peloNumero;
         if (achados.length > 1) throw new Error('Mais de um documento corresponde à identificação da nota sem itens.');
         const atual = achados[0];
         if (atual) {
-          if (atual.filhos.length || get(atual, 'COD_SIT') !== situacao) {
+          const mesmaIdentidade = numeroSemParticipante((c) => get(atual, c).trim()) === numeroSemParticipante((c) => cabecalho[c] ?? '');
+          if (!mesmaIdentidade || (acesso && get(atual, 'CHV_NFE') !== acesso)) {
+            docsEmConflito.add(atual);
+            throw new Error('A identificação da planilha diverge da nota sem itens localizada.');
+          }
+          if (acao === 'incluir') throw new Error('O documento já existe. Escolha Automático ou Alterar para atualizar a situação.');
+          const participanteAtual = get(atual, 'COD_PART').trim();
+          if (!pelaChave.length && get(atual, 'IND_EMIT') === '1' && participanteAtual && situacao !== '04') {
+            const informado = ler('C100.COD_PART');
+            const cadastro = indices(e).estabs.get(cnpj)!.part;
+            if (!informado || resolverCodigo(cadastro, informado, '0150') !== participanteAtual) {
+              throw new Error('Informe o mesmo participante da nota de terceiros para confirmar sua identificação sem a chave de acesso.');
+            }
+          }
+          if (situacao === '04' && (atual.filhos.length || get(atual, 'COD_SIT') !== situacao)) {
             docsEmConflito.add(atual);
             throw new Error('O documento já existe com itens ou situação diferente. Revise a nota existente antes de importar.');
           }
-          if (acao === 'incluir') throw new Error('O documento sem itens já existe.');
-          const mesmaIdentidade = numeroSemParticipante((c) => get(atual, c).trim()) === numeroSemParticipante((c) => cabecalho[c] ?? '');
-          if (!mesmaIdentidade || (acesso && get(atual, 'CHV_NFE') !== acesso)) {
-            throw new Error('A identificação da planilha diverge da nota sem itens localizada.');
-          }
-          return { ...previa, item: '', resultado: 'Sem alterações', detalhe: 'C100 sem itens já escriturado.' };
-        }
-        if (acao === 'alterar') throw new Error('Documento sem itens não localizado para alteração.');
-        const grupoAnterior = grupos.get(identidade);
+          if (situacao !== '05' && !cabecalho.CHV_NFE && get(atual, 'CHV_NFE')) cabecalho.CHV_NFE = get(atual, 'CHV_NFE');
+        } else if (acao === 'alterar') throw new Error('Documento sem itens não localizado para alteração.');
+        const grupoId = atual ?? identidade;
+        const grupoAnterior = grupos.get(grupoId);
         if (grupoAnterior) {
           grupoPorLinha.set(origem.linha, grupoAnterior);
-          if (grupoAnterior.cabecalho.COD_SIT !== situacao || grupoAnterior.cabecalho.CHV_NFE !== cabecalho.CHV_NFE) {
+          if (!grupoAnterior.semItens || grupoAnterior.cabecalho.COD_SIT !== situacao || grupoAnterior.cabecalho.CHV_NFE !== cabecalho.CHV_NFE) {
             throw new Error('A mesma nota sem itens tem situações ou chaves conflitantes na planilha.');
           }
-          return { ...previa, item: '', resultado: 'Sem alterações', detalhe: 'Outra linha da mesma nota. Será incluído um único C100.' };
+          if (temItem) grupoAnterior.linhasComItens = (grupoAnterior.linhasComItens ?? 0) + 1;
+          return { ...previa, resultado: 'Sem alterações', detalhe: 'Outra linha do mesmo C100. Os dados do item não serão escriturados.' };
         }
-        const grupo: Grupo = { e, cnpj, cabecalho, semItens: true, edicoes: [], novos: [], itens: new Map() };
-        grupos.set(identidade, grupo);
+        const grupo: Grupo = { e, cnpj, doc: atual, cabecalho, semItens: true, linhasComItens: Number(temItem), edicoes: [], novos: [], itens: new Map() };
+        grupos.set(grupoId, grupo);
         grupoPorLinha.set(origem.linha, grupo);
-        return { ...previa, item: '', resultado: 'Incluir nota sem itens', detalhe: 'Situação ' + situacao + '. Somente o C100 será incluído.' };
+        const mudou = atual && situacao !== '04' && (atual.filhos.length > 0 || leiaute.registros.C100.campos.slice(1)
+          .some(({ nome }) => get(atual, nome) !== (cabecalho[nome] ?? '')));
+        grupo.converter = mudou || undefined;
+        return { ...previa, normalizarNotaSemItens: grupo.converter,
+          resultado: atual ? mudou ? 'Alterar nota sem itens' : 'Sem alterações' : 'Incluir nota sem itens',
+          detalhe: atual && !mudou ? 'C100 sem itens já escriturado.' : 'Situação ' + situacao + '. Somente o C100 será escriturado.' };
       }
       if (!posicoes.has('C170.NUM_ITEM')) throw new Error('Mapeie o número sequencial para documentos com itens.');
       const cab = lerCampos(origem, mapa, 'C100');
@@ -391,6 +408,7 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       }
 
       grupoPorLinha.set(origem.linha, grupo);
+      if (grupo.semItens) throw new Error('O mesmo documento consta na planilha com e sem itens.');
       previa.nota = doc ? get(doc, 'NUM_DOC') : previa.nota;
       if (doc) previa.chaveAcesso = get(doc, 'CHV_NFE');
       const chaveLinha = idsGrupo.get(grupo) + '|' + numero;
@@ -501,19 +519,33 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
     if (!grupo || linha.erro) continue;
     const erro = gruposRecusados.get(grupo) ?? (grupo.doc && docsEmConflito.has(grupo.doc) ? 'A planilha contém uma situação sem itens conflitante para esta nota.' : undefined);
     if (erro) Object.assign(linha, { resultado: 'Pendência', detalhe: erro, erro: true });
+    else if (linha.normalizarNotaSemItens || linha.resultado === 'Incluir nota sem itens') {
+      if (linha.normalizarNotaSemItens && grupo.doc) linha.detalhe = 'Situação ' + get(grupo.doc, 'COD_SIT') + ' → '
+        + grupo.cabecalho.COD_SIT + '. Remover ' + grupo.doc.filhos.length + ' registro(s) filho(s) e limpar campos não permitidos.';
+      if (grupo.linhasComItens) linha.detalhe += ' Descartar dados de item em ' + grupo.linhasComItens + ' linha(s) do Excel.';
+    }
   }
-  const gruposAptos = [...grupos.values()].filter((g) => !gruposRecusados.has(g) && (g.doc ? !docsEmConflito.has(g.doc) : g.novos.length || g.semItens));
+  const gruposAptos = [...grupos.values()].filter((g) => !gruposRecusados.has(g) && (g.doc ? !docsEmConflito.has(g.doc) && (!g.semItens || g.converter) : g.novos.length || g.semItens));
   const pendencias = linhas.filter((l) => l.erro).length;
   const notasNovas = gruposAptos.filter((g) => !g.doc).length;
   return {
     linhas, pendencias, notasNovas,
-    aplicar: (somenteAptas = false) => executar('Importar planilha própria de notas e itens', () => {
+    aplicar: (somenteAptas = false, confirmarConversao = false) => executar('Importar planilha própria de notas e itens', () => {
+      if (!confirmarConversao && gruposAptos.some((g) => g.converter)) throw new Error('Confirme as alterações de situação antes de importar.');
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
-      for (const { e, cnpj, doc, cabecalho, edicoes, novos } of gruposAptos) {
+      for (const { e, cnpj, doc, cabecalho, edicoes, novos, semItens } of gruposAptos) {
         const nota = doc ?? novoRegistro('C100', {});
         if (!doc) {
           nota.origemInclusao = 'excel';
           inserir(e, estabNoBloco(e, 'C001', 'C010', cnpj), nota);
+        }
+        if (semItens && doc) {
+          for (const filho of [...nota.filhos]) remover(e, filho);
+          for (const { nome } of leiaute.registros.C100.campos.slice(1)) alterar(e, nota, nome, cabecalho[nome] ?? '');
+          for (const { nome } of leiaute.registros.C100.campos.slice(1)) {
+            if (!cabecalho[nome]) ajustarResiduoPorEdicao(e, nota, nome, 0);
+          }
+          continue;
         }
         aplicarPlano(edicoes);
         for (const dados of novos) {

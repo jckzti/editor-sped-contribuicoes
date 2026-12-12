@@ -72,6 +72,8 @@ Pergunte só o que faltar e mudar o resultado:
 
 Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem itens nas situações 02, 04 e 05, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. Use **Mapear automaticamente** para sugerir vínculos pelos cabeçalhos e revise a coluna de cada campo do editor. Informe estabelecimento, período e sequencial do item. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências. Baixe o relatório ao concluir, com alterações, inclusões, recusas e vínculos de cadastro pendentes.
 
+Na planilha própria de **Itens de Nota (C170)**, o Editor descarta os itens informados para os códigos 02, 03 e 05. A prévia pede confirmação para converter um C100 existente e retirar seus filhos.
+
 Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha principal, uma linha por item ou nota cancelada. Acrescente folhas opcionais A110, A111 ou A120 e mapeie cada uma pelo seletor **Tipo de folha**. Informe estabelecimento, período, chave ou código da NFS-e ou a identificação alternativa da nota. Para A120, informe também o sequencial dentro da nota.
 
 Em **Participantes (0150)**, o botão **Importar planilha própria** aceita uma linha por cadastro. Mapeie CNPJ do estabelecimento, período e código do participante. Para incluir, informe também nome e código do país.
