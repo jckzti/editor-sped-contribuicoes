@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 91;
+export const VERSAO_TOUR = 92;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  92: { resumo: 'Na planilha F100, um identificador sem correspondência pode gerar uma inclusão mediante confirmação na prévia.', passos: ['tipo-linha'] },
   91: { resumo: 'Na planilha própria de F100, confirme as inclusões na prévia e informe os processos F111 na mesma linha.', passos: ['tipo-linha'] },
   90: { resumo: 'Plano de Contas (0500) aceita planilha própria com conferência da data e da conta referencial.', passos: ['cadastros'] },
   89: { resumo: 'Produtos e serviços (0200) aceita planilha própria e confere a unidade no 0190.', passos: ['cadastros'] },

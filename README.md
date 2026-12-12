@@ -55,7 +55,7 @@ Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha princ
 
 Em **Fretes (D100)**, **Importar planilha própria** usa uma linha por D100. Use **Tipo de folha** para mapear D101, D105 e D111 no mesmo Excel. Confira os complementos por natureza do frete na prévia.
 
-Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Para incluir, deixe o identificador em branco e confirme na prévia. Informe os números e as origens dos processos F111 na mesma linha do F100.
+Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Um identificador vazio ou sem correspondência propõe inclusão, que precisa de confirmação na prévia. Informe os números e as origens dos processos F111 na mesma linha do F100.
 
 O mesmo fluxo está disponível em **Imobilizado: depreciação (F120)**, com uma linha por lançamento e folha opcional F129 para processos referenciados. Em **Imobilizado: aquisição (F130)**, use uma linha por aquisição e uma folha opcional F139 para os processos.
 
