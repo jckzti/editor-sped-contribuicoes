@@ -164,6 +164,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [acoes, setAcoes] = useState<Partial<Record<number, Acao>>>({});
   const [tratamentos, setTratamentos] = useState<Partial<Record<number, TratamentoPendencia>>>({});
   const [correcao, setCorrecao] = useState<Correcao>();
+  const [linhasAntesDaCorrecao, setLinhasAntesDaCorrecao] = useState<Set<number>>();
   const [versaoPrevia, setVersaoPrevia] = useState<number>();
   const [lembrar, setLembrar] = useState(true);
   const [filtro, setFiltro] = useState('');
@@ -197,6 +198,9 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const resumo = previa ? resumoImportacao(previa) : null;
   const resumoFinal = conclusao ? resumoImportacao(conclusao) : null;
   const pendentes = previa?.linhas.filter((l) => l.erro || l.cadastros?.length) ?? [];
+  const totalLiberadas = linhasAntesDaCorrecao && previa
+    ? previa.linhas.filter((l) => linhasAntesDaCorrecao.has(l.linha) && !l.erro && !l.cadastros?.length).length
+    : undefined;
   const pendenciasIgnoraveis = f100 ? pendentes.filter((l) => l.cadastros?.length && !l.naoIgnoravel) : pendentes;
   const linhas = previa?.linhas.filter((l) => !filtro || (filtro === 'Pendência' ? l.erro || l.cadastros?.length : l.resultado === filtro)) ?? [];
   const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
@@ -263,6 +267,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     setIdMapeamento('');
     setNomeMapeamento('');
     setAvisoMapa('');
+    setLinhasAntesDaCorrecao(undefined);
     setVersaoPrevia(undefined);
     setConfirmaInclusoes(false);
     setParesVisiveis(2);
@@ -288,10 +293,23 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   if (correcao && destinoCorrecao && versaoPrevia === versao) {
     return <CorrigirCadastroPlanilha correcao={correcao} destino={destinoCorrecao} aoFechar={() => setCorrecao(undefined)}
       aoSalvar={(codigo, criou) => {
-        if (!correcao.codigo) setTratamentos((anteriores) => ({
-          ...anteriores,
-          [correcao.linha]: { ...anteriores[correcao.linha], codigos: { ...anteriores[correcao.linha]?.codigos, [correcao.registro]: codigo } },
-        }));
+        setLinhasAntesDaCorrecao(new Set(pendentes.map((l) => l.linha)));
+        setPagina(0);
+        setErro('');
+        setTratamentos((anteriores) => {
+          const novos = { ...anteriores };
+          for (const l of pendentes) {
+            const mesmaReferencia = !!correcao.codigo && l.periodo === correcao.periodo &&
+              (l.cnpj === correcao.cnpj || (correcao.registro === '0500' && indices(destinoCorrecao).estabs.has(l.cnpj))) &&
+              l.cadastros?.some((c) => c.registro === correcao.registro && c.codigo === correcao.codigo);
+            if (l.linha !== correcao.linha && !mesmaReferencia) continue;
+            novos[l.linha] = {
+              ...anteriores[l.linha],
+              codigos: { ...anteriores[l.linha]?.codigos, [correcao.registro]: codigo },
+            };
+          }
+          return novos;
+        });
         setCorrecao(undefined);
         setConfirmaInclusoes(false);
         if (criou) {
@@ -313,7 +331,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       <span className="espaco" />
       <button type="button" disabled={lendo || !folha || !mapa.some(Boolean)} onClick={() => abrirCaixaMapa('salvar')}>Salvar</button>
       <button className="primario" disabled={lendo || !pronta} onClick={() => {
-      setConfirmaInclusoes(false); setVersaoPrevia(versao); setFiltro(''); setPagina(0); setErro('');
+      setConfirmaInclusoes(false); setLinhasAntesDaCorrecao(undefined); setVersaoPrevia(versao); setFiltro(''); setPagina(0); setErro('');
     }}>Conferir prévia</button></>}
   </>}>
     {acaoMapa && <dialog ref={caixaMapa} className="planilha-caixa-mapa" aria-labelledby={tituloCaixaMapa}
@@ -468,6 +486,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       </>}
     </section>}
     {previa && resumo && <>
+      {totalLiberadas !== undefined && <p role="status">Cadastro salvo. Prévia reavaliada. {totalLiberadas} linha(s) sem pendências após a correção.</p>}
       <p role="status">
         {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length + resumo.processosF111} processo(s) apto(s)</>
           : cadastroPlanilha === '0500' ? <>{resumo.inclusoes.length} conta(s) nova(s) · {resumo.alteracoes.length} conta(s) a alterar</>
