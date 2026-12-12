@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
 import { get, leiaute, type Escrituracao } from '../core/modelo';
 import { indices } from '../core/cadastros';
-import { Campos, CamposParticipante } from './IncluirRegistro';
+import { Campos, CamposParticipante, CamposProduto, CamposUnidade } from './IncluirRegistro';
 import { codigoCadastro, nomeCadastro, opcoesCadastro, prepararInclusao, type Valores } from './inclusaoManual';
 import { exportarExcel } from './exportarExcel';
 import { periodoIso, spedParaBr } from '../core/util';
@@ -51,12 +51,16 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
     } catch (e) { setErro((e as Error).message); }
   };
   return <Dialogo titulo={'Correção · ' + nomeCadastro[registro] + ' (' + registro + ')'}
-    subtitulo={cnpj + ' · ' + periodo + (codigo ? ' · Código ' + codigo : '')} aoFechar={aoFechar}
+    tamanho={registro === '0190' ? 'compacto' : 'normal'} subtitulo={cnpj + ' · ' + periodo + (codigo ? ' · Código ' + codigo : '')} aoFechar={aoFechar}
     rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar e reavaliar</button></>}>
     {registro === '0150'
       ? <CamposParticipante valores={valores} mudar={setValores} codigoFixo={!!codigo} />
-      : <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />}
-    {registro === '0200' && <label>Unidade de inventário *
+      : registro === '0200'
+        ? <CamposProduto valores={valores} mudar={setValores} codigoFixo={!!codigo} />
+        : registro === '0190'
+          ? <CamposUnidade valores={valores} mudar={setValores} codigoFixo={!!codigo} />
+          : <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />}
+    {registro === '0200' && <label className="produto-unidade-correcao">Unidade de inventário *
       <select value={valores.UNID_INV ?? ''} onChange={(ev) => setValores({ ...valores, UNID_INV: ev.currentTarget.value })}>
         <option value="">Selecione</option>
         {[...unidades ?? []].map(([unidade, reg]) => <option key={unidade} value={unidade}>{unidade} · {get(reg, 'DESCR')}</option>)}
