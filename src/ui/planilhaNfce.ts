@@ -1,4 +1,5 @@
 import { indices } from '../core/cadastros';
+import { deEscala, paraEscala } from '../core/dec';
 import { aplicarPlano } from '../core/edicao';
 import { coluna } from '../core/linhas';
 import { estabNoBloco } from '../core/importar';
@@ -37,6 +38,11 @@ export function sugerirMapaNfce(titulos: string[], atual: string[], comC100 = fa
 
 type Nota = ReturnType<typeof notasNfce>[number];
 type Cabecalho = { nota: Nota; nova: boolean; campos: Record<string, string>; linhas: LinhaPrevia[] };
+type GrupoPlanilha = { nota: Nota; existente?: Registro; linhas: LinhaPrevia[]; campos: Record<string, string> };
+const CAMPOS_SOMAVEIS: Record<string, number> = {
+  VL_OPR: 2, VL_DESC: 2, VL_BC_PIS: 2, VL_BC_COFINS: 2, VL_PIS: 2, VL_COFINS: 2,
+  QUANT_BC_PIS: 3, QUANT_BC_COFINS: 3,
+};
 const semZeros = (v: string) => v.replace(/^0+(?=\d)/, '');
 type Alteracao = { nota: Nota; registro: Registro; existente?: Registro; linha: LinhaPrevia; campos: Record<string, string> };
 const chaveNota = (cnpj: string, periodo: string, chave: string) => JSON.stringify([cnpj, periodo, chave]);
@@ -86,7 +92,7 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
   const raizes = new Set(abertas.map((e) => e.cnpj.slice(0, 8)));
   const linhas: LinhaPrevia[] = [];
   const alteracoes: Alteracao[] = [];
-  const lidas = new Map<Registro, Map<string, LinhaPrevia>>();
+  const lidas = new Map<Registro, Map<string, GrupoPlanilha>>();
   for (const origem of folha.linhas) {
     const ler = (campo: string) => origem.campos[posicoes.get(campo) ?? -1] ?? '';
     const cnpj = formatoPlanilha('cnpj', ler('cnpj'));
@@ -131,17 +137,14 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       if (!campos.CFOP || !campos.CST_COFINS) throw new Error('Informe o CFOP e o CST de Cofins para identificar o detalhamento.');
       linha.item = campos.CFOP;
       const grupo = grupoC175((c) => campos[c] ?? '');
-      const gruposLidos = lidas.get(nota.nota) ?? new Map<string, LinhaPrevia>();
+      const gruposLidos = lidas.get(nota.nota) ?? new Map<string, GrupoPlanilha>();
       lidas.set(nota.nota, gruposLidos);
-      const anterior = gruposLidos.get(grupo);
-      if (anterior) {
-        pendencia(anterior, 'Combinação de CFOP, CST e alíquotas repetida na planilha.');
-        throw new Error('Combinação de CFOP, CST e alíquotas repetida na planilha.');
-      }
-      gruposLidos.set(grupo, linha);
       const existentes = porGrupo.get(nota.nota)?.get(grupo) ?? [];
-      if (existentes.length > 1) throw new Error('Mais de um C175 corresponde à combinação informada.');
       const [existente] = existentes;
+      const agrupado = gruposLidos.get(grupo) ?? { nota, existente, linhas: [], campos: {} };
+      gruposLidos.set(grupo, agrupado);
+      agrupado.linhas.push(linha);
+      if (existentes.length > 1) throw new Error('Mais de um C175 corresponde à combinação informada.');
       if (acao === 'alterar' && !existente) throw new Error('C175 não localizado para alteração. Confira CFOP, CST e alíquotas.');
       if (acao === 'incluir' && existente) throw new Error('Já existe um C175 com os mesmos CFOP, CST e alíquotas.');
       const tratamento = tratamentos[linha.linha];
@@ -150,18 +153,41 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
         linha.cadastros = [{ registro: '0500', codigo: campos.COD_CTA }];
         if (tratamento?.acao !== 'ignorar') throw new Error('Confira a conta contábil indicada para esta linha.');
       }
-      const registro = existente ?? montarC175(campos);
-      const diferencas = existente ? Object.fromEntries(Object.entries(campos).filter(([c, v]) => mudouCampo(existente, c, v))) : campos;
-      if (existente && !Object.keys(diferencas).length) {
-        linha.detalhe = 'Campos informados já conferem.';
-        continue;
+      for (const [campo, valor] of Object.entries(campos)) {
+        const anterior = agrupado.campos[campo];
+        const escala = CAMPOS_SOMAVEIS[campo];
+        if (escala !== undefined) agrupado.campos[campo] = deEscala(paraEscala(anterior, escala) + paraEscala(valor, escala), escala);
+        else if (campo === 'COD_CTA' || campo === 'INFO_COMPL') {
+          if (anterior && anterior !== valor) throw new Error('C175 do mesmo grupo com valores conflitantes no campo ' + campo + '.');
+          agrupado.campos[campo] = valor;
+        } else agrupado.campos[campo] ??= valor;
       }
-      linha.resultado = existente ? 'Alterar item' : 'Incluir item';
-      linha.detalhe = 'C175 apto.';
-      linha.dados = Object.entries(campos).map(([c, v]) => 'C175.' + c + '=' + v).join(' · ');
-      alteracoes.push({ nota, registro, existente, linha, campos: diferencas });
     } catch (erro) {
       pendencia(linha, (erro as Error).message);
+    }
+  }
+  for (const grupos of lidas.values()) for (const { nota, existente, linhas: linhasGrupo, campos } of grupos.values()) {
+    const [linha] = linhasGrupo;
+    try {
+      if (linhasGrupo.some((l) => l.erro)) throw new Error('C175 com outra linha pendente na mesma combinação fiscal.');
+      const registro = existente ?? montarC175(campos);
+      const diferencas = existente ? Object.fromEntries(Object.entries(campos).filter(([c, v]) => mudouCampo(existente, c, v))) : campos;
+      const consolidado = linhasGrupo.length > 1;
+      const mudou = !existente || Object.keys(diferencas).length > 0;
+      linha.resultado = mudou ? existente ? 'Alterar item' : 'Incluir item' : 'Sem alterações';
+      linha.consolidacaoNfce = consolidado && mudou;
+      linha.dados = Object.entries(campos).map(([c, v]) => 'C175.' + c + '=' + v).join(' · ');
+      linha.detalhe = consolidado
+        ? 'Linhas ' + linhasGrupo.map((l) => l.linha).join(', ') + ' consolidadas em um C175. ' +
+          (mudou ? existente ? 'Substituir os valores informados pelos totais da planilha. ' : 'Incluir o total da planilha. ' : 'Os totais já conferem. ') +
+          Object.entries(campos).filter(([c]) => CAMPOS_SOMAVEIS[c] !== undefined).map(([c, v]) => c + '=' + v).join(' · ')
+        : mudou ? 'C175 apto.' : 'Campos informados já conferem.';
+      for (const adicional of linhasGrupo.slice(1)) {
+        adicional.detalhe = 'Somada ao C175 da linha ' + linha.linha + '.';
+      }
+      if (mudou) alteracoes.push({ nota, registro, existente, linha, campos: diferencas });
+    } catch (erro) {
+      for (const l of linhasGrupo) if (!l.erro) pendencia(l, (erro as Error).message);
     }
   }
   const cabecalhosAptos: Cabecalho[] = [];
@@ -213,7 +239,7 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
   return { linhas, pendencias, notasNovas: cabecalhosAptos.filter((c) => c.nova).length,
     aplicar: (somenteAptas = false, confirmado = false) => executar('Importar planilha própria de NFC-e', () => {
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
-      if (comC100 && !confirmado && linhas.some((l) => !l.erro && l.resultado !== 'Sem alterações')) {
+      if (!confirmado && linhas.some((l) => !l.erro && ((comC100 && l.resultado !== 'Sem alterações') || l.consolidacaoNfce))) {
         throw new Error('Confirme as inclusões e alterações na prévia antes de importar.');
       }
       for (const { nota: { e, cnpj, nota }, nova, campos } of cabecalhosAptos) {

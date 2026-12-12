@@ -212,7 +212,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
   const inclusoesParaConfirmar = operacoes ? previa?.notasNovas ?? 0 : 0;
   const conversoes = resumo?.notasConvertidas ?? 0;
-  const confirmarNfce = nfceComC100 && !!resumo?.importadas.length;
+  const confirmarNfce = !!resumo?.importadas.some((l) => nfceComC100 || l.consolidacaoNfce);
   const aguardandoConfirmacao = (inclusoesParaConfirmar > 0 || conversoes > 0 || confirmarNfce) && !confirmaInclusoes;
   const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length / TAMANHO_PAGINA) - 1));
   const definirAcao = (linhasAlvo: typeof linhas, acao: AcaoPendencia) => {
@@ -521,7 +521,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           : <>{resumo.alteracoes.length} alteração(ões) · {previa.linhas.filter((l) => l.resultado === 'Incluir item').length} novo(s) item(ns) em notas existentes · {previa.notasNovas} nova(s) nota(s)</>}
         {' · '}{previa.pendencias} linha(s) não apta(s)
       </p>
-      {confirmarNfce && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo as inclusões e alterações de C100 e C175 das linhas aptas.</label></p>}
+      {confirmarNfce && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> {nfceComC100 ? 'Confirmo as inclusões e alterações de C100 e C175 das linhas aptas.' : 'Confirmo os totais consolidados de C175 mostrados na prévia.'}</label></p>}
       {conversoes > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a conversão de {conversoes} C100 para a situação sem filhos e a limpeza dos campos indicados na prévia.</label></p>}
       {inclusoesParaConfirmar > 0 && <p className="aviso alerta"><label><input type="checkbox" checked={confirmaInclusoes} onChange={(ev) => setConfirmaInclusoes(ev.currentTarget.checked)} /> Confirmo a inclusão de {inclusoesParaConfirmar} lançamento(s) novo(s).</label></p>}
       {!!resumo.cadastros.length && <p className="aviso alerta">{resumo.cadastros.length} vínculo(s) de cadastro pendente(s). As linhas aptas serão importadas com os códigos informados.</p>}

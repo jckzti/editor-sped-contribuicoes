@@ -49,12 +49,8 @@ it('vincula ao C100 existente, distingue alíquotas e preserva os campos vazios 
   expect(nota.filhos).toEqual([]);
 });
 
-it('recusa ambas as linhas repetidas e aponta chave numérica, período incorreto e vínculo ambíguo', () => {
+it('aponta chave numérica, período incorreto e vínculo ambíguo', () => {
   const e = sessao();
-  const repetidas = preparar(e, linha, [...linha.slice(0, 6), '1,6500', '7,6', '110']);
-  expect(repetidas.pendencias).toBe(2);
-  repetidas.aplicar(true);
-  expect(listar(e, 'C175')).toHaveLength(0);
   expect(preparar(e, [cnpj, '01/2025', Number(chave), ...linha.slice(3)]).linhas[0].detalhe).toMatch(/texto no Excel/);
   expect(preparar(e, [cnpj, '2025-02', ...linha.slice(2)]).linhas[0].detalhe).toMatch(/NFC-e não localizada/);
   expect(preparar(sessao(true), linha).linhas[0].detalhe).toMatch(/Mais de um C100/);
@@ -95,4 +91,23 @@ it('importa um C100 novo para vários C175 e atualiza o cabeçalho e os detalhes
   desfazer();
   desfazer();
   expect(listar(e, 'C100')).toHaveLength(1);
+});
+
+it('consolida linhas com a mesma combinação, substitui o total e não duplica na reimportação', () => {
+  const e = sessao();
+  preparar(e, linha).aplicar();
+  const repetidas = () => preparar(e, linha, [...linha.slice(0, 6), '1,6500', '7,6', '110']);
+  const previa = repetidas();
+  expect(previa.pendencias).toBe(0);
+  expect(previa.linhas[0]).toMatchObject({ resultado: 'Alterar item', consolidacaoNfce: true });
+  expect(previa.linhas[0].detalhe).toContain('VL_OPR=210');
+  expect(() => previa.aplicar()).toThrow(/Confirme/);
+  previa.aplicar(false, true);
+  const reg = listar(e, 'C175')[0];
+  expect(get(reg, 'VL_OPR')).toBe('210');
+  expect(repetidas().linhas.map((l) => l.resultado)).toEqual(['Sem alterações', 'Sem alterações']);
+  expect(listar(e, 'C175')).toHaveLength(1);
+  desfazer();
+  expect(get(reg, 'VL_OPR')).toBe('100');
+  desfazer();
 });
