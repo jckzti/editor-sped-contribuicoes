@@ -55,9 +55,9 @@ it('inclui operação e processo, altera pelo identificador exportado e preserva
 
 it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   const e = sessao();
-  const cabecalho = ['cnpj', 'periodo', 'Ação', 'Vínculo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
+  const cabecalho = ['cnpj', 'periodo', 'Vínculo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
     'F120.VL_OPER_DEP', 'F120.PARC_OPER_NAO_BC_CRED', 'F120.CST_PIS', 'F120.ALIQ_PIS', 'F120.CST_COFINS', 'F120.ALIQ_COFINS'];
-  const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, 'Incluir', 'DEP-1', '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6']);
+  const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, 'DEP-1', '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6']);
   const p = folhaDoRegistro('F120', 'F129', ['cnpj', 'periodo', 'Vínculo', 'F129.NUM_PROC', 'F129.IND_PROC'], [...destino, 'DEP-1', 'P0001', '1']);
   const previa = prepararPlanilhaOperacoes([f, p], [e], {}, {}, 'F120');
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);

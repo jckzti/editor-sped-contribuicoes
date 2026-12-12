@@ -24,7 +24,6 @@ type FolhaConfigurada = FolhaServico | FolhaFrete | FolhaOperacao;
 type Acao = keyof typeof ACOES_PLANILHA;
 type Previa = ReturnType<typeof prepararPlanilhaPropria>;
 const TAMANHO_PAGINA = 100;
-const CAMPOS_NOTAS = CAMPOS_PLANILHA.filter(({ id }) => id !== 'acao');
 const ACOES_PENDENCIA = { corrigir: 'Corrigir', ignorar: 'Ignorar' } as const;
 type Correcao = PendenciaCadastroPlanilha & { linha: number; cnpj: string; periodo: string };
 
@@ -120,7 +119,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
 }
 const chaveMapa = (titulos: string[], escopo = '') => 'sped:mapa-' + (escopo || 'c100-c170') + ':' + JSON.stringify(titulos);
 
-function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_NOTAS) {
+function mapaInicial(titulos: string[], escopo = '', campos = CAMPOS_PLANILHA) {
   try {
     const antigo: unknown = JSON.parse(localStorage.getItem(chaveMapa(titulos, escopo)) ?? 'null');
     const salvo = Array.isArray(antigo) ? atualizarMapaSalvo(antigo, escopo) : null;
@@ -145,10 +144,10 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
   const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
-  const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
+  const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => (operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_NOTAS;
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -207,7 +206,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const pendenciasIgnoraveis = f100 ? pendentes.filter((l) => l.cadastros?.length && !l.naoIgnoravel) : pendentes;
   const linhas = previa?.linhas.filter((l) => !filtro || (filtro === 'Pendência' ? l.erro || l.cadastros?.length : l.resultado === filtro)) ?? [];
   const resultados = previa ? [...new Set([...previa.linhas.map((l) => l.resultado), ...(pendentes.length ? ['Pendência'] : [])])] : [];
-  const inclusoesParaConfirmar = f100 ? previa?.notasNovas ?? 0 : 0;
+  const inclusoesParaConfirmar = operacoes ? previa?.notasNovas ?? 0 : 0;
   const conversoes = resumo?.notasConvertidas ?? 0;
   const aguardandoConfirmacao = (inclusoesParaConfirmar > 0 || conversoes > 0) && !confirmaInclusoes;
   const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length / TAMANHO_PAGINA) - 1));
@@ -371,7 +370,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
       {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Um identificador vazio ou sem correspondência propõe uma inclusão. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
-        : operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Para criar uma operação, selecione Incluir na coluna Ação. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
+        : operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Deixe o identificador em branco para propor uma inclusão e confirme na prévia. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
@@ -445,12 +444,12 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           }}>Editar</button>
           <button type="button" disabled={!modeloSelecionado} onClick={() => abrirCaixaMapa('excluir')}>Excluir</button>
           <button type="button" onClick={() => {
-            const sugerido = operacoes ? sugerirMapaOperacao(folha.titulos, mapa, tipoFolha as TipoFolhaOperacao, operacoes)
+            const sugerido = atualizarMapaSalvo(operacoes ? sugerirMapaOperacao(folha.titulos, mapa, tipoFolha as TipoFolhaOperacao, operacoes)
               : energia ? sugerirMapaEnergia(folha.titulos, mapa, tipoFolha as TipoFolhaEnergia)
               : fretes ? sugerirMapaFrete(folha.titulos, mapa, tipoFolha as TipoFolhaFrete)
               : servicos ? sugerirMapaServico(folha.titulos, mapa, tipoFolha as TipoFolhaServico)
               : cadastroPlanilha ? sugerirMapaCadastro(folha.titulos, mapa, cadastroPlanilha)
-              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa).map((id) => id === 'acao' ? '' : id);
+              : nfce ? sugerirMapaNfce(folha.titulos, mapa) : sugerirMapa(folha.titulos, mapa), escopo);
             const novos = sugerido.filter((id, i) => id && !mapa[i]).length;
             setMapa(sugerido);
             setAvisoMapa(novos ? `${novos} campo(s) vinculado(s). Confira o mapeamento antes de avançar.`
