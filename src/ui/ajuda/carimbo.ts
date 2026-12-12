@@ -1,8 +1,8 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v95, manual v115.
+// Revisão: tour v96, manual v116.
 export const CARIMBO = {
-  versaoTour: 95,
-  versaoManual: 115,
+  versaoTour: 96,
+  versaoManual: 116,
   roteiro: '49d0ce4a',
   superficie: [
     "aba:apuracao=Apuração",
@@ -132,6 +132,8 @@ export const CARIMBO = {
     "opcao:FormulariosAcao.tsx:sempre=recalcular sempre (base × alíquota)",
     "opcao:ImportarDocumentos.tsx:insumo=insumo (industrialização ou prestação de serviço)",
     "opcao:ImportarDocumentos.tsx:revenda=revenda (comercialização)",
+    "opcao:ImportarPlanilhaPropria.tsx:c175=Somente C175",
+    "opcao:ImportarPlanilhaPropria.tsx:completo=C100 + C175 na mesma linha",
     "opcao:ImportarPlanilhaPropria.tsx:corrigir=Corrigir todos",
     "opcao:IncluirRegistro.tsx:entrada=Entrada",
     "opcao:IncluirRegistro.tsx:itens=Itens em nota existente",

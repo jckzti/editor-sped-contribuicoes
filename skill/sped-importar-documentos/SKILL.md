@@ -82,7 +82,7 @@ Em **Produtos e serviços (0200)**, use **Importar planilha própria** com uma l
 
 Em **Plano de Contas (0500)**, use **Importar planilha própria** com uma linha por conta. Mapeie o CNPJ de um estabelecimento, o período, o código da conta, a data de inclusão ou alteração e, quando houver, a conta referencial.
 
-Em **NFC-e (C175)**, use uma linha por detalhamento. Mapeie CNPJ, período e chave da NFC-e como texto para localizar o C100 já escriturado. A combinação de CFOP, CST e alíquotas identifica os registros C175.
+Em **NFC-e (C175)**, escolha **Somente C175** para vincular detalhamentos ao C100 existente. No leiaute **C100 + C175 na mesma linha**, inclua as colunas do cabeçalho na mesma folha e repita os dados da nota para cada detalhamento. A prévia exige confirmação para aplicar as alterações desse leiaute. Use uma linha por detalhamento. Mapeie CNPJ, período e chave da NFC-e como texto para localizar o C100 já escriturado. A combinação de CFOP, CST e alíquotas identifica os registros C175.
 
 Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
 

@@ -1,11 +1,13 @@
 import { indices } from '../core/cadastros';
 import { aplicarPlano } from '../core/edicao';
 import { coluna } from '../core/linhas';
-import { filhosDe, get, type Escrituracao, type Registro } from '../core/modelo';
+import { estabNoBloco } from '../core/importar';
+import { inserir } from '../core/mutacao';
+import { filhosDe, get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { executar } from '../core/operacao';
-import { chaveValida } from '../core/util';
+import { chaveValida, periodoIso } from '../core/util';
 import { CAMPOS_C175, grupoC175, inserirC175, montarC175, notasNfce } from './nfce';
-import { ACOES_PLANILHA, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+import { ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
   type Acao, type Folha, type LinhaPrevia, type TratamentoPendencia } from './planilhaPropria';
 import { sugerirMapaPorCampos } from './planilhaServicos';
 
@@ -18,21 +20,31 @@ export const CAMPOS_PLANILHA_NFCE = [
   })),
 ];
 
-export function sugerirMapaNfce(titulos: string[], atual: string[]) {
-  return sugerirMapaPorCampos(titulos, atual, CAMPOS_PLANILHA_NFCE, {
+export const CAMPOS_PLANILHA_NFCE_COMPLETA = [
+  ...CAMPOS_PLANILHA_NFCE.slice(0, 2),
+  ...leiaute.registros.C100.campos.slice(1).map(({ nome }) => ({
+    id: 'C100.' + nome, nome: 'C100 · ' + (coluna('nota', 'C100.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
+  })),
+  ...CAMPOS_PLANILHA_NFCE.filter(({ id }) => id.startsWith('C175.')),
+];
+
+export function sugerirMapaNfce(titulos: string[], atual: string[], comC100 = false) {
+  return sugerirMapaPorCampos(titulos, atual, comC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE, {
     cnpj: ['CNPJ', 'CNPJ estabelecimento', 'Estabelecimento'], periodo: ['Período', 'Competência', 'Data Ini'],
     [CHAVE]: ['Chave da NFC-e', 'Chave NFC-e', 'Chave de acesso', 'Chave NF', 'CHV_NFE'],
   }, { C100: 'c', C175: 'i' });
 }
 
 type Nota = ReturnType<typeof notasNfce>[number];
+type Cabecalho = { nota: Nota; nova: boolean; campos: Record<string, string>; linhas: LinhaPrevia[] };
+const semZeros = (v: string) => v.replace(/^0+(?=\d)/, '');
 type Alteracao = { nota: Nota; registro: Registro; existente?: Registro; linha: LinhaPrevia; campos: Record<string, string> };
 const chaveNota = (cnpj: string, periodo: string, chave: string) => JSON.stringify([cnpj, periodo, chave]);
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
 export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escrituracao[],
-  acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
-  const validos = new Set(CAMPOS_PLANILHA_NFCE.map((c) => c.id));
+  acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}, comC100 = false) {
+  const validos = new Set((comC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE).map((c) => c.id));
   const selecionados = mapa.filter(Boolean);
   if (selecionados.some((c) => !validos.has(c)) || new Set(selecionados).size !== selecionados.length) {
     throw new Error('Use cada campo do editor uma única vez no mapeamento.');
@@ -42,6 +54,19 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
     throw new Error('Mapeie o CNPJ, o período, a chave da NFC-e, o CFOP e o CST de Cofins.');
   }
   const notas = new Map<string, Nota[]>();
+  const cabecalhos = new Map<string, Cabecalho>();
+  const destinos = new Map<string, Escrituracao[]>();
+  const todasChaves = new Set<string>();
+  if (comC100) for (const e of abertas) {
+    const periodo = periodoIso(e.periodo);
+    for (const cnpj of indices(e).estabs.keys()) {
+      const id = chaveNota(cnpj, periodo, '');
+      destinos.set(id, [...destinos.get(id) ?? [], e]);
+    }
+    for (const nota of listar(e, 'C100')) {
+      if (nota.pai?.reg === 'C010') todasChaves.add(chaveNota(get(nota.pai, 'CNPJ'), periodo, get(nota, 'CHV_NFE')));
+    }
+  }
   const porGrupo = new Map<Registro, Map<string, Registro[]>>();
   for (const nota of notasNfce(abertas)) {
     const id = chaveNota(nota.cnpj, nota.periodo, nota.chave);
@@ -76,11 +101,29 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Escolha Automático, Alterar ou Incluir.');
       if (origem.numeros.has(posicoes.get(CHAVE)!)) throw new Error('Informe a chave de acesso como texto no Excel.');
       if (!chaveValida(chaveAcesso) || chaveAcesso.slice(20, 22) !== '65') throw new Error('Informe uma chave de acesso válida de NFC-e, modelo 65.');
-      const candidatas = notas.get(chaveNota(cnpj, periodo, chaveAcesso)) ?? [];
-      if (candidatas.length !== 1) throw new Error(candidatas.length
-        ? 'Mais de um C100 corresponde à chave neste estabelecimento e período.'
-        : 'NFC-e não localizada no C100 deste estabelecimento e período.');
-      const [nota] = candidatas;
+      const idNota = chaveNota(cnpj, periodo, chaveAcesso);
+      const candidatas = notas.get(idNota) ?? [];
+      if (candidatas.length > 1) throw new Error('Mais de um C100 corresponde à chave neste estabelecimento e período.');
+      let nota = candidatas[0];
+      if (comC100) {
+        const destino = destinos.get(chaveNota(cnpj, periodo, '')) ?? [];
+        if (destino.length !== 1) throw new Error('Informe um estabelecimento e período de uma única escrituração em aberto.');
+        let cabecalho = cabecalhos.get(idNota);
+        if (!cabecalho) {
+          if (!nota && todasChaves.has(idNota)) throw new Error('A chave já pertence a um C100 incompatível com NFC-e.');
+          nota ??= { e: destino[0], cnpj, periodo, chave: chaveAcesso, nota: novoRegistro('C100', {}) };
+          cabecalho = { nota, nova: !candidatas.length, campos: {}, linhas: [] };
+          cabecalhos.set(idNota, cabecalho);
+        }
+        nota = cabecalho.nota;
+        cabecalho.linhas.push(linha);
+        const dados = lerCampos(origem, mapa, 'C100');
+        for (const [campo, valor] of Object.entries(dados)) {
+          if (campo in cabecalho.campos && cabecalho.campos[campo] !== valor) throw new Error('Cabeçalhos conflitantes para esta NFC-e no campo ' + campo + '.');
+          cabecalho.campos[campo] = valor;
+        }
+      }
+      if (!nota) throw new Error('NFC-e não localizada no C100 deste estabelecimento e período.');
       linha.nota = get(nota.nota, 'NUM_DOC');
       if (['02', '03', '04', '05'].includes(get(nota.nota, 'COD_SIT'))) throw new Error('Esta situação do C100 não recebe detalhamento C175.');
       if (nota.nota.filhos.some((r) => r.reg === 'C170')) throw new Error('A NFC-e já tem itens C170. Revise a escrituração da nota.');
@@ -121,10 +164,65 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       pendencia(linha, (erro as Error).message);
     }
   }
+  const cabecalhosAptos: Cabecalho[] = [];
+  for (const cab of cabecalhos.values()) {
+    const { nota, nova, campos, linhas: linhasNota } = cab;
+    try {
+      if (linhasNota.some((l) => l.erro)) throw new Error('A NFC-e tem outra linha pendente. Confira todos os detalhamentos.');
+      if (nova) {
+        campos.COD_MOD ??= '65';
+        campos.IND_OPER ??= '1';
+        campos.IND_EMIT ??= '0';
+        campos.SER ??= nota.chave.slice(22, 25);
+        campos.NUM_DOC ??= semZeros(nota.chave.slice(25, 34));
+        exigirCampos('C100', campos, ['COD_PART']);
+        if (!nota.e.raiz.filhos.some((r) => r.reg === 'C001')) throw new Error('A escrituração não tem o Bloco C.');
+      }
+      const efetivo = (c: string) => campos[c] ?? get(nota.nota, c);
+      if (efetivo('COD_MOD') !== '65' || efetivo('IND_OPER') !== '1' || efetivo('IND_EMIT') !== '0') {
+        throw new Error('O cabeçalho deve corresponder a uma NFC-e de saída e emissão própria (modelo 65).');
+      }
+      if (nota.chave.slice(6, 20) !== nota.cnpj ||
+          semZeros(efetivo('NUM_DOC')) !== semZeros(nota.chave.slice(25, 34)) ||
+          semZeros(efetivo('SER') || '0') !== semZeros(nota.chave.slice(22, 25))) {
+        throw new Error('CNPJ do emitente, série ou número do C100 diverge da chave de acesso.');
+      }
+      if (['02', '03', '04', '05'].includes(efetivo('COD_SIT'))) throw new Error('Esta situação do C100 não recebe detalhamento C175.');
+      const participante = campos.COD_PART;
+      if (participante && !indices(nota.e).estabs.get(nota.cnpj)?.part.has(participante)) {
+        const referencia = linhasNota[0];
+        referencia.cadastros = [...referencia.cadastros ?? [], { registro: '0150', codigo: participante }];
+        if (tratamentos[referencia.linha]?.acao !== 'ignorar') throw new Error('Confira o participante informado no cabeçalho.');
+      }
+      if (!nova) cab.campos = Object.fromEntries(Object.entries(campos).filter(([c, v]) => mudouCampo(nota.nota, c, v)));
+      for (const l of linhasNota) l.nota = efetivo('NUM_DOC');
+      if (nova || Object.keys(cab.campos).length) {
+        const referencia = linhasNota[0];
+        referencia.cabecalhoNfce = nova ? 'incluir' : 'alterar';
+        if (referencia.resultado === 'Sem alterações') referencia.resultado = 'Alterar documento';
+        referencia.detalhe = (nova ? 'Incluir C100. ' : 'Alterar C100. ') + referencia.detalhe;
+        const dadosC100 = Object.entries(cab.campos).map(([c, v]) => 'C100.' + c + '=' + v).join(' · ');
+        referencia.dados = [dadosC100, referencia.dados].filter(Boolean).join(' · ');
+      }
+      cabecalhosAptos.push(cab);
+    } catch (erro) {
+      for (const l of linhasNota) if (!l.erro) pendencia(l, (erro as Error).message);
+    }
+  }
   const pendencias = linhas.filter((l) => l.erro).length;
-  return { linhas, pendencias, notasNovas: 0,
-    aplicar: (somenteAptas = false) => executar('Importar planilha própria de NFC-e', () => {
+  return { linhas, pendencias, notasNovas: cabecalhosAptos.filter((c) => c.nova).length,
+    aplicar: (somenteAptas = false, confirmado = false) => executar('Importar planilha própria de NFC-e', () => {
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
+      if (comC100 && !confirmado && linhas.some((l) => !l.erro && l.resultado !== 'Sem alterações')) {
+        throw new Error('Confirme as inclusões e alterações na prévia antes de importar.');
+      }
+      for (const { nota: { e, cnpj, nota }, nova, campos } of cabecalhosAptos) {
+        if (nova) {
+          nota.origemInclusao = 'excel';
+          inserir(e, estabNoBloco(e, 'C001', 'C010', cnpj), nota);
+        }
+        aplicarPlano(Object.entries(campos).map(([campo, valor]) => ({ e, r: nota, campo, valor })));
+      }
       for (const { nota, registro, existente, linha, campos } of alteracoes) {
         if (linha.erro) continue;
         if (existente) aplicarPlano(Object.entries(campos).map(([campo, valor]) => ({ e: nota.e, r: existente, campo, valor })));
