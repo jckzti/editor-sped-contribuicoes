@@ -116,6 +116,10 @@ export function CamposUnidade({ valores, mudar, codigoFixo = false }: { valores:
   return <Campos campos={CADASTROS_ITEM['0190'].campos} valores={valores} mudar={mudar} campoFixo={codigoFixo ? 'UNID' : undefined} />;
 }
 
+export function CamposConta({ valores, mudar, codigoFixo = false }: { valores: Valores; mudar: (v: Valores) => void; codigoFixo?: boolean }) {
+  return <Campos registro="0500" campos={CADASTROS_ITEM['0500'].campos} valores={valores} mudar={mudar} campoFixo={codigoFixo ? 'COD_CTA' : undefined} />;
+}
+
 type CadastroItem = keyof typeof CADASTROS_ITEM;
 const CAMPO_ITEM: Record<CadastroItem, 'unidade' | 'natureza' | 'conta'> = { '0190': 'unidade', '0400': 'natureza', '0500': 'conta' };
 
@@ -428,7 +432,7 @@ export function IncluirRegistro({ cfopNatBc, escrituracoes, cadastro, aoFechar, 
             ? <CamposParticipante valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
             : cadastro === '0190'
               ? <CamposUnidade valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />
-              : <Campos registro={cadastro === '0500' ? cadastro : undefined} campos={CADASTROS_ITEM[cadastro].campos} valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
+              : <CamposConta valores={dadosCadastro.novo ?? {}} mudar={(novo) => setDadosCadastro({ ...dadosCadastro, novo })} />}
         {cadastro === '0200' && <BotaoCadastro rotulo="Unidade de inventário" valor={dadosCadastro.unidade ?? VAZIA} abrir={() => setSelecionandoCadastroItem({ tipo: '0190', item: 'inventario' })} />}
       </> : <>
         <label>O que incluir

@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { normalizarCampo } from '../core/edicao';
-import { get, leiaute, type Escrituracao } from '../core/modelo';
+import { get, type Escrituracao } from '../core/modelo';
 import { indices } from '../core/cadastros';
-import { Campos, CamposParticipante, CamposProduto, CamposUnidade } from './IncluirRegistro';
+import { CamposConta, CamposParticipante, CamposProduto, CamposUnidade } from './IncluirRegistro';
 import { codigoCadastro, nomeCadastro, opcoesCadastro, prepararInclusao, type Valores } from './inclusaoManual';
 import { exportarExcel } from './exportarExcel';
 import { periodoIso, spedParaBr } from '../core/util';
@@ -35,9 +35,6 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
   const campoCodigo = codigoCadastro[registro];
   const [valores, setValores] = useState<Valores>({ [campoCodigo]: codigo });
   const [erro, setErro] = useState('');
-  const campos = leiaute.registros[registro].campos.slice(1)
-    .filter((campo) => (!codigo || campo.nome !== campoCodigo) && campo.nome !== 'UNID_INV')
-    .map((campo) => [campo.nome, campo.nome === campoCodigo ? 'Código *' : campo.descricao + (campo.obrig === 'S' ? ' *' : ''), campo.nome === 'DT_ALT' ? 'date' : '']);
   const unidades = opcoesCadastro(destino, cnpj, '0190');
   const salvar = () => {
     try {
@@ -59,7 +56,7 @@ function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
         ? <CamposProduto valores={valores} mudar={setValores} codigoFixo={!!codigo} />
         : registro === '0190'
           ? <CamposUnidade valores={valores} mudar={setValores} codigoFixo={!!codigo} />
-          : <Campos campos={campos} valores={valores} mudar={setValores} registro={registro} />}
+          : <CamposConta valores={valores} mudar={setValores} codigoFixo={!!codigo} />}
     {registro === '0200' && <label className="produto-unidade-correcao">Unidade de inventário *
       <select value={valores.UNID_INV ?? ''} onChange={(ev) => setValores({ ...valores, UNID_INV: ev.currentTarget.value })}>
         <option value="">Selecione</option>
