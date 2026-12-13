@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { lerFolhaPropria } from './planilhaPropria';
+import { formatoPlanilha, lerFolhaPropria } from './planilhaPropria';
 import { prepararPlanilhaEnergia, sugerirMapaEnergia, type TipoFolhaEnergia } from './planilhaEnergia';
 
 const cnpj = '12345678000195';
@@ -36,6 +36,13 @@ function complemento(reg: 'C501' | 'C505') {
     [...ident, '50', reg === 'C501' ? '50,125' : '50.124', '4', '50', reg === 'C501' ? '1,65' : '7,6', reg === 'C501' ? '0,83' : '3,8'],
     [...ident, '98', '50', '', '0', '0', '0']);
 }
+
+it('remove só o apóstrofo inicial da chave de acesso na planilha', () => {
+  const chave = '21250506272793000184660001195019611021548361';
+  expect(formatoPlanilha('C500.CHV_DOCe', "'" + chave)).toBe(chave);
+  expect(formatoPlanilha('C500.CHV_DOCe', chave)).toBe(chave);
+  expect(formatoPlanilha('C500.CHV_DOCe', chave + "'")).toBe(chave + "'");
+});
 
 it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um complemento inválido', () => {
   const e = sessao();
