@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v115, manual v135.
+// Revisão: tour v116, manual v136.
 export const CARIMBO = {
-  versaoTour: 115,
-  versaoManual: 135,
-  roteiro: '5f5c48e8',
+  versaoTour: 116,
+  versaoManual: 136,
+  roteiro: 'ff4add57',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -149,7 +149,6 @@ export const CARIMBO = {
     "subabaApuracao:bloco-m=Recálculo Apuração",
     "subabaApuracao:creditos-natureza=Créditos por Natureza",
     "subabaApuracao:mensagens=Mensagens",
-    "subabaApuracao:rateio=Rateio (0111)",
     "subabaApuracao:receitas-nao-tributadas=Receitas Não Tributadas",
     "tipoLinha:conta=Plano de Contas (0500)",
     "tipoLinha:energia=Energia (C500)",
