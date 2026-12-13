@@ -4,6 +4,7 @@ import { campoAlterado, get, idx, listar, novoRegistro, type Escrituracao, type 
 import { alterar, inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { normalizarNumero } from '../core/util';
+import { calcularReceitas0111 } from './receitas0111';
 import { CRITERIO_POR_ID } from './criterios';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
 
@@ -79,17 +80,49 @@ export function incluirRateio(e: Escrituracao, entradas: string[]) {
   executar('Incluir receita bruta do rateio (0111)', () => inserir(e, pai, novoRegistro('0111', valores)));
 }
 
+type Proposta0111 = { e: Escrituracao; registro?: Registro; valores?: Record<string, string>; erro?: string };
+
+export function prepararProposta0111(e: Escrituracao): Proposta0111 {
+  try {
+    const pais = listar(e, '0110');
+    const registros = listar(e, '0111');
+    const pai = pais[0];
+    if (pais.length !== 1 || !['1', '3'].includes(get(pai, 'COD_INC_TRIB')) || get(pai, 'IND_APRO_CRED') !== '2') {
+      throw new Error('O período precisa ter um único 0110 com rateio proporcional.');
+    }
+    if (registros.length > 1) throw new Error('Há mais de um 0111 neste período.');
+    const valores = prepararValoresRateio(calcularReceitas0111(e, get(pai, 'COD_INC_TRIB') === '3'));
+    return { e, registro: registros[0], valores };
+  } catch (motivo) { return { e, erro: (motivo as Error).message }; }
+}
+
+export function gravarPropostas0111(propostas: Proposta0111[]) {
+  executar('Gravar receitas calculadas do 0111', () => {
+    for (const { e, registro, valores } of propostas) {
+      if (!valores) continue;
+      if (registro) {
+        for (const [campo, valor] of Object.entries(valores)) alterar(e, registro, campo, valor);
+      } else {
+        const pai = paiParaIncluirRateio(e);
+        if (!pai) throw new Error('A escrituração mudou. Revise a proposta novamente.');
+        inserir(e, pai, novoRegistro('0111', valores));
+      }
+    }
+  });
+}
+
 type Props = {
   escrituracoes: Escrituracao[];
   versao: number;
   mudou: () => void;
-  aoRecalcular: () => boolean;
   criterioDaEmpresa?: (cnpj: string) => 'manter' | 'ajustar-pelo-delta' | undefined;
 };
 
-export function TelaRateio({ escrituracoes, versao, mudou, aoRecalcular, criterioDaEmpresa }: Props) {
+export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa }: Props) {
   const [id, setId] = useState<string>();
   const [mensagem, setMensagem] = useState('');
+  const [revisaoCalculo, setRevisaoCalculo] = useState<{ versao: number; propostas: Proposta0111[] }>();
+  const propostas = revisaoCalculo?.versao === versao ? revisaoCalculo.propostas : [];
   const e = escrituracoes.find((m) => m.id === id)
     ?? escrituracoes.find((m) => listar(m, '0111').length === 1) ?? escrituracoes[0];
   const registros = e ? listar(e, '0111') : [];
@@ -103,10 +136,36 @@ export function TelaRateio({ escrituracoes, versao, mudou, aoRecalcular, criteri
         setMensagem('Registro 0111 ' + (registros.length ? 'alterado' : 'incluído') + '. A apuração precisa ser recalculada.');
         mudou();
       }}
-      rotuloCriterio={rotuloCriterio} aoRecalcular={() => {
-        setMensagem('');
-        if (aoRecalcular()) setMensagem('Apuração recalculada. Confira os valores do 0111 no resumo por período.');
-      }} />
+      rotuloCriterio={rotuloCriterio} aoRecalcular={() => { setMensagem(''); setRevisaoCalculo({ versao, propostas: escrituracoes.map(prepararProposta0111) }); }} />
+    {revisaoCalculo && <section className="rateio-cartao" aria-label="Revisão do cálculo do 0111">
+      <h2>Revisar cálculo do 0111</h2>
+      <p>Proposta baseada nos itens de vendas e serviços dos registros C100 e A100. Confira se ela cobre toda a receita bruta do período antes de gravar.</p>
+      {revisaoCalculo.versao !== versao && <p>A escrituração mudou depois da revisão. Clique em Recalcular 0111 para refazer a proposta.</p>}
+      {propostas.map(({ e: mes, valores, registro, erro }) => <details key={mes.id} open={mes.id === e?.id || undefined}>
+        <summary>{periodoLegivel(mes.periodo)} · {cnpjLegivel(mes.cnpj)}{erro ? ' · Sem proposta' : ''}</summary>
+        {erro ? <p>{erro}</p> : valores && <div className="tabela-rolagem"><table className="tabela compacta">
+          <thead><tr><th>Campo do 0111</th><th>Valor anterior</th><th>Variação</th><th>Novo valor</th></tr></thead>
+          <tbody>{CAMPOS_RATEIO.map(([campo, rotulo]) => {
+            const antes = registro ? centavos(get(registro, campo)) : 0;
+            const novo = centavos(valores[campo]);
+            const delta = novo - antes;
+            return <tr key={campo}><th scope="row">{rotulo}</th><td className="num">{registro ? brl(antes) : '—'}</td>
+              <td className="num">{registro ? (delta > 0 ? '+' : '') + brl(delta) : '—'}</td><td className="num">{brl(novo)}</td></tr>;
+          })}</tbody>
+        </table></div>}
+      </details>)}
+      <div className="rateio-acoes">
+        <button onClick={() => setRevisaoCalculo(undefined)}>Cancelar</button>
+        <button className="primario" disabled={!propostas.some(({ valores }) => valores)} onClick={() => {
+          try {
+            gravarPropostas0111(propostas);
+            setRevisaoCalculo(undefined);
+            setMensagem('Valores do 0111 confirmados. Para recalcular o Bloco M, abra Apuração.');
+            mudou();
+          } catch (motivo) { setMensagem((motivo as Error).message); }
+        }}>Confirmar gravação do 0111</button>
+      </div>
+    </section>}
     <ResumoRateio escrituracoes={escrituracoes} />
   </section>;
 }
@@ -141,9 +200,9 @@ function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRe
           {escrituracoes.map((m) => <option key={m.id} value={m.id}>{periodoLegivel(m.periodo)} · {cnpjLegivel(m.cnpj)}{listar(m, '0111').length === 0 ? ' · Sem 0111' : ''}</option>)}
         </select>
       </label>
-      <button className="primario" disabled={editando || podeIncluir || !escrituracoes.length} onClick={aoRecalcular}>Recalcular apuração</button>
+      <button className="primario" onClick={aoRecalcular}>Recalcular 0111</button>
     </div>
-    {rotuloCriterio && <p className="rateio-criterio">Critério da empresa · <strong>{rotuloCriterio}</strong></p>}
+    {rotuloCriterio && <p className="rateio-criterio">Critério para o recálculo do Bloco M · <strong>{rotuloCriterio}</strong></p>}
     <section className="rateio-cartao">
       <h2>Receita bruta do período</h2>
       {!editando ? (

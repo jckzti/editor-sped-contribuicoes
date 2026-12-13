@@ -1,0 +1,58 @@
+import { aliquotasDiferenciadas, codigoReceitaMista } from '../core/apuracao/misto';
+import { COFINS, PIS } from '../core/apuracao/tributos';
+import { aliqEsc, SITUACOES_FORA } from '../core/apuracao/util';
+import { paraEscala, deEscala } from '../core/dec';
+import { indices } from '../core/cadastros';
+import { get, listar, type Escrituracao, type Registro } from '../core/modelo';
+
+const TRIBUTADOS = new Set(['01', '02', '03', '05']);
+const NAO_TRIBUTADOS = new Set(['04', '06', '07', '08', '09']);
+// CFOPs inequívocos de venda. Demais saídas exigem conferência da natureza da receita.
+const VENDAS = /^(?:[56](?:10[1-6]|109|110|40[1-5])|710[12])$/;
+
+export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] {
+  const parcelas = [0n, 0n, 0n, 0n];
+  const diferenciadasPis = misto ? aliquotasDiferenciadas(e, PIS) : new Map<bigint, string>();
+  const diferenciadasCofins = misto ? aliquotasDiferenciadas(e, COFINS) : new Map<bigint, string>();
+  let itens = 0;
+  for (const [pai, filho] of [['C100', 'C170'], ['A100', 'A170']] as const) {
+    for (const doc of listar(e, pai)) {
+      if (get(doc, 'IND_OPER') !== '1' || SITUACOES_FORA.has(get(doc, 'COD_SIT'))) continue;
+      const falha = (mensagem: string) => new Error(pai + ' ' + (get(doc, 'NUM_DOC') || 'sem número') + ': ' + mensagem);
+      const filhos = doc.filhos.filter((r) => r.reg === filho);
+      if (!filhos.length) throw falha('faltam itens ' + filho + ' para compor a receita.');
+      const participante = pai === 'A100' && doc.pai && indices(e).estabs.get(get(doc.pai, 'CNPJ'))?.part.get(get(doc, 'COD_PART'));
+      if (pai === 'A100' && (!participante || get(participante, 'COD_PAIS').replace(/^0+/, '') !== '1058')) {
+        throw falha('confira se a receita de serviços é de mercado interno ou exportação.');
+      }
+      for (const item of filhos) {
+        const cfop = filho === 'C170' ? get(item, 'CFOP') : '';
+        if (filho === 'C170' && !VENDAS.test(cfop)) throw falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
+        const grupo = grupoReceita(item, cfop, misto, diferenciadasPis, diferenciadasCofins);
+        if (grupo === undefined) throw falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
+        const valor = get(item, 'VL_ITEM');
+        if (!valor || !/^\d+(?:[,.]\d{1,2})?$/.test(valor)) throw falha('valor do item inválido para o cálculo.');
+        parcelas[grupo] += paraEscala(valor, 2);
+        itens++;
+      }
+    }
+  }
+  if (!itens) throw new Error('Não há itens de saídas C170 ou A170 para propor a receita do período.');
+  return parcelas.map((valor) => deEscala(valor, 2));
+}
+
+function grupoReceita(item: Registro, cfop: string, misto: boolean, pis: Map<bigint, string>, cofins: Map<bigint, string>) {
+  const cstPis = get(item, 'CST_PIS');
+  const cstCofins = get(item, 'CST_COFINS');
+  const trib = TRIBUTADOS.has(cstPis) && TRIBUTADOS.has(cstCofins);
+  const nt = NAO_TRIBUTADOS.has(cstPis) && NAO_TRIBUTADOS.has(cstCofins);
+  if (!trib && !nt) return undefined;
+  if (misto) {
+    const codigoPis = codigoReceitaMista({ cst: cstPis, aliq: aliqEsc(get(item, 'ALIQ_PIS')) }, PIS, pis);
+    const codigoCofins = codigoReceitaMista({ cst: cstCofins, aliq: aliqEsc(get(item, 'ALIQ_COFINS')) }, COFINS, cofins);
+    if (!codigoPis || !codigoCofins || codigoPis[0] !== codigoCofins[0]) return undefined;
+    if (codigoPis.startsWith('5')) return 3;
+  }
+  if (cfop.startsWith('7')) return 2;
+  return trib ? 0 : 1;
+}
