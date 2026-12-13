@@ -33,7 +33,7 @@ function complemento(reg: 'C501' | 'C505') {
   const tributo = reg === 'C501' ? 'PIS' : 'COFINS';
   const campos = ['CST_' + tributo, 'VL_ITEM', 'NAT_BC_CRED', 'VL_BC_' + tributo, 'ALIQ_' + tributo, 'VL_' + tributo];
   return folha(reg, [...ids, ...campos.map((c) => reg + '.' + c)],
-    [...ident, '50', '50', '4', '50', reg === 'C501' ? '1,65' : '7,6', reg === 'C501' ? '0,83' : '3,8'],
+    [...ident, '50', reg === 'C501' ? '50,125' : '50.124', '4', '50', reg === 'C501' ? '1,65' : '7,6', reg === 'C501' ? '0,83' : '3,8'],
     [...ident, '98', '50', '', '0', '0', '0']);
 }
 
@@ -61,6 +61,8 @@ it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um compleme
   expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2], ['C509', 2], ['C509', 2]]);
   previa.aplicar();
   const [doc] = listar(e, 'C500');
+  expect(get(listar(e, 'C501')[0], 'VL_ITEM')).toBe('50,13');
+  expect(get(listar(e, 'C505')[0], 'VL_ITEM')).toBe('50,12');
   expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505', 'C509', 'C509']);
   expect(listar(e, 'C509').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
   expect([get(doc, 'VL_PIS'), get(doc, 'VL_COFINS')]).toEqual(['0,83', '3,8']);
