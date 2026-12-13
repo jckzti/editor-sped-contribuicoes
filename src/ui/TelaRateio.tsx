@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { centavos, deEscala, paraEscala } from '../core/dec';
-import { campoAlterado, get, idx, listar, type Escrituracao, type Registro } from '../core/modelo';
-import { alterar } from '../core/mutacao';
+import { campoAlterado, get, idx, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
+import { alterar, inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { normalizarNumero } from '../core/util';
 import { CRITERIO_POR_ID } from './criterios';
@@ -30,7 +30,7 @@ function ResumoRateio({ escrituracoes }: { escrituracoes: Escrituracao[] }) {
           const registros = listar(e, '0111');
           const r = registros.length === 1 ? registros[0] : undefined;
           const ajustado = r && CAMPOS_RATEIO.some(([campo]) => campoAlterado(r, idx(r.reg, campo)));
-          const situacao = registros.length > 1 ? 'Mais de um registro 0111' : !r ? 'Sem registro 0111' : ajustado ? 'Ajustado' : '';
+          const situacao = registros.length > 1 ? 'Mais de um registro 0111' : !r ? 'Sem registro 0111' : r.estado === 'novo' ? 'Incluído' : ajustado ? 'Ajustado' : '';
           return <tr key={e.id}>
             <th scope="row">{periodoLegivel(e.periodo)}{situacao && <small className="fraco rateio-situacao">{situacao}</small>}</th>
             {mostrarEmpresa && <td>{e.nome} ({cnpjLegivel(e.cnpj)})</td>}
@@ -65,6 +65,20 @@ export function gravarRateio(e: Escrituracao, registro: Registro, entradas: stri
   });
 }
 
+function paiParaIncluirRateio(e: Escrituracao) {
+  const registros = listar(e, '0110');
+  if (registros.length !== 1 || listar(e, '0111').length) return undefined;
+  const [pai] = registros;
+  return ['1', '3'].includes(get(pai, 'COD_INC_TRIB')) && get(pai, 'IND_APRO_CRED') === '2' ? pai : undefined;
+}
+
+export function incluirRateio(e: Escrituracao, entradas: string[]) {
+  const pai = paiParaIncluirRateio(e);
+  if (!pai) throw new Error('Para incluir o 0111, o período precisa estar sem esse registro e ter um único 0110 com rateio proporcional.');
+  const valores = prepararValoresRateio(entradas);
+  executar('Incluir receita bruta do rateio (0111)', () => inserir(e, pai, novoRegistro('0111', valores)));
+}
+
 type Props = {
   escrituracoes: Escrituracao[];
   versao: number;
@@ -85,7 +99,10 @@ export function TelaRateio({ escrituracoes, versao, mudou, aoRecalcular, criteri
     {mensagem && <p role="status">{mensagem}</p>}
     <EditorRateio key={(e?.id ?? '') + ':' + versao} e={e} registro={registros.length === 1 ? registros[0] : undefined}
       escrituracoes={escrituracoes} aoSelecionar={(novo) => { setId(novo); setMensagem(''); }}
-      aoGravar={() => { setMensagem('Registro 0111 salvo. A apuração precisa ser recalculada.'); mudou(); }}
+      aoGravar={() => {
+        setMensagem('Registro 0111 ' + (registros.length ? 'alterado' : 'incluído') + '. A apuração precisa ser recalculada.');
+        mudou();
+      }}
       rotuloCriterio={rotuloCriterio} aoRecalcular={() => {
         setMensagem('');
         if (aoRecalcular()) setMensagem('Apuração recalculada. Confira os valores do 0111 no resumo por período.');
@@ -100,71 +117,83 @@ function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRe
   aoSelecionar: (id: string) => void; aoGravar: () => void; aoRecalcular: () => void;
 }) {
   const iniciais = PARCELAS.map(([campo]) => registro && get(registro, campo) ? brl(centavos(get(registro, campo))) : '');
+  const [editando, setEditando] = useState(false);
   const [entradas, setEntradas] = useState(iniciais);
   const [revisao, setRevisao] = useState(false);
   const [erro, setErro] = useState('');
-  const alterado = entradas.some((valor, i) => valor !== iniciais[i]);
+  const podeIncluir = !registro && !!e && !!paiParaIncluirRateio(e);
+  const tituloRevisao = registro ? 'Revisar alteração' : 'Revisar inclusão';
   let valores: Record<string, string> | undefined;
   let pendencia = '';
-  if (registro) {
+  if (editando) {
     try { valores = prepararValoresRateio(entradas); }
     catch (motivo) { pendencia = (motivo as Error).message; }
   }
-  const alteracoes = registro && valores ? CAMPOS_RATEIO.filter(([campo]) => {
+  const alteracoes = valores ? CAMPOS_RATEIO.filter(([campo]) => {
+    if (!registro) return true;
     const anterior = get(registro, campo);
     return anterior === '' || centavos(anterior) !== centavos(valores[campo]);
   }) : [];
   return <>
     <div className="barra-secao envolve rateio-barra">
       <label>Período da escrituração
-        <select value={e?.id ?? ''} disabled={alterado || revisao} onChange={(ev) => aoSelecionar(ev.currentTarget.value)}>
+        <select value={e?.id ?? ''} disabled={editando} onChange={(ev) => aoSelecionar(ev.currentTarget.value)}>
           {escrituracoes.map((m) => <option key={m.id} value={m.id}>{periodoLegivel(m.periodo)} · {cnpjLegivel(m.cnpj)}{listar(m, '0111').length === 0 ? ' · Sem 0111' : ''}</option>)}
         </select>
       </label>
-      <button className="primario" disabled={alterado || revisao || !escrituracoes.length} onClick={aoRecalcular}>Recalcular apuração</button>
+      <button className="primario" disabled={editando || podeIncluir || !escrituracoes.length} onClick={aoRecalcular}>Recalcular apuração</button>
     </div>
     {rotuloCriterio && <p className="rateio-criterio">Critério da empresa · <strong>{rotuloCriterio}</strong></p>}
     <section className="rateio-cartao">
       <h2>Receita bruta do período</h2>
-      {registro ? <>
-      <div className="regime-campos">
-        {PARCELAS.map(([campo, rotulo], i) => <label key={campo}>{rotulo}
-          <input type="text" inputMode="decimal" value={entradas[i]} disabled={revisao} onChange={(ev) => {
-            const valor = ev.currentTarget.value;
-            setEntradas((atuais) => atuais.map((anterior, j) => i === j ? valor : anterior));
-            setErro('');
-          }} />
-        </label>)}
-      </div>
-      <div className="rateio-total"><strong>Receita bruta total</strong><output>{valores ? brl(centavos(valores[TOTAL])) : '—'}</output></div>
-      {pendencia && <p role="status">{pendencia}</p>}
-      {alterado && <p className="fraco">Grave ou descarte as alterações para trocar de período ou recalcular.</p>}
-      <p className="fraco">O recálculo usa o critério de receita bruta da empresa. O ajuste pela variação dos documentos pode substituir os valores salvos no 0111.</p>
-      {!revisao && <div className="rateio-acoes">
-        <button disabled={!alterado} onClick={() => { setEntradas(iniciais); setErro(''); }}>Descartar alterações</button>
-        <button className="primario" disabled={!alteracoes.length} onClick={() => setRevisao(true)}>Revisar alteração</button>
-      </div>}
-      </> : <p>{e && listar(e, '0111').length > 1 ? 'Há mais de um registro 0111 neste período. Confira a escrituração antes de editar.' :
-        'Este período não tem 0111. Selecione um período que tenha o registro para editar as receitas.'}</p>}
-    </section>
-    {revisao && valores && e && registro && <section className="rateio-cartao" aria-label="Revisão do registro 0111">
-        <h2>Revisar alteração · {periodoLegivel(e.periodo)}</h2>
-        <table className="tabela compacta">
-          <thead><tr><th>Campo</th><th>Valor gravado</th><th>Novo valor</th></tr></thead>
-          <tbody>{alteracoes.map(([campo, rotulo]) => <tr key={campo}>
-            <th scope="row">{rotulo}</th>
-            <td>{get(registro, campo) ? brl(centavos(get(registro, campo))) : 'Em branco'}</td>
-            <td>{brl(centavos(valores[campo]))}</td>
-          </tr>)}</tbody>
-        </table>
-        <div className="rateio-acoes">
-          <button onClick={() => setRevisao(false)}>Voltar</button>
-          <button className="primario" onClick={() => {
-            try { gravarRateio(e, registro, entradas); aoGravar(); }
-            catch (motivo) { setErro((motivo as Error).message); }
-          }}>Confirmar gravação</button>
+      {!editando ? (
+        registro ? <button onClick={() => setEditando(true)}>Editar valores</button>
+          : podeIncluir ? <>
+            <p className="aviso alerta">O período usa rateio proporcional, mas ainda não tem registro 0111.</p>
+            <button className="primario" onClick={() => setEditando(true)}>Incluir 0111</button>
+          </> : <p>{e && listar(e, '0111').length > 1
+            ? 'Há mais de um registro 0111 neste período. Confira a escrituração antes de editar.'
+            : 'Este período está sem 0111. Para incluir, confira se há um único 0110 com rateio proporcional.'}</p>
+      ) : <>
+        {!registro && <p>Informe as quatro parcelas. Use 0,00 quando não houver receita naquela categoria.</p>}
+        <div className="regime-campos">
+          {PARCELAS.map(([campo, rotulo], i) => <label key={campo}>{rotulo}
+            <input type="text" inputMode="decimal" value={entradas[i]} disabled={revisao} onChange={(ev) => {
+              const valor = ev.currentTarget.value;
+              setEntradas((atuais) => atuais.map((anterior, j) => i === j ? valor : anterior));
+              setErro('');
+            }} />
+          </label>)}
         </div>
-      </section>}
-      {erro && <p role="alert">{erro}</p>}
+        <div className="rateio-total"><strong>Receita bruta total</strong><output>{valores ? brl(centavos(valores[TOTAL])) : '—'}</output></div>
+        {pendencia && (registro || entradas.some(Boolean)) && <p role="status">{pendencia}</p>}
+        {!revisao && <div className="rateio-acoes">
+          <button onClick={() => { setEntradas(iniciais); setErro(''); setEditando(false); }}>Cancelar</button>
+          <button className="primario" disabled={!alteracoes.length} onClick={() => setRevisao(true)}>{tituloRevisao}</button>
+        </div>}
+      </>}
+    </section>
+    {revisao && valores && e && <section className="rateio-cartao" aria-label="Revisão do registro 0111">
+      <h2>{tituloRevisao} · {periodoLegivel(e.periodo)}</h2>
+      <table className="tabela compacta">
+        <thead><tr><th>Campo</th><th>Valor gravado</th><th>Novo valor</th></tr></thead>
+        <tbody>{alteracoes.map(([campo, rotulo]) => <tr key={campo}>
+          <th scope="row">{rotulo}</th>
+          <td>{registro && get(registro, campo) ? brl(centavos(get(registro, campo))) : '—'}</td>
+          <td>{brl(centavos(valores[campo]))}</td>
+        </tr>)}</tbody>
+      </table>
+      <div className="rateio-acoes">
+        <button onClick={() => setRevisao(false)}>Voltar</button>
+        <button className="primario" onClick={() => {
+          try {
+            if (registro) gravarRateio(e, registro, entradas);
+            else incluirRateio(e, entradas);
+            aoGravar();
+          } catch (motivo) { setErro((motivo as Error).message); }
+        }}>Confirmar gravação</button>
+      </div>
+    </section>}
+    {erro && <p role="alert">{erro}</p>}
   </>;
 }

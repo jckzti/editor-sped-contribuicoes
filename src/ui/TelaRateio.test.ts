@@ -1,10 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { gravarRateio, prepararValoresRateio, TelaRateio } from './TelaRateio';
+import { gravarRateio, incluirRateio, prepararValoresRateio, TelaRateio } from './TelaRateio';
 
 function escrituracao(inicio: string, fim: string) {
   return lerSped(new TextEncoder().encode([
@@ -50,5 +51,34 @@ it('abre o primeiro período com 0111 e mostra a edição e o resumo em vez da g
   }
   expect(html).toContain('Ajustar o 0111 pela variação da receita editada');
   expect(html).toContain('Sem registro 0111');
-  expect(html.match(/<input /g)).toHaveLength(4);
+  expect(html).toContain('Editar valores');
+});
+
+function semRegistro0111(metodo: string) {
+  const texto = escreverTexto(escrituracao('01012025', '31012025'))
+    .replace('|0110|3|2|1||', '|0110|3|' + metodo + '|1||')
+    .replace(/\|0111\|[^\r\n]*[\r\n]+/, '');
+  return lerSped(new TextEncoder().encode(texto), 'sem-0111.txt');
+}
+
+it('oferece inclusão e grava um 0111 sob o 0110 proporcional, sem duplicar e com desfazer', () => {
+  const e = semRegistro0111('2');
+  const html = renderToStaticMarkup(createElement(TelaRateio, {
+    escrituracoes: [e], versao: 0, mudou: () => {}, aoRecalcular: () => true,
+  }));
+  expect(html).toContain('Incluir 0111');
+  expect(listar(e, '0111')).toHaveLength(0);
+  incluirRateio(e, ['10,10', '2,20', '0', '0']);
+  const [registro] = listar(e, '0111');
+  expect(registro.pai).toBe(listar(e, '0110')[0]);
+  expect(escreverTexto(e)).toContain('|0111|10,1|2,2|0|0|12,3|');
+  expect(() => incluirRateio(e, ['1', '2', '3', '4'])).toThrow();
+  desfazer();
+  expect(listar(e, '0111')).toHaveLength(0);
+});
+
+it('recusa inclusão quando o 0110 indica apropriação direta', () => {
+  const e = semRegistro0111('1');
+  expect(() => incluirRateio(e, ['10', '0', '0', '0'])).toThrow(/rateio proporcional/);
+  expect(listar(e, '0111')).toHaveLength(0);
 });
