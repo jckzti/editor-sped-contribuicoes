@@ -7,37 +7,36 @@ import { normalizarNumero } from '../core/util';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
 
 const CAMPOS_RATEIO = [
-  ['REC_BRU_NCUM_TRIB_MI', 'Mercado interno tributado'],
-  ['REC_BRU_NCUM_NT_MI', 'Mercado interno não tributado'],
-  ['REC_BRU_NCUM_EXP', 'Exportação'],
-  ['REC_BRU_CUM', 'Cumulativa'],
+  ['REC_BRU_NCUM_TRIB_MI', 'Mercado interno tributado · não cumulativo'],
+  ['REC_BRU_NCUM_NT_MI', 'Mercado interno não tributado · não cumulativo'],
+  ['REC_BRU_NCUM_EXP', 'Exportação · não cumulativa'],
+  ['REC_BRU_CUM', 'Receita cumulativa'],
   ['REC_BRU_TOTAL', 'Receita total'],
 ] as const;
 
 function ResumoRateio({ escrituracoes }: { escrituracoes: Escrituracao[] }) {
   const mostrarEmpresa = new Set(escrituracoes.map((e) => e.cnpj)).size > 1;
   const ordenadas = [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo) || a.cnpj.localeCompare(b.cnpj));
-  return (
+  return <section className="rateio-cartao">
+    <h2>Resumo por período</h2>
     <div className="tabela-rolagem">
       <table className="tabela compacta">
-        <caption>Receita bruta por mês · valores do 0111 em R$</caption>
-        <thead><tr><th scope="col">Mês</th>{mostrarEmpresa && <th scope="col">Empresa</th>}
-          {CAMPOS_RATEIO.map(([campo, rotulo]) => <th key={campo} scope="col" className="num">{rotulo}</th>)}
-          <th scope="col">Situação</th>
-        </tr></thead>
+        <thead><tr><th scope="col">Período</th>{mostrarEmpresa && <th scope="col">Empresa</th>}
+          <th scope="col" className="num">Receita bruta total</th></tr></thead>
         <tbody>{ordenadas.map((e) => {
-          const r = listar(e, '0111')[0];
+          const registros = listar(e, '0111');
+          const r = registros.length === 1 ? registros[0] : undefined;
           const ajustado = r && CAMPOS_RATEIO.some(([campo]) => campoAlterado(r, idx(r.reg, campo)));
+          const situacao = registros.length > 1 ? 'Mais de um registro 0111' : !r ? 'Sem registro 0111' : ajustado ? 'Ajustado' : '';
           return <tr key={e.id}>
-            <th scope="row">{periodoLegivel(e.periodo)}</th>
+            <th scope="row">{periodoLegivel(e.periodo)}{situacao && <small className="fraco rateio-situacao">{situacao}</small>}</th>
             {mostrarEmpresa && <td>{e.nome} ({cnpjLegivel(e.cnpj)})</td>}
-            {CAMPOS_RATEIO.map(([campo]) => <td key={campo} className="num">{r ? brl(centavos(get(r, campo))) : '—'}</td>)}
-            <td>{!r ? 'Sem registro 0111' : ajustado ? 'Ajustado' : 'Original'}</td>
+            <td className="num">{r ? brl(centavos(get(r, TOTAL))) : '—'}</td>
           </tr>;
         })}</tbody>
       </table>
     </div>
-  );
+  </section>;
 }
 
 const PARCELAS = CAMPOS_RATEIO.slice(0, 4);
@@ -71,11 +70,12 @@ type Props = {
 };
 
 export function TelaRateio({ escrituracoes, versao, mudou, aoRecalcular }: Props) {
-  const [id, setId] = useState(escrituracoes[0]?.id ?? '');
+  const [id, setId] = useState<string>();
   const [mensagem, setMensagem] = useState('');
-  const e = escrituracoes.find((m) => m.id === id) ?? escrituracoes[0];
+  const e = escrituracoes.find((m) => m.id === id)
+    ?? escrituracoes.find((m) => listar(m, '0111').length === 1) ?? escrituracoes[0];
   const registros = e ? listar(e, '0111') : [];
-  return <section className="apuracao regime-apuracao" data-tour="rateio-0111">
+  return <section className="apuracao regime-apuracao rateio-0111" data-tour="rateio-0111">
     {mensagem && <p role="status">{mensagem}</p>}
     <EditorRateio key={(e?.id ?? '') + ':' + versao} e={e} registro={registros.length === 1 ? registros[0] : undefined}
       escrituracoes={escrituracoes} aoSelecionar={(novo) => { setId(novo); setMensagem(''); }}
@@ -105,16 +105,17 @@ function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRe
     return anterior === '' || centavos(anterior) !== centavos(valores[campo]);
   }) : [];
   return <>
-    <div className="barra-secao envolve">
+    <div className="barra-secao envolve rateio-barra">
       <label>Período da escrituração
         <select value={e?.id ?? ''} disabled={alterado || revisao} onChange={(ev) => aoSelecionar(ev.currentTarget.value)}>
-          {escrituracoes.map((m) => <option key={m.id} value={m.id}>{periodoLegivel(m.periodo)} · {cnpjLegivel(m.cnpj)}</option>)}
+          {escrituracoes.map((m) => <option key={m.id} value={m.id}>{periodoLegivel(m.periodo)} · {cnpjLegivel(m.cnpj)}{listar(m, '0111').length === 0 ? ' · Sem 0111' : ''}</option>)}
         </select>
       </label>
       <button disabled={alterado || revisao || !escrituracoes.length} onClick={aoRecalcular}>Recalcular apuração</button>
     </div>
-    {registro ? <>
+    <section className="rateio-cartao">
       <h2>Receita bruta do período</h2>
+      {registro ? <>
       <div className="regime-campos">
         {PARCELAS.map(([campo, rotulo], i) => <label key={campo}>{rotulo}
           <input type="text" inputMode="decimal" value={entradas[i]} disabled={revisao} onChange={(ev) => {
@@ -124,11 +125,18 @@ function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRe
           }} />
         </label>)}
       </div>
-      <p><strong>Receita bruta total:</strong> <output>{valores ? brl(centavos(valores[TOTAL])) : '—'}</output></p>
+      <div className="rateio-total"><strong>Receita bruta total</strong><output>{valores ? brl(centavos(valores[TOTAL])) : '—'}</output></div>
       {pendencia && <p role="status">{pendencia}</p>}
       {alterado && <p className="fraco">Grave ou descarte as alterações para trocar de período ou recalcular.</p>}
       <p className="fraco">O recálculo usa o critério de receita bruta da empresa. O ajuste pela variação dos documentos pode substituir os valores salvos no 0111.</p>
-      {revisao && valores && e ? <section className="aviso info" aria-label="Revisão do registro 0111">
+      {!revisao && <div className="rateio-acoes">
+        <button disabled={!alterado} onClick={() => { setEntradas(iniciais); setErro(''); }}>Descartar alterações</button>
+        <button className="primario" disabled={!alteracoes.length} onClick={() => setRevisao(true)}>Revisar alteração</button>
+      </div>}
+      </> : <p>{e && listar(e, '0111').length > 1 ? 'Há mais de um registro 0111 neste período. Confira a escrituração antes de editar.' :
+        'Este período não tem 0111. Selecione um período que tenha o registro para editar as receitas.'}</p>}
+    </section>
+    {revisao && valores && e && registro && <section className="rateio-cartao" aria-label="Revisão do registro 0111">
         <h2>Revisar alteração · {periodoLegivel(e.periodo)}</h2>
         <table className="tabela compacta">
           <thead><tr><th>Campo</th><th>Valor gravado</th><th>Novo valor</th></tr></thead>
@@ -138,18 +146,14 @@ function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRe
             <td>{brl(centavos(valores[campo]))}</td>
           </tr>)}</tbody>
         </table>
-        <div className="barra-secao envolve">
+        <div className="rateio-acoes">
           <button onClick={() => setRevisao(false)}>Voltar</button>
           <button className="primario" onClick={() => {
             try { gravarRateio(e, registro, entradas); aoGravar(); }
             catch (motivo) { setErro((motivo as Error).message); }
           }}>Confirmar gravação</button>
         </div>
-      </section> : <div className="barra-secao envolve">
-        <button disabled={!alterado} onClick={() => { setEntradas(iniciais); setErro(''); }}>Descartar alterações</button>
-        <button className="primario" disabled={!alteracoes.length} onClick={() => setRevisao(true)}>Revisar alteração</button>
-      </div>}
+      </section>}
       {erro && <p role="alert">{erro}</p>}
-    </> : <p>O período selecionado precisa ter um único registro 0111 para edição.</p>}
   </>;
 }

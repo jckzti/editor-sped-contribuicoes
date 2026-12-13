@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 116;
+export const VERSAO_TOUR = 117;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  117: { resumo: 'Rateio (0111) abre um período com registro disponível e mostra a edição e o resumo em cartões.', passos: ['rateio'] },
   116: { resumo: 'Configurações permite editar e revisar o Rateio (0111) por período e recalcular a apuração.', passos: ['rateio'] },
   115: { resumo: 'Configurações reúne os critérios da apuração e a edição do 0110 por período.', passos: ['criterios'] },
   114: { resumo: 'A correção de participante sem código é reaplicada nas linhas da mesma chave de acesso.', passos: ['tipo-linha'] },

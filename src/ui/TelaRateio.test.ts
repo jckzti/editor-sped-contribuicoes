@@ -1,8 +1,10 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { gravarRateio, prepararValoresRateio } from './TelaRateio';
+import { gravarRateio, prepararValoresRateio, TelaRateio } from './TelaRateio';
 
 function escrituracao(inicio: string, fim: string) {
   return lerSped(new TextEncoder().encode([
@@ -29,4 +31,20 @@ it('grava o total e as parcelas apenas no período escolhido e permite desfazer'
   desfazer();
   expect(get(registro, 'REC_BRU_TOTAL')).toBe('155');
   expect(get(registro, 'REC_BRU_NCUM_TRIB_MI')).toBe('100');
+});
+
+it('abre o primeiro período com 0111 e mostra a edição e o resumo em vez da grade detalhada', () => {
+  const semRateio = lerSped(new TextEncoder().encode([
+    '|0000|006|0|||01012025|31012025|EMPRESA TESTE|12345678000195|SC|4202404||00|9|',
+    '|0001|0|', '|0110|1|1|1||', '|0990|4|', '|9999|5|',
+  ].join('\n')), 'janeiro.txt');
+  const fevereiro = escrituracao('01022025', '28022025');
+  const html = renderToStaticMarkup(createElement(TelaRateio, {
+    escrituracoes: [semRateio, fevereiro], versao: 0, mudou: () => {}, aoRecalcular: () => {},
+  }));
+  expect(html).toContain('value="' + fevereiro.id + '" selected=""');
+  expect(html).toContain('Receita bruta do período');
+  expect(html).toContain('Resumo por período');
+  expect(html).toContain('Sem registro 0111');
+  expect(html.match(/<input /g)).toHaveLength(4);
 });

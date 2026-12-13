@@ -115,6 +115,7 @@ export function App() {
     manual: SUBABAS_AJUDA[subabaAjuda],
   };
   const rotuloSubaba = rotulosSubabas[aba];
+  const exibirCabecalhoRateio = aba === 'configuracoes' && subabaConfiguracoes === 'rateio';
 
   const mudarPrefs = useCallback((p: Partial<Preferencias>) => {
     setPrefs((atual) => {
@@ -415,10 +416,11 @@ export function App() {
         </nav>
         <main className="conteudo">
           {(escrituracoes.length > 0 || aba === 'manual') && <header className="cabecalho-escrituracao">
+            {exibirCabecalhoRateio && <div className="fraco">Configurações</div>}
             {BLOCOS_DA_ABA[aba] && <div className="fraco">{BLOCOS_DA_ABA[aba]}</div>}
             <div className="titulo-escrituracao">
-              <h1>{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
-              {rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
+              <h1>{exibirCabecalhoRateio ? rotuloSubaba : ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+              {!exibirCabecalhoRateio && rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
             </div>
           </header>}
         {s.restaurando && <div className="aviso info estado">Restaurando a sessão salva neste navegador...</div>}
