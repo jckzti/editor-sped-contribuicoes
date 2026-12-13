@@ -302,7 +302,6 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     return <CorrigirCadastroPlanilha correcao={correcao} destino={destinoCorrecao} aoFechar={() => setCorrecao(undefined)}
       aoSalvar={(codigo, criou) => {
         setLinhasAntesDaCorrecao(new Set(pendentes.map((l) => l.linha)));
-        setPagina(0);
         setErro('');
         setTratamentos((anteriores) => {
           const novos = { ...anteriores };
@@ -511,7 +510,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       </>}
     </section>}
     {previa && resumo && <>
-      {totalLiberadas !== undefined && <p role="status">Cadastro salvo. Prévia reavaliada. {totalLiberadas} linha(s) sem pendências após a correção.</p>}
+      {totalLiberadas !== undefined && <p role="status">Cadastro salvo. Todas as linhas foram reavaliadas. {totalLiberadas} linha(s) sem pendências após a correção.</p>}
       <p role="status">
         {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length + resumo.processosNaLinha} processo(s) apto(s)</>
           : cadastroPlanilha === '0500' ? <>{resumo.inclusoes.length} conta(s) nova(s) · {resumo.alteracoes.length} conta(s) a alterar</>
