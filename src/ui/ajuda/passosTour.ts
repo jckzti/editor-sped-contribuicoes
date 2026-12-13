@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 100;
+export const VERSAO_TOUR = 101;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro.',
+      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  101: { resumo: 'A planilha do F130 usa o identificador para sugerir inclusão ou alteração e recebe o F139 na mesma linha.', passos: ['tipo-linha'] },
   100: { resumo: 'Ao salvar um cadastro na prévia, todas as páginas são reavaliadas.', passos: ['tipo-linha'] },
   99: { resumo: 'A planilha do F120 propõe inclusão quando o identificador não é localizado no estabelecimento e período.', passos: ['tipo-linha'] },
   98: { resumo: 'Os processos F129 agora são mapeados na própria linha do F120.', passos: ['tipo-linha'] },
