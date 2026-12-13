@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 135;
+export const VERSAO_MANUAL = 136;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -613,7 +613,7 @@ export const SECOES: Secao[] = [
       p(
         'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Recálculo Apuração**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),
-      p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Rateio (0111)**, consulte a receita bruta declarada de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
+      p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Configurações → Rateio (0111)**, consulte a receita bruta de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
       p('Em **Recálculo Apuração**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
       p('Clique no valor da **Variação** em um cartão ou na tabela para abrir a composição daquele mês e tributo. O relatório compara o Bloco M original com o atual e mostra os componentes do total. Para crédito e contribuição, também compara bases e valores por tipo e alíquota.'),
       p('A biblioteca guarda a referência de apuração original para manter a comparação ao reabrir. Ao incluir crédito de serviço, com os demais dados de crédito iguais aos originais, o editor confere o crédito anterior à inclusão. Se a conferência falhar, o Bloco M fica como estava e a aba Mensagens informa o motivo.'),
@@ -766,6 +766,8 @@ export const SECOES: Secao[] = [
     grupo: 'apuracao',
     resumo: 'Na empresa com rateio proporcional, você escolhe manter o 0111 ou ajustá-lo pela variação da receita editada.',
     blocos: [
+      p('Em **Configurações → Rateio (0111)**, indique o período e edite as quatro parcelas de receita bruta do registro. O editor soma as parcelas. Use **Revisar alteração** para conferir os valores e **Confirmar gravação** para atualizar o 0111 desse período.'),
+      p('**Recalcular apuração** usa os períodos abertos e os critérios da empresa. Grave ou descarte as alterações antes de recalcular. A opção de ajustar o 0111 pela variação dos documentos pode substituir os valores gravados manualmente. Os resultados aparecem em **Apuração**.'),
       p(
         'Na empresa que apropria créditos comuns por **rateio proporcional**, o 0111 traz a receita bruta do mês (tributada no mercado interno, não tributada, exportação e cumulativa). Os créditos comuns (CST 53 a 56 e 63 a 66) são divididos entre os tipos 1xx, 2xx e 3xx na proporção dessas receitas.',
       ),
@@ -1105,7 +1107,7 @@ export const COBERTURA: {
     'bloco-m': { secao: 'apuracao', termo: 'Recálculo Apuração' },
     mensagens: { secao: 'apuracao', termo: 'Mensagens' },
     criterios: { secao: 'apuracao', termo: 'Critérios da apuração' },
-    rateio: { secao: 'apuracao', termo: 'Rateio (0111)' },
+    rateio: { secao: 'apuracao-0111', termo: 'Rateio (0111)' },
     'creditos-natureza': { secao: 'apuracao', termo: 'Créditos por Natureza' },
     'receitas-nao-tributadas': { secao: 'apuracao-natureza', termo: 'Receitas Não Tributadas' },
   },

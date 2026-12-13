@@ -11,6 +11,7 @@ import type { Escrituracao } from '../core/modelo';
 import { faltouCriterio, mesesNaoRecalculados, type MesNaoRecalculado } from './apuracaoUi';
 import { baixarTexto, baixarVarias, type ResultadoDownload } from './baixar';
 import { createPortal } from 'react-dom';
+import { TelaRateio } from './TelaRateio';
 import { TelaRegimeApuracao } from './TelaRegimeApuracao';
 import { CriteriosApuracao, ResumoCriterios } from './CriteriosApuracao';
 import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core/apuracao';
@@ -52,7 +53,7 @@ const ABAS = [
   { id: 'manual', rotulo: 'Ajuda' },
 ] as const;
 
-const SUBABAS_CONFIGURACOES = { criterios: 'Critérios da apuração', regime: 'Regime de Apuração (0110)' } as const;
+const SUBABAS_CONFIGURACOES = { criterios: 'Critérios da apuração', regime: 'Regime de Apuração (0110)', rateio: 'Rateio (0111)' } as const;
 const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
@@ -233,7 +234,7 @@ export function App() {
   );
 
   /** "Recalcular apuração": com critério pendente, abre a rotina no lugar. Devolve se recalculou. */
-  const recalcularOuPedirCriterios = useCallback((): boolean => {
+  const recalcularOuPedirCriterios = useCallback((irParaApuracao = false): boolean => {
     if (criteriosPendentes(s.sessao.config, s.sessao.escrituracoes).length) {
       abrirCriterios('Para recalcular a apuração, escolha antes os critérios abaixo.', { tipo: 'recalcular' });
       return false;
@@ -243,9 +244,10 @@ export function App() {
       abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
       return false;
     }
+    if (irParaApuracao) mudarPrefs({ aba: 'apuracao' });
     if (r.some((m) => m.apuracao?.recalculada === false)) setSubabaApuracao('mensagens');
     return r.some((m) => m.apuracao?.recalculada);
-  }, [s, abrirCriterios]);
+  }, [s, abrirCriterios, mudarPrefs]);
 
   // Ação que estava esperando os critérios: roda depois da confirmação, com a sessão já atualizada.
   useEffect(() => {
@@ -369,10 +371,10 @@ export function App() {
           temDados={escrituracoes.length > 0}
           aoIrPara={(t, passo) => {
             if (t === 'apuracao') {
-              const destino = passo.id === 'rateio' || passo.id === 'creditos-natureza' || passo.id === 'receitas-nao-tributadas' ? passo.id : 'bloco-m';
+              const destino = passo.id === 'creditos-natureza' || passo.id === 'receitas-nao-tributadas' ? passo.id : 'bloco-m';
               setSubabaApuracao(destino);
             }
-            if (t === 'configuracoes') setSubabaConfiguracoes('criterios');
+            if (t === 'configuracoes') setSubabaConfiguracoes(passo.id === 'rateio' ? 'rateio' : 'criterios');
             mudarPrefs({ aba: t });
           }}
           aoAbrirManual={(secao) => {
@@ -571,18 +573,30 @@ export function App() {
           <>
             {ramosDaAba && createPortal(
               <div className="subabas-apuracao" role="tablist" aria-label="Subabas de Configurações">
-                {Object.entries(SUBABAS_CONFIGURACOES).map(([id, rotulo]) => (
+                {(Object.keys(SUBABAS_CONFIGURACOES) as (keyof typeof SUBABAS_CONFIGURACOES)[]).map((id) => (
                   <button key={id} aria-current={id === subabaConfiguracoes ? 'page' : undefined}
                     aria-selected={id === subabaConfiguracoes} role="tab" className={id === subabaConfiguracoes ? 'ativa' : ''} onClick={() => {
                       if (id === 'criterios') abrirCriterios();
-                      else { setRotina(null); setSubabaConfiguracoes('regime'); }
-                    }}>{rotulo}</button>
+                      else { setRotina(null); setSubabaConfiguracoes(id); }
+                    }}>{SUBABAS_CONFIGURACOES[id]}</button>
                 ))}
               </div>, ramosDaAba,
             )}
             {subabaConfiguracoes === 'regime'
               ? <TelaRegimeApuracao escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} />
-              : <section data-tour="criterios-formulario">
+              : subabaConfiguracoes === 'rateio'
+                ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} aoRecalcular={() => {
+                  try {
+                    setErroApuracao(null);
+                    setSubabaApuracao('bloco-m');
+                    recalcularOuPedirCriterios(true);
+                  } catch (motivo) {
+                    setErroApuracao((motivo as Error).message);
+                    setSubabaApuracao('mensagens');
+                    mudarPrefs({ aba: 'apuracao' });
+                  }
+                }} />
+                : <section data-tour="criterios-formulario">
                 {rotina ? <CriteriosApuracao
                   escrituracoes={escrituracoes}
                   config={config}

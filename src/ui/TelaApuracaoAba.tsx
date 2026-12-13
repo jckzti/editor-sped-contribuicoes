@@ -6,8 +6,7 @@ import { createPortal } from 'react-dom';
  */
 import { useMemo, useRef, useState } from 'react';
 import { definirNaturezaReceita, pendenciasNaturezaReceita, resumoApuracao, resumoOriginal, type PendenciaNaturezaReceita } from '../core/apuracao';
-import { campoAlterado, get, idx, listar, type Escrituracao } from '../core/modelo';
-import { centavos } from '../core/dec';
+import { listar, type Escrituracao } from '../core/modelo';
 import type { RelatorioRecalculo } from '../core/recalcular';
 import type { Sessao } from '../core/sessao';
 import { REGISTROS_FISCAIS_REVISAVEIS, temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
@@ -25,45 +24,10 @@ import { TelaReceitasNaoTributadas } from './TelaReceitasNaoTributadas';
 export const SUBABAS = [
   { id: 'bloco-m', rotulo: 'Recálculo Apuração' },
   { id: 'mensagens', rotulo: 'Mensagens' },
-  { id: 'rateio', rotulo: 'Rateio (0111)' },
   { id: 'creditos-natureza', rotulo: 'Créditos por Natureza' },
   { id: 'receitas-nao-tributadas', rotulo: 'Receitas Não Tributadas' },
 ] as const;
 export type SubabaApuracao = typeof SUBABAS[number]['id'];
-
-const CAMPOS_RATEIO = [
-  ['REC_BRU_NCUM_TRIB_MI', 'Mercado interno tributado'],
-  ['REC_BRU_NCUM_NT_MI', 'Mercado interno não tributado'],
-  ['REC_BRU_NCUM_EXP', 'Exportação'],
-  ['REC_BRU_CUM', 'Cumulativa'],
-  ['REC_BRU_TOTAL', 'Receita total'],
-] as const;
-
-function TelaRateio({ escrituracoes }: Pick<TelaApuracaoAbaProps, 'escrituracoes'>) {
-  const mostrarEmpresa = new Set(escrituracoes.map((e) => e.cnpj)).size > 1;
-  const ordenadas = [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo) || a.cnpj.localeCompare(b.cnpj));
-  return (
-    <div className="tabela-rolagem">
-      <table className="tabela compacta">
-        <caption>Receita bruta por mês · valores do 0111 em R$</caption>
-        <thead><tr><th scope="col">Mês</th>{mostrarEmpresa && <th scope="col">Empresa</th>}
-          {CAMPOS_RATEIO.map(([campo, rotulo]) => <th key={campo} scope="col" className="num">{rotulo}</th>)}
-          <th scope="col">Situação</th>
-        </tr></thead>
-        <tbody>{ordenadas.map((e) => {
-          const r = listar(e, '0111')[0];
-          const ajustado = r && CAMPOS_RATEIO.some(([campo]) => campoAlterado(r, idx(r.reg, campo)));
-          return <tr key={e.id}>
-            <th scope="row">{periodoLegivel(e.periodo)}</th>
-            {mostrarEmpresa && <td>{e.nome} ({cnpjLegivel(e.cnpj)})</td>}
-            {CAMPOS_RATEIO.map(([campo]) => <td key={campo} className="num">{r ? brl(centavos(get(r, campo))) : '—'}</td>)}
-            <td>{!r ? 'Sem registro 0111' : ajustado ? 'Ajustado' : 'Original'}</td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>
-  );
-}
 
 export interface TelaApuracaoAbaProps {
   sessao: Sessao;
@@ -352,9 +316,6 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
           </div>
         ))}
 
-      </section>
-      <section role="tabpanel" id="apuracao-painel-rateio" aria-labelledby="apuracao-aba-rateio" hidden={subaba !== 'rateio'} data-tour="rateio-0111">
-        {subaba === 'rateio' && <TelaRateio escrituracoes={escrituracoes} />}
       </section>
       <section className="apuracao" role="tabpanel" id="apuracao-painel-creditos-natureza" aria-labelledby="apuracao-aba-creditos-natureza"
         hidden={subaba !== 'creditos-natureza'} data-tour="creditos-por-natureza">

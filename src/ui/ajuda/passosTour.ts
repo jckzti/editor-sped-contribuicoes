@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 115;
+export const VERSAO_TOUR = 116;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,9 +147,9 @@ export const PASSOS_TOUR: PassoTour[] = [
   },
   {
     id: 'rateio',
-    titulo: 'Consultar a receita do rateio',
-    texto: 'A subaba **Rateio (0111)** mostra a receita bruta declarada em cada mês. A coluna Situação indica quando o registro foi ajustado ou está ausente.',
-    tela: 'apuracao',
+    titulo: 'Revisar a receita do rateio',
+    texto: 'Em **Configurações → Rateio (0111)**, selecione o período, edite as quatro parcelas e revise antes de gravar. O total é automático. **Recalcular apuração** atualiza os períodos abertos.',
+    tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
   },
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  116: { resumo: 'Configurações permite editar e revisar o Rateio (0111) por período e recalcular a apuração.', passos: ['rateio'] },
   115: { resumo: 'Configurações reúne os critérios da apuração e a edição do 0110 por período.', passos: ['criterios'] },
   114: { resumo: 'A correção de participante sem código é reaplicada nas linhas da mesma chave de acesso.', passos: ['tipo-linha'] },
   113: { resumo: 'Energia ignora o apóstrofo inicial na chave de acesso importada do Excel.', passos: ['tipo-linha'] },
