@@ -49,7 +49,7 @@ Em **Documentos → NFC-e (C175)**, inclua registros analíticos de uma NFC-e qu
 
 Em **Itens de Nota (C170)**, **Importar planilha própria** pode mapear automaticamente os campos pelos cabeçalhos de um Excel externo e permite editar e incluir C100/C170 no mesmo lote. As situações 02, 04 e 05 incluem somente o C100. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências. Ao concluir, baixe o relatório de alterações, inclusões, recusas e cadastros pendentes.
 
-Em **Serviços (A100)**, o mesmo botão importa A100 e A170 e permite mapear folhas opcionais para A110, A111 e A120. Selecione a folha principal e, para cada complemento, escolha **Tipo de folha** e vincule as colunas correspondentes.
+Em **Serviços (A100)**, o mesmo botão importa A100, A170 e, quando houver, A110, A111 e A120 na mesma linha da folha **Principal**. Informe cada complemento uma vez por nota. Se o arquivo tiver folhas separadas para os complementos, use **Tipo de folha**.
 
 Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Use **Tipo de folha** para trazer C509 ou complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
 

@@ -49,6 +49,26 @@ it('agrupa dois itens A170 da folha Principal na mesma nota A100', () => {
   desfazer();
 });
 
+it('importa A110, A111 e A120 na linha do A100 com vários itens e impede gravar complemento inválido', () => {
+  const e = sessao();
+  const titulos = [...principal, 'A110.COD_INF', 'A110.TXT_COMPL', 'A111.NUM_PROC', 'A111.IND_PROC', ...a120.slice(ids.length)];
+  const segundo = reg.map((valor, i) => principal[i] === 'A170.NUM_ITEM' ? '02' : valor);
+  const preparar = (processo: string) => prepararPlanilhaServicos([
+    folha('Principal', titulos, [...reg, 'INF', 'Texto', processo, '1', '1', '200', '200', '200', '1'], segundo),
+  ], [e]);
+  const invalida = preparar('AUSENTE');
+  expect(invalida.linhas.find((l) => l.registro === 'A111')?.detalhe).toMatch(/1010 ou 1020/);
+  invalida.aplicar(true);
+  expect(listar(e, 'A100')).toHaveLength(0);
+  const previa = preparar('P0001');
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  expect(previa.linhas.filter((l) => l.resultado === 'Incluir complemento').map((l) => [l.registro, l.linhaExcel]))
+    .toEqual([['A110', 2], ['A111', 2], ['A120', 2]]);
+  previa.aplicar();
+  expect(listar(e, 'A100')[0].filhos.map((r) => r.reg)).toEqual(['A110', 'A111', 'A120', 'A170', 'A170']);
+  desfazer();
+});
+
 it('inclui A100, A170 e os três tipos de complemento no mesmo lote e permite desfazer', () => {
   const e = sessao();
   const fontes = [

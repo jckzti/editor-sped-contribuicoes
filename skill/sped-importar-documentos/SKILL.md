@@ -74,7 +74,7 @@ Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem 
 
 Na planilha própria de **Itens de Nota (C170)**, o Editor descarta os itens informados para os códigos 02, 03 e 05. A prévia pede confirmação para converter um C100 existente e retirar seus filhos.
 
-Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha principal, uma linha por item ou nota cancelada. Acrescente folhas opcionais A110, A111 ou A120 e mapeie cada uma pelo seletor **Tipo de folha**. Informe estabelecimento, período, chave ou código da NFS-e ou a identificação alternativa da nota. Para A120, informe também o sequencial dentro da nota.
+Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha principal, uma linha por item ou nota cancelada. Mapeie os complementos A110, A111 e A120 na mesma linha do A100 quando houver, uma vez por complemento da nota. Para complementos em folhas separadas, use **Tipo de folha**. Informe estabelecimento, período, chave ou código da NFS-e ou a identificação alternativa da nota. Para A120, informe também o sequencial dentro da nota.
 
 Em **Participantes (0150)**, o botão **Importar planilha própria** aceita uma linha por cadastro. Mapeie CNPJ do estabelecimento, período e código do participante. Para incluir, informe também nome e código do país.
 

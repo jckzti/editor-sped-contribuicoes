@@ -13,7 +13,8 @@ import {
   type Acao, type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia,
 } from './planilhaPropria';
 
-export const FOLHAS_SERVICOS = ['Principal', 'A110', 'A111', 'A120'] as const;
+const COMPLEMENTOS = ['A110', 'A111', 'A120'] as const;
+export const FOLHAS_SERVICOS = ['Principal', ...COMPLEMENTOS] as const;
 export type TipoFolhaServico = typeof FOLHAS_SERVICOS[number];
 export type FolhaServico = { tipo: TipoFolhaServico; nome: string; folha: Folha; mapa: string[] };
 type Campos = Record<string, string>;
@@ -40,14 +41,14 @@ const identificadores = [
 ];
 
 export function camposPlanilhaServico(tipo: TipoFolhaServico) {
-  const registros = tipo === 'Principal' ? ['A100', 'A170'] : ['A100', tipo];
+  const registros = tipo === 'Principal' ? ['A100', 'A170', ...COMPLEMENTOS] : ['A100', tipo];
   return [...identificadores, ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
     .filter(({ nome }) => tipo === 'Principal' || reg !== 'A100' || camposNota.includes(nome))
     .map(({ nome }) => ({
       id: reg + '.' + nome,
       nome: reg + ' · ' + (coluna('servico', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
     }))),
-    ...(tipo === 'A120' ? [{ id: 'sequencial', nome: 'Sequencial A120 na nota' }] : []),
+    ...(tipo === 'A120' || tipo === 'Principal' ? [{ id: 'sequencial', nome: 'Sequencial A120 na nota' }] : []),
   ];
 }
 
@@ -57,7 +58,7 @@ export function sugerirMapaServico(titulos: string[], atual: string[], tipo: Tip
     'A100.CHV_NFSE': ['Chave NFS-e', 'Chave de acesso', 'Código de verificação'],
     'A100.NUM_DOC': ['Número da nota', 'Número NFS-e'], 'A100.COD_PART': ['Código do participante'],
     'A170.NUM_ITEM': ['Nº da linha', 'Número do item', 'Sequencial do item'],
-    'A170.COD_ITEM': ['Produto', 'Código do serviço', 'Código do item'], sequencial: ['Sequencial', 'Ordem A120'],
+    'A170.COD_ITEM': ['Produto', 'Código do serviço', 'Código do item'], sequencial: ['Sequencial', 'Ordem A120', 'A120.SEQUENCIAL'],
   };
   return sugerirMapaPorCampos(titulos, atual, camposPlanilhaServico(tipo), apelidos, { A100: 'c', A170: 'i' });
 }
@@ -152,8 +153,22 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
   }
   const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
   const novosPorNumero = new Map<string, Grupo[]>();
+  const notasNaLinha = new Map<Folha['linhas'][number], Grupo>();
+  const registros = folhas.flatMap((fonte) => {
+    const principal = { ...fonte, complementoNaLinha: false };
+    if (fonte.tipo !== 'Principal') return [principal];
+    return [principal, ...COMPLEMENTOS.flatMap((tipo) => {
+      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') || (tipo === 'A120' && campo === 'sequencial') ? [i] : []);
+      if (!colunas.length) return [];
+      const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
+      const mapa = fonte.mapa.map((campo) => campo === 'cnpj' || campo === 'periodo' || campo.startsWith(tipo + '.') ||
+        (tipo === 'A120' && campo === 'sequencial') ? campo : '');
+      return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas }, mapa }];
+    })];
+  });
+
   let linhaInterna = 1;
-  for (const { tipo, nome, folha, mapa } of [...folhas].sort((a, b) => FOLHAS_SERVICOS.indexOf(a.tipo) - FOLHAS_SERVICOS.indexOf(b.tipo))) {
+  for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_SERVICOS.indexOf(a.tipo) - FOLHAS_SERVICOS.indexOf(b.tipo))) {
     const ids = mapa.filter(Boolean);
     const permitidos = new Set(camposPlanilhaServico(tipo).map((c) => c.id));
     const posicoes = new Map(mapa.map((id, i) => [id, i]));
@@ -176,7 +191,9 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
         resultado: 'Sem alterações', detalhe: '',
       };
       linhas.push(linha);
+      const notaDaLinha = complementoNaLinha ? notasNaLinha.get(origem) : undefined;
       try {
+        if (complementoNaLinha && !notaDaLinha) throw new Error('Corrija os dados do A100 e do A170 desta linha antes de importar o complemento.');
         if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Ação inválida. Escolha Automático, Alterar ou Incluir.');
         const candidatos = destinos.get(cnpj + '|' + periodo) ?? [];
         if (candidatos.length !== 1) throw new Error(candidatos.length ? 'Mais de uma escrituração corresponde ao estabelecimento e período.' : 'Estabelecimento e período não estão em aberto.');
@@ -193,19 +210,19 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
           if (correspondentes.length > 1) throw new Error('Código de participante ambíguo. Informe o código exato.');
           cab.COD_PART = correspondentes[0] ?? cab.COD_PART;
         }
-        if (!chaveDigitada && !identidadeCompleta(cab)) throw new Error('Informe a chave da NFS-e ou operação, emitente e número. Informe também série, subsérie e participante quando houver.');
+        if (!notaDaLinha && !chaveDigitada && !identidadeCompleta(cab)) throw new Error('Informe a chave da NFS-e ou operação, emitente e número. Informe também série, subsérie e participante quando houver.');
         const prefixo = JSON.stringify([e.id, cnpj]);
         const numero = prefixo + identidade(cab);
         const chave = prefixo + chaveDigitada;
         const achadas = chaveDigitada ? porChave.get(chave) ?? [] : porNumero.get(numero) ?? [];
         if (achadas.length > 1) throw new Error('Mais de uma nota corresponde à identificação informada.');
-        const nota = achadas[0];
+        const nota = notaDaLinha?.nota ?? achadas[0];
         if (!nota && chaveDigitada && identidadeCompleta(cab) && porNumero.has(numero)) throw new Error('Já existe uma nota com esta identificação. Confira a chave da NFS-e.');
         const idGrupo = nota ?? (chaveDigitada ? 'chave:' + chave : 'numero:' + numero);
         const anteriores = !nota && !chaveDigitada ? novosPorNumero.get(numero) ?? [] : [];
         if (anteriores.length > 1) throw new Error('Mais de uma nota da planilha tem essa identificação. Informe a chave da NFS-e.');
         const anterior = (tipo !== 'Principal' || !chaveDigitada) ? anteriores[0] : undefined;
-        let grupo = grupos.get(idGrupo) ?? anterior;
+        let grupo = notaDaLinha ?? grupos.get(idGrupo) ?? anterior;
         if (!grupo) {
           if (tipo !== 'Principal') {
             if (!nota) throw new Error('Nota de serviço não localizada na escrituração ou na folha principal.');
@@ -227,6 +244,10 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
             }
             delete cab[campo];
           }
+        }
+        if (notaDaLinha && !nota) {
+          linha.nota = grupo.cabecalho.NUM_DOC ?? '';
+          linha.chaveAcesso = grupo.cabecalho.CHV_NFSE ?? '';
         }
         const efetivo = (campo: string) => cab[campo] ?? grupo.cabecalho[campo] ?? (nota ? get(nota, campo) : '');
         const situacao = efetivo('COD_SIT');
@@ -286,8 +307,8 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
           if (!codigo || !cad.item.has(codigo)) cadastros.push({ registro: '0200', codigo: codigo });
           if (dados.COD_CTA && !indices(e).contas.has(dados.COD_CTA)) cadastros.push({ registro: '0500', codigo: dados.COD_CTA });
         }
-        linha.cadastros = cadastros;
-        if (cadastros.length && (linha.naoIgnoravel || tratamento?.acao !== 'ignorar')) {
+        linha.cadastros = notaDaLinha ? [] : cadastros;
+        if (!notaDaLinha && cadastros.length && (linha.naoIgnoravel || tratamento?.acao !== 'ignorar')) {
           throw new Error('Confira os cadastros indicados para esta linha.');
         }
         if (!cancelar) {
@@ -317,8 +338,12 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
           reg === 'A170' ? (filho ? (mudouNota || Object.keys(mudancas).length ? 'Alterar item' : 'Sem alterações') : nota ? 'Incluir item' : 'Incluir nota e item') :
           filho ? (Object.keys(mudancas).length ? 'Alterar complemento' : 'Sem alterações') : 'Incluir complemento';
         linha.dados = [...Object.entries(cab).map(([c, v]) => 'A100.' + c + '=' + v), ...Object.entries(dados).map(([c, v]) => reg + '.' + c + '=' + v)].join(' · ');
+        if (tipo === 'Principal') notasNaLinha.set(origem, grupo);
         linha.detalhe = cancelar ? 'A100 cancelado sem registros filhos.' : linha.registro + ' · ' + (linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.' : 'Registro apto.');
-      } catch (e) { pendencia(linha, (e as Error).message); }
+      } catch (e) {
+        pendencia(linha, (e as Error).message);
+        if (notaDaLinha) notaDaLinha.conflito ??= 'Corrija os complementos informados na folha Principal antes de importar a nota.';
+      }
     }
   }
   for (const duplicadas of novosPorNumero.values()) {
