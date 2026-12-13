@@ -35,7 +35,7 @@ function parcela(reg: 'D101' | 'D105', ...naturezas: string[]) {
   const trib = reg === 'D101' ? 'PIS' : 'COFINS';
   const campos = ['IND_NAT_FRT', 'VL_ITEM', 'CST_' + trib, 'NAT_BC_CRED', 'VL_BC_' + trib, 'ALIQ_' + trib, 'VL_' + trib];
   return folha(reg, [...ids, ...campos.map((c) => reg + '.' + c)], ...naturezas.map((n) =>
-    [...ident, n, '50,00', '50', '07', '50', reg === 'D101' ? '1,65' : '7,60', reg === 'D101' ? '0,83' : '3,80']));
+    [...ident, n, reg === 'D101' ? '50,125' : '50.124', '50', '07', '50', reg === 'D101' ? '1,65' : '7,60', reg === 'D101' ? '0,83' : '3,80']));
 }
 
 it('mapeia e grava D100, D101, D105 e D111 da mesma linha do Excel', () => {
@@ -56,6 +56,8 @@ it('mapeia e grava D100, D101, D105 e D111 da mesma linha do Excel', () => {
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
   expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['D100', 2], ['D101', 2], ['D105', 2], ['D111', 2], ['D111', 2]]);
   previa.aplicar();
+  expect(get(listar(e, 'D101')[0], 'VL_ITEM')).toBe('50,13');
+  expect(get(listar(e, 'D105')[0], 'VL_ITEM')).toBe('50,12');
   expect(listar(e, 'D100')[0].filhos.map((r) => [r.reg, get(r, r.reg === 'D111' ? 'NUM_PROC' : 'IND_NAT_FRT')])).toEqual([['D101', '2'], ['D105', '2'], ['D111', 'P0001'], ['D111', 'P0002']]);
 
   const invalida = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, 'inválido', ...dadosCofins.slice(1)]);

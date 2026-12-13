@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 109;
+export const VERSAO_TOUR = 110;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  110: { resumo: 'A importação de Fretes arredonda o valor dos itens do D101 e do D105 para duas casas decimais.', passos: ['tipo-linha'] },
   109: { resumo: 'Serviços aceita vários processos A111 na linha do A100, com pares de número e origem.', passos: ['tipo-linha'] },
   108: { resumo: 'Fretes e Energia aceitam vários processos na mesma linha, com pares de número e origem.', passos: ['tipo-linha'] },
   107: { resumo: 'Fretes e Energia aceitam os processos D111 e C509 na mesma linha do documento.', passos: ['tipo-linha'] },
