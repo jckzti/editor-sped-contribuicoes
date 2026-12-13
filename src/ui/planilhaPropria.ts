@@ -7,7 +7,7 @@ import { get, leiaute, novoRegistro, type Escrituracao, type Registro } from '..
 import { alterar, inserir, remover } from '../core/mutacao';
 import { ajustarResiduoPorEdicao } from '../core/totais';
 import { executar } from '../core/operacao';
-import { chaveValida, periodoIso, spedParaBr } from '../core/util';
+import { chaveValida, periodoIso, spedParaBr, paraTextoSped } from '../core/util';
 
 const REGISTROS = ['C100', 'C170'] as const;
 type Reg = typeof REGISTROS[number];
@@ -149,6 +149,7 @@ const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
 export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
+  if (id === 'D100.VL_DOC' && !valor.startsWith('-')) return paraTextoSped(valor, 2) ?? valor;
   const campo = id.split('.')[1];
   const largura = LARGURAS_CODIGO[id];
   if (['0150.CNPJ', '0150.CPF', '0150.COD_MUN', '0150.COD_PAIS'].includes(id)) {

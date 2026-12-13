@@ -18,8 +18,8 @@ export type TipoFolhaFrete = typeof FOLHAS_FRETES[number];
 export type FolhaFrete = { tipo: TipoFolhaFrete; nome: string; folha: Folha; mapa: string[] };
 type Filho = Exclude<TipoFolhaFrete, 'Principal'>;
 type Campos = Record<string, string>;
-type Alteracao = { reg: 'D100' | Filho; existente?: Registro; campos: Campos };
-type Grupo = { e: Escrituracao; cnpj: string; frete?: Registro; alteracoes: Alteracao[]; linhas: LinhaPrevia[] };
+type Alteracao = { reg: 'D100' | Filho; existente?: Registro; campos: Campos; antesDe?: Registro };
+type Grupo = { e: Escrituracao; cnpj: string; frete?: Registro; alteracoes: Alteracao[]; linhas: LinhaPrevia[]; complementoDuplicado?: boolean };
 
 const IDENTIDADE = ['IND_EMIT', 'NUM_DOC', 'COD_MOD', 'SER', 'SUB', 'COD_PART'];
 const SEM_COMPLEMENTOS = new Set(['02', '04', '05']);
@@ -80,24 +80,48 @@ function validarChaveD100(dados: Campos, periodo: string) {
 }
 
 function ordenarComplementos(grupo: Grupo) {
-  const alteracoes = grupo.alteracoes;
-  const existentes = (reg: Filho) => grupo.frete ? filhosDe(grupo.frete, reg).map((r) => get(r, 'IND_NAT_FRT')) : [];
-  const pis = existentes('D101');
-  const cofins = existentes('D105');
-  const novos = (reg: Filho, ordem: string[]) => alteracoes.filter((a) => a.reg === reg && !a.existente).sort((a, b) => {
-    const pos = (campo: string) => ordem.indexOf(campo) < 0 ? ordem.length : ordem.indexOf(campo);
-    return pos(a.campos.IND_NAT_FRT) - pos(b.campos.IND_NAT_FRT) || a.campos.IND_NAT_FRT.localeCompare(b.campos.IND_NAT_FRT);
+  if (grupo.complementoDuplicado) throw new Error('Há complemento tributário repetido na planilha para este frete.');
+  const lados = DADOS_TRIBUTO.map((reg) => {
+    const existentes = grupo.frete ? filhosDe(grupo.frete, reg) : [];
+    const novos = grupo.alteracoes.filter((a) => a.reg === reg && !a.existente);
+    return { existentes, novos, ordem: existentes.map((r) => get(r, 'IND_NAT_FRT').trim()) };
   });
-  const novosPis = novos('D101', cofins);
-  const novosCofins = novos('D105', pis);
-  if (novosPis.length || novosCofins.length || !grupo.frete) {
-    const pisFinal = [...pis, ...novosPis.map((a) => a.campos.IND_NAT_FRT)];
-    const cofinsFinal = [...cofins, ...novosCofins.map((a) => a.campos.IND_NAT_FRT)];
-    if (!pisFinal.length || pisFinal.join('|') !== cofinsFinal.join('|')) {
-      throw new Error('Informe D101 e D105 correspondentes por natureza do frete. A ordem dos complementos já escriturados precisa permitir o pareamento.');
-    }
-    grupo.alteracoes = [...alteracoes.filter((a) => a.existente || a.reg === 'D100' || a.reg === 'D111'), ...novosPis, ...novosCofins];
+  if (grupo.frete && lados.every(({ novos }) => !novos.length)) return;
+
+  const naturezas = lados.map(({ ordem, novos }) => [...ordem, ...novos.map((a) => a.campos.IND_NAT_FRT)]);
+  const [pis, cofins] = naturezas.map((ns) => new Set(ns));
+  if (pis.size !== naturezas[0].length || cofins.size !== naturezas[1].length) {
+    throw new Error('Há mais de um D101 ou D105 para a mesma natureza do frete.');
   }
+  if (!pis.size || pis.size !== cofins.size || [...pis].some((n) => !cofins.has(n))) {
+    throw new Error('Informe D101 e D105 correspondentes por natureza do frete.');
+  }
+
+  // Encaixa os novos complementos sem mudar a ordem dos que já existem na escrituração.
+  const restantes = [...pis].sort();
+  const posicoes = [0, 0];
+  const ordemFinal: string[] = [];
+  while (restantes.length) {
+    const i = restantes.findIndex((natureza) => lados.every(({ ordem }, lado) => {
+      const posicao = ordem.indexOf(natureza);
+      return posicao < 0 || posicao === posicoes[lado];
+    }));
+    if (i < 0) throw new Error('Os D101 e D105 já escriturados têm ordens incompatíveis por natureza do frete.');
+    const [natureza] = restantes.splice(i, 1);
+    ordemFinal.push(natureza);
+    lados.forEach(({ ordem }, lado) => { if (ordem[posicoes[lado]] === natureza) posicoes[lado]++; });
+  }
+
+  const novosOrdenados = lados.flatMap(({ existentes, ordem, novos }) => {
+    const porNatureza = new Map(novos.map((a) => [a.campos.IND_NAT_FRT, a]));
+    let i = 0;
+    return ordemFinal.flatMap((natureza) => {
+      if (natureza === ordem[i]) i++;
+      const novo = porNatureza.get(natureza);
+      return novo ? [{ ...novo, antesDe: existentes[i] }] : [];
+    });
+  });
+  grupo.alteracoes = [...grupo.alteracoes.filter((a) => a.existente || a.reg === 'D100' || a.reg === 'D111'), ...novosOrdenados];
 }
 
 export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escrituracao[],
@@ -218,6 +242,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
           else if (!dados.IND_NAT_FRT) throw new Error('Informe o indicador da natureza do frete para identificar o complemento.');
           const k = chaveFilho(reg, (c) => dados[c] ?? '');
           if (grupo.alteracoes.some((a) => a.reg === reg && chaveFilho(reg, (c) => a.campos[c] ?? (a.existente ? get(a.existente, c) : '')) === k)) {
+            if (reg !== 'D111') grupo.complementoDuplicado = true;
             throw new Error('Complemento repetido na planilha.');
           }
           const localizados = frete ? filhosDe(frete, reg).filter((r) => chaveFilho(reg, paraLeitura(r)) === k) : [];
@@ -311,12 +336,12 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
           destino.origemInclusao = 'excel';
           inserir(e, estabNoBloco(e, 'D001', 'D010', cnpj), destino);
         }
-        for (const { reg, existente, campos } of alteracoes) {
+        for (const { reg, existente, campos, antesDe } of alteracoes) {
           if (existente) aplicarPlano(Object.entries(campos).map(([campo, valor]) => ({ e, r: existente, campo, valor })));
           else if (reg !== 'D100') {
             const r = novoRegistro(reg, campos);
             r.origemInclusao = 'excel';
-            inserir(e, destino, r);
+            inserir(e, destino, r, antesDe ? destino.filhos.indexOf(antesDe) : undefined);
           }
         }
       }
