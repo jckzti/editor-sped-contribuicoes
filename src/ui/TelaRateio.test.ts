@@ -96,6 +96,9 @@ it('propõe receitas tributadas e cumulativas e grava somente 0111 após confirm
   for (const [pis, cofins, valor] of [['1,65', '7,6', '100,25'], ['0,65', '3', '50,05']]) {
     inserirFilho(nota, novoRegistro('C170', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', ALIQ_PIS: pis, ALIQ_COFINS: cofins, VL_ITEM: valor }));
   }
+  for (const cfop of ['5201', '6556', '6413', '7211']) {
+    inserirFilho(nota, novoRegistro('C170', { CFOP: cfop, VL_ITEM: '999,99', CST_PIS: '49', CST_COFINS: '49' }));
+  }
   const registro0001 = listar(e, '0001')[0];
   const cadastro = novoRegistro('0140', { CNPJ: e.cnpj });
   inserirFilho(registro0001, cadastro);
