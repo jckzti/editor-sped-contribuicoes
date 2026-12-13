@@ -8,7 +8,7 @@ import { inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { chaveValida, normalizarNumero, periodoIso } from '../core/util';
 import {
-  ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+  ACOES_PLANILHA, camposProcessosNumerados, mapasProcessosNaLinha, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
   type Acao, type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia,
 } from './planilhaPropria';
 import { sugerirMapaPorCampos } from './planilhaServicos';
@@ -37,7 +37,7 @@ const chaveFilho = (reg: Filho, ler: (campo: string) => string) =>
   reg === 'D111' ? JSON.stringify([ler('NUM_PROC'), ler('IND_PROC')]) : ler('IND_NAT_FRT');
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
-export function camposPlanilhaFrete(tipo: TipoFolhaFrete) {
+export function camposPlanilhaFrete(tipo: TipoFolhaFrete, colunas = 0) {
   const registros = tipo === 'Principal' ? ['D100', ...REGISTROS_FILHOS] : ['D100', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
@@ -47,11 +47,13 @@ export function camposPlanilhaFrete(tipo: TipoFolhaFrete) {
         id: reg + '.' + nome,
         nome: reg + ' · ' + (coluna('frete', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
       }))),
+    ...(tipo === 'Principal' ? camposProcessosNumerados('D111', colunas, 1) : []),
   ];
 }
 
 export function sugerirMapaFrete(titulos: string[], atual: string[], tipo: TipoFolhaFrete) {
-  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaFrete(tipo), {
+  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaFrete(tipo, titulos.length), {
+    ...Object.fromEntries(camposProcessosNumerados('D111', titulos.length).map(({ id, apelidos }) => [id, apelidos])),
     cnpj: ['CNPJ', 'Estabelecimento', 'CNPJ Estab'], periodo: ['Competência', 'Período', 'Data Ini'],
     'D100.CHV_CTE': ['Chave CT-e', 'Chave de acesso', 'Chave do CT-e'],
     'D100.NUM_DOC': ['Número do frete', 'Número do CT-e'], 'D100.COD_PART': ['Código do participante'],
@@ -157,20 +159,21 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
   const registros = folhas.flatMap((fonte) => {
     const principal = { ...fonte, complementoNaLinha: false };
     if (fonte.tipo !== 'Principal') return [principal];
-    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => {
-      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
+    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => (tipo === 'D111'
+      ? mapasProcessosNaLinha(fonte.mapa, tipo) : [fonte.mapa]).flatMap((mapaPar) => {
+      const colunas = mapaPar.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
       if (!colunas.length) return [];
       const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
       const permitidos = new Set(camposPlanilhaFrete(tipo).map((c) => c.id));
       return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas },
-        mapa: fonte.mapa.map((campo) => campo !== 'acao' && permitidos.has(campo) ? campo : '') }];
-    })];
+        mapa: mapaPar.map((campo) => campo !== 'acao' && permitidos.has(campo) ? campo : '') }];
+    }))];
   });
 
   let id = 1;
   for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_FRETES.indexOf(a.tipo) - FOLHAS_FRETES.indexOf(b.tipo))) {
     const selecionados = mapa.filter(Boolean);
-    const permitidos = new Set(camposPlanilhaFrete(tipo).map((c) => c.id));
+    const permitidos = new Set(camposPlanilhaFrete(tipo, folha.titulos.length).map((c) => c.id));
     const posicoes = new Map(mapa.map((campo, i) => [campo, i]));
     if (selecionados.length !== new Set(selecionados).size || selecionados.some((campo) => !permitidos.has(campo))) {
       throw new Error('Mapeamento inválido na folha ' + nome + '.');

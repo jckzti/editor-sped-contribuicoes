@@ -19,7 +19,7 @@ function sessao() {
     `|0000|006|0|||01012025|31012025|EMPRESA TESTE|${cnpj}|SC|4202404||00|9|`,
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
     '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||',
-    '|0990|4|', '|D001|1|', '|D990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1990|3|', '|9999|12|',
+    '|0990|4|', '|D001|1|', '|D990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1010|P0002|SC|01|01|||', '|1990|4|', '|9999|13|',
   ];
   return lerSped(new TextEncoder().encode(linhas.join('\n')), 'teste.txt');
 }
@@ -42,27 +42,27 @@ it('mapeia e grava D100, D101, D105 e D111 da mesma linha do Excel', () => {
   const e = sessao();
   const pis = parcela('D101', '2');
   const cofins = parcela('D105', '2');
-  const titulos = [...principal, ...pis.folha.titulos.slice(ids.length), ...cofins.folha.titulos.slice(ids.length), 'D111.NUM_PROC', 'D111.IND_PROC'];
+  const titulos = [...principal, ...pis.folha.titulos.slice(ids.length), ...cofins.folha.titulos.slice(ids.length), 'D111.NUM_PROC', 'D111.IND_PROC', 'Número do processo 2', 'Origem do processo 2'];
   const dadosPis = pis.folha.linhas[0].campos.slice(ids.length);
   const dadosCofins = cofins.folha.linhas[0].campos.slice(ids.length);
-  const processoInvalido = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'AUSENTE', '1']);
+  const processoInvalido = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'P0001', '1', 'AUSENTE', '1']);
   const recusada = prepararPlanilhaFretes([processoInvalido], [e]);
-  expect(recusada.linhas.find((l) => l.registro === 'D111')?.detalhe).toMatch(/1010 ou 1020/);
+  expect(recusada.linhas.findLast((l) => l.registro === 'D111')?.detalhe).toMatch(/1010 ou 1020/);
   recusada.aplicar(true);
   expect(listar(e, 'D100')).toHaveLength(0);
 
-  const origem = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'P0001', '1']);
+  const origem = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'P0001', '1', 'P0002', '1']);
   const previa = prepararPlanilhaFretes([origem], [e]);
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
-  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['D100', 2], ['D101', 2], ['D105', 2], ['D111', 2]]);
+  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['D100', 2], ['D101', 2], ['D105', 2], ['D111', 2], ['D111', 2]]);
   previa.aplicar();
-  expect(listar(e, 'D100')[0].filhos.map((r) => [r.reg, get(r, r.reg === 'D111' ? 'NUM_PROC' : 'IND_NAT_FRT')])).toEqual([['D101', '2'], ['D105', '2'], ['D111', 'P0001']]);
+  expect(listar(e, 'D100')[0].filhos.map((r) => [r.reg, get(r, r.reg === 'D111' ? 'NUM_PROC' : 'IND_NAT_FRT')])).toEqual([['D101', '2'], ['D105', '2'], ['D111', 'P0001'], ['D111', 'P0002']]);
 
   const invalida = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, 'inválido', ...dadosCofins.slice(1)]);
   const revisao = prepararPlanilhaFretes([invalida], [e]);
   expect(revisao.pendencias).toBeGreaterThan(0);
   revisao.aplicar(true);
-  expect(listar(e, 'D100')[0].filhos).toHaveLength(3);
+  expect(listar(e, 'D100')[0].filhos).toHaveLength(4);
   desfazer();
 });
 

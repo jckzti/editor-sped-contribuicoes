@@ -65,6 +65,32 @@ export function lerFolhaPropria(pasta: XLSX.WorkBook, nome: string) {
 
 export type Folha = ReturnType<typeof lerFolhaPropria>;
 
+export const CAMPOS_PROCESSO = ['NUM_PROC', 'IND_PROC'] as const;
+export const campoProcesso = (filho: string, campo: string, i: number) => filho + '.' + campo + (i === 0 ? '' : '_' + (i + 1));
+export const paresProcesso = (colunas: number) => Array.from({ length: Math.max(2, Math.floor(colunas / 2)) }, (_, i) => i);
+
+export function camposProcessosNumerados(registro: string, colunas: number, primeiro = 0) {
+  return paresProcesso(colunas).slice(primeiro).flatMap((i) => CAMPOS_PROCESSO.map((campo, j) => {
+    const titulo = j === 0 ? 'Número do processo' : 'Origem do processo';
+    return {
+      id: campoProcesso(registro, campo, i),
+      nome: registro + ' · ' + titulo + (i ? ' ' + (i + 1) : ''),
+      apelidos: [campo + (i ? ' ' + (i + 1) : ''), titulo + (i ? ' ' + (i + 1) : '')],
+    };
+  }));
+}
+
+export function mapasProcessosNaLinha(mapa: string[], registro: string) {
+  return paresProcesso(mapa.length).flatMap((i) => {
+    const ids = CAMPOS_PROCESSO.map((campo) => campoProcesso(registro, campo, i));
+    if (!ids.some((id) => mapa.includes(id))) return [];
+    return [mapa.map((id) => {
+      const campo = CAMPOS_PROCESSO[ids.indexOf(id)];
+      return campo ? campoProcesso(registro, campo, 0) : id.startsWith(registro + '.') ? '' : id;
+    })];
+  });
+}
+
 const normalizarTitulo = (s: string) => normalizar(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 const APELIDOS: Record<string, string> = {

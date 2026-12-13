@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 107;
+export const VERSAO_TOUR = 108;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130. Mapeie o processo na mesma linha do documento em Fretes e Energia.',
+      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130. Em Fretes e Energia, mapeie um par de colunas para cada processo na linha do documento.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  108: { resumo: 'Fretes e Energia aceitam vários processos na mesma linha, com pares de número e origem.', passos: ['tipo-linha'] },
   107: { resumo: 'Fretes e Energia aceitam os processos D111 e C509 na mesma linha do documento.', passos: ['tipo-linha'] },
   106: { resumo: 'A folha Principal de Serviços importa A110, A111 e A120 na mesma linha do A100.', passos: ['tipo-linha'] },
   105: { resumo: 'Na importação de Serviços, os atalhos da folha Principal levam aos campos da nota A100 e do item A170.', passos: ['tipo-linha'] },
