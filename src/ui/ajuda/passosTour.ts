@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 122;
+export const VERSAO_TOUR = 123;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -164,7 +164,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'receitas-nao-tributadas',
     titulo: 'Consultar e editar receitas não tributadas',
-    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Clique no código do CST para ver os detalhes. Use **Editar** ou **Incluir natureza** no M410 ou M810 e confira os valores antes de confirmar.',
+    texto: 'Em **Receitas Não Tributadas**, escolha o período, a contribuição e, quando houver mais de um, o CST. Use **Editar** ou **Incluir natureza** no M410 ou M810 e confira os valores antes de confirmar.',
     tela: 'apuracao',
     ancoras: ['receitas-nao-tributadas'],
     secaoManual: 'apuracao-natureza',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  123: { resumo: 'Receitas Não Tributadas tem seletor de contribuição e botão Editar em cada linha do detalhe.', passos: ['receitas-nao-tributadas'] },
   122: { resumo: 'Os detalhes de receitas não tributadas permitem editar e incluir naturezas no M410 e no M810.', passos: ['receitas-nao-tributadas'] },
   121: { resumo: 'O cálculo do 0111 desconsidera as devoluções de compra.', passos: ['rateio'] },
   120: { resumo: 'O botão Recalcular 0111 mostra uma proposta antes de gravar e separa a operação do recálculo do Bloco M.', passos: ['rateio'] },

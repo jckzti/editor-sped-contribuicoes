@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 142;
+export const VERSAO_MANUAL = 143;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -692,7 +692,7 @@ export const SECOES: Secao[] = [
     resumo: 'Receita não tributada precisa de natureza (M410/M810); o que o editor não sabe vira pendência para você informar.',
     blocos: [
       p(
-        'Em **Receitas Não Tributadas**, escolha o mês para ver os totais de PIS/Pasep (M400) e Cofins (M800), lado a lado e separados por CST. Clique no CST para abrir os registros M410 e M810 com código de natureza, descrição curta e valor. O total vem do registro pai e o detalhe mostra os valores de cada registro filho. Quando a descrição do código não estiver disponível, o editor exibe a descrição complementar informada no arquivo, se houver.',
+        'Em **Receitas Não Tributadas**, escolha o período, a contribuição e, quando houver mais de um, o CST. Escolha **PIS/Pasep · M410** ou **Cofins · M810** para ver o código de natureza, a descrição e o valor de cada registro. O total vem do registro pai e o detalhe mostra os valores de cada registro filho. Quando a descrição do código não estiver disponível, o editor exibe a descrição complementar informada no arquivo, se houver.',
       ),
       p(
         'Receitas não tributadas (CST 04 a 09) vão para o M400/M410 (PIS) e M800/M810 (COFINS), com a natureza da receita das tabelas 4.3.10 a 4.3.16 da EFD-Contribuições. O editor aprende a natureza de cada receita com o arquivo original.',
