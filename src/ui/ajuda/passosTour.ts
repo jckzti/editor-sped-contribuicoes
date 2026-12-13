@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 118;
+export const VERSAO_TOUR = 119;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -148,7 +148,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Configurações → Rateio (0111)**, selecione o período, edite as quatro parcelas e revise antes de gravar. O total é automático. **Recalcular apuração** usa o critério da empresa. Confira as quatro parcelas e o total no resumo.',
+    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. Revise antes de gravar. O total é automático. **Recalcular apuração** usa o critério da empresa. Confira as quatro parcelas e o total no resumo.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  119: { resumo: 'Rateio (0111) permite incluir o registro ausente em períodos com rateio proporcional e editar os valores existentes.', passos: ['rateio'] },
   118: { resumo: 'Rateio (0111) mostra as quatro parcelas e o total por período, além do critério aplicado no recálculo.', passos: ['rateio'] },
   117: { resumo: 'Rateio (0111) abre um período com registro disponível e mostra a edição e o resumo em cartões.', passos: ['rateio'] },
   116: { resumo: 'Configurações permite editar e revisar o Rateio (0111) por período e recalcular a apuração.', passos: ['rateio'] },
