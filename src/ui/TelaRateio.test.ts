@@ -40,11 +40,15 @@ it('abre o primeiro período com 0111 e mostra a edição e o resumo em vez da g
   ].join('\n')), 'janeiro.txt');
   const fevereiro = escrituracao('01022025', '28022025');
   const html = renderToStaticMarkup(createElement(TelaRateio, {
-    escrituracoes: [semRateio, fevereiro], versao: 0, mudou: () => {}, aoRecalcular: () => {},
+    escrituracoes: [semRateio, fevereiro], versao: 0, mudou: () => {}, aoRecalcular: () => true, criterioDaEmpresa: () => 'ajustar-pelo-delta' as const,
   }));
   expect(html).toContain('value="' + fevereiro.id + '" selected=""');
   expect(html).toContain('Receita bruta do período');
   expect(html).toContain('Resumo por período');
+  for (const titulo of ['Interno tributado', 'Interno não tributado', 'Exportação', 'Cumulativa', 'Receita bruta total']) {
+    expect(html).toContain('>' + titulo + '</th>');
+  }
+  expect(html).toContain('Ajustar o 0111 pela variação da receita editada');
   expect(html).toContain('Sem registro 0111');
   expect(html.match(/<input /g)).toHaveLength(4);
 });
