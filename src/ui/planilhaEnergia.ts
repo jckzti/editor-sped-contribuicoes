@@ -22,6 +22,7 @@ type Edicao = { posicao?: number; reg: Codigo; campos: Campos; existente?: Regis
 type Grupo = { e: Escrituracao; cnpj: string; documento?: Registro; edicoes: Edicao[]; rejeitado?: boolean };
 
 const COMPLEMENTOS = ['C501', 'C505'] as const;
+const REGISTROS_FILHOS = [...COMPLEMENTOS, 'C509'] as const;
 const IDENTIDADE = ['COD_PART', 'COD_MOD', 'SER', 'SUB', 'NUM_DOC'];
 const dataOrdenavel = (v: string) => v.slice(4) + v.slice(2, 4) + v.slice(0, 2);
 const compararId = (campo: string, valor: string) => ['SER', 'SUB', 'NUM_DOC'].includes(campo) ? semZeros(valor) : valor;
@@ -35,7 +36,7 @@ const chaveFilho = (reg: Exclude<Codigo, 'C500'>, ler: (campo: string) => string
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
 export function camposPlanilhaEnergia(tipo: TipoFolhaEnergia) {
-  const registros = tipo === 'Principal' ? ['C500', ...COMPLEMENTOS] : ['C500', tipo];
+  const registros = tipo === 'Principal' ? ['C500', ...REGISTROS_FILHOS] : ['C500', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
     ...(tipo === 'Principal' ? COMPLEMENTOS.map((reg) => ({ id: reg + '.POSICAO', nome: reg + ' · Posição do complemento no documento' })) : []),
@@ -110,7 +111,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
   const registros = folhas.flatMap((fonte) => {
     const principal = { ...fonte, complementoNaLinha: false };
     if (fonte.tipo !== 'Principal') return [principal];
-    return [principal, ...COMPLEMENTOS.flatMap((tipo) => {
+    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => {
       const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
       if (!colunas.length) return [];
       const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));

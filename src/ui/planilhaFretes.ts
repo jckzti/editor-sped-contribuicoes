@@ -26,6 +26,7 @@ const SEM_COMPLEMENTOS = new Set(['02', '04', '05']);
 const IDENTIFICACAO_SEM_CREDITO = new Set([...IDENTIDADE, 'IND_OPER', 'COD_SIT', 'CHV_CTE']);
 const TIPO_CTE = new Set(['57', '63', '67']);
 const DADOS_TRIBUTO = ['D101', 'D105'] as const;
+const REGISTROS_FILHOS = [...DADOS_TRIBUTO, 'D111'] as const;
 const semZeros = (v: string) => /^\d+$/.test(v) ? v.replace(/^0+(?=\d)/, '') : v;
 const normalizarId = (campo: string, valor: string) => ['NUM_DOC', 'SER', 'SUB'].includes(campo) ? semZeros(valor) : valor;
 const chaveNatural = (ler: (campo: string) => string) => JSON.stringify(IDENTIDADE.map((campo) =>
@@ -37,7 +38,7 @@ const chaveFilho = (reg: Filho, ler: (campo: string) => string) =>
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
 export function camposPlanilhaFrete(tipo: TipoFolhaFrete) {
-  const registros = tipo === 'Principal' ? ['D100', ...DADOS_TRIBUTO] : ['D100', tipo];
+  const registros = tipo === 'Principal' ? ['D100', ...REGISTROS_FILHOS] : ['D100', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
     ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
@@ -156,7 +157,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
   const registros = folhas.flatMap((fonte) => {
     const principal = { ...fonte, complementoNaLinha: false };
     if (fonte.tipo !== 'Principal') return [principal];
-    return [principal, ...DADOS_TRIBUTO.flatMap((tipo) => {
+    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => {
       const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
       if (!colunas.length) return [];
       const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
@@ -342,7 +343,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
   const aptos = [...grupos].filter((grupo) => {
     if (fretesComPendencia.has(grupo)) {
       for (const linha of grupo.linhas) if (linha.resultado !== 'Sem alterações') {
-        pendencia(linha, 'Corrija o complemento D101 ou D105 informado na linha do D100.');
+        pendencia(linha, 'Corrija o complemento informado na linha do D100.');
       }
       return false;
     }
