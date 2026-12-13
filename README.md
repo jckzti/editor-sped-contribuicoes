@@ -57,7 +57,7 @@ Em **Fretes (D100)**, **Importar planilha própria** usa uma linha por D100. Use
 
 Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Um identificador vazio ou sem correspondência propõe inclusão, que precisa de confirmação na prévia. Informe os números e as origens dos processos F111 na mesma linha do F100.
 
-O mesmo fluxo está disponível em **Imobilizado: depreciação (F120)**, com uma linha por lançamento e pares de número e origem para os processos F129 na mesma linha. Em **Imobilizado: aquisição (F130)**, use uma linha por aquisição e uma folha opcional F139 para os processos.
+O mesmo fluxo está disponível em **Imobilizado: depreciação (F120)**, com uma linha por lançamento e pares de número e origem para os processos F129 na mesma linha. Em **Imobilizado: aquisição (F130)**, use uma linha por aquisição e mapeie nela os pares de número e origem dos processos F139. Nos dois registros, a prévia propõe alteração quando localiza o identificador no estabelecimento e período, e inclusão quando ele está vazio ou sem correspondência.
 
 Na planilha própria de **Itens de Nota (C170)**, notas canceladas (02 e 03) ou inutilizadas (05) são escrituradas como C100 sem filhos. A prévia pede confirmação para converter uma nota existente.
 

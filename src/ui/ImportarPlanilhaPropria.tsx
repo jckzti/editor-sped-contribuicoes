@@ -11,7 +11,7 @@ import { Dialogo } from './Dialogo';
 import { ACOES_PLANILHA, abrirPlanilhaPropria, CAMPOS_PLANILHA, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa, type AcaoPendencia, type PendenciaCadastroPlanilha, type TratamentoPendencia } from './planilhaPropria';
 import { camposPlanilhaServico, FOLHAS_SERVICOS, prepararPlanilhaServicos, sugerirMapaServico, type FolhaServico, type TipoFolhaServico } from './planilhaServicos';
 import { camposPlanilhaFrete, FOLHAS_FRETES, prepararPlanilhaFretes, sugerirMapaFrete, type FolhaFrete, type TipoFolhaFrete } from './planilhaFretes';
-import { camposPlanilhaOperacao, FOLHAS_AQUISICAO, FOLHAS_DEPRECIACAO, FOLHAS_OPERACOES, prepararPlanilhaOperacoes, sugerirMapaOperacao, type FolhaOperacao, type RegistroPrincipal, type TipoFolhaOperacao } from './planilhaOperacoes';
+import { camposPlanilhaOperacao, FILHOS_OPERACAO, FOLHAS_OPERACOES, prepararPlanilhaOperacoes, sugerirMapaOperacao, type FolhaOperacao, type RegistroPrincipal, type TipoFolhaOperacao } from './planilhaOperacoes';
 
 import { camposPlanilhaEnergia, FOLHAS_ENERGIA, prepararPlanilhaEnergia, sugerirMapaEnergia, type FolhaEnergia, type TipoFolhaEnergia } from './planilhaEnergia';
 
@@ -143,11 +143,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [tipoFolha, setTipoFolha] = useState<TipoFolha>('Principal');
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
   const f100 = operacoes === 'F100';
-  const processoNaLinha = f100 ? 'F111' : operacoes === 'F120' ? 'F129' : undefined;
+  const processoNaLinha = operacoes ? FILHOS_OPERACAO[operacoes] : undefined;
   const [confirmaInclusoes, setConfirmaInclusoes] = useState(false);
   const [paresVisiveis, setParesVisiveis] = useState(2);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
-  const tiposDisponiveis = operacoes === 'F130' ? FOLHAS_AQUISICAO : operacoes === 'F120' ? FOLHAS_DEPRECIACAO : operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
+  const tiposDisponiveis = operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
   const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? nfceComC100 ? 'nfce-c100-c175' : 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
   const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => (operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
@@ -191,7 +191,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       if (perfil && new Set(folhasDoLote.map((f) => f.nome)).size !== folhasDoLote.length) {
         throw new Error('Selecione uma folha diferente para cada tipo de registro.');
       }
-      return { previa: operacoes ? prepararPlanilhaOperacoes(folhasDoLote as FolhaOperacao[], escrituracoes, acoes, tratamentos, operacoes)
+      return { previa: operacoes ? prepararPlanilhaOperacoes(folhasDoLote as FolhaOperacao[], escrituracoes, tratamentos, operacoes)
         : energia ? prepararPlanilhaEnergia(folhasDoLote as FolhaEnergia[], escrituracoes, acoes, tratamentos)
         : fretes ? prepararPlanilhaFretes(folhasDoLote as FolhaFrete[], escrituracoes, acoes, tratamentos)
         : servicos ? prepararPlanilhaServicos(folhasDoLote as FolhaServico[], escrituracoes, acoes, tratamentos)
@@ -375,8 +375,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
       {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Um identificador vazio ou sem correspondência propõe uma inclusão. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
-        : processoNaLinha ? <p>Use uma linha por F120. Um Identificador do editor localizado neste estabelecimento e período propõe alteração. Um identificador vazio ou sem correspondência propõe inclusão. Mapeie número e origem do F129 na mesma linha do F120.</p>
-        : operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Deixe o identificador em branco para propor uma inclusão e confirme na prévia. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
+        : operacoes ? <p>Use uma linha por {operacoes}. Um Identificador do editor localizado neste estabelecimento e período propõe alteração. Um identificador vazio ou sem correspondência propõe inclusão. Mapeie número e origem do {processoNaLinha} na mesma linha do {operacoes}.</p>
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
