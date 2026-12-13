@@ -21,6 +21,7 @@ type Campos = Record<string, string>;
 type Edicao = { posicao?: number; reg: Codigo; campos: Campos; existente?: Registro; linha: LinhaPrevia };
 type Grupo = { e: Escrituracao; cnpj: string; documento?: Registro; edicoes: Edicao[]; rejeitado?: boolean };
 
+const COMPLEMENTOS = ['C501', 'C505'] as const;
 const IDENTIDADE = ['COD_PART', 'COD_MOD', 'SER', 'SUB', 'NUM_DOC'];
 const dataOrdenavel = (v: string) => v.slice(4) + v.slice(2, 4) + v.slice(0, 2);
 const compararId = (campo: string, valor: string) => ['SER', 'SUB', 'NUM_DOC'].includes(campo) ? semZeros(valor) : valor;
@@ -34,9 +35,10 @@ const chaveFilho = (reg: Exclude<Codigo, 'C500'>, ler: (campo: string) => string
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
 export function camposPlanilhaEnergia(tipo: TipoFolhaEnergia) {
-  const registros = tipo === 'Principal' ? ['C500'] : ['C500', tipo];
+  const registros = tipo === 'Principal' ? ['C500', ...COMPLEMENTOS] : ['C500', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
+    ...(tipo === 'Principal' ? COMPLEMENTOS.map((reg) => ({ id: reg + '.POSICAO', nome: reg + ' · Posição do complemento no documento' })) : []),
     ...(tipo === 'C501' || tipo === 'C505' ? [{ id: 'posicao', nome: 'Posição do complemento no documento' }] : []),
     ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
       .filter(({ nome }) => tipo === 'Principal' || reg !== 'C500' || nome === 'CHV_DOCe' || IDENTIDADE.includes(nome))
@@ -81,6 +83,7 @@ function validarComplemento(reg: Exclude<Codigo, 'C500'>, ler: (campo: string) =
 export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escrituracao[],
   acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
   const linhas: LinhaPrevia[] = [];
+  const documentosNaLinha = new Map<Folha['linhas'][number], Grupo>();
   const destinos = new Map<string, Escrituracao[]>();
   const porChave = new Map<string, Grupo[]>();
   const porNumero = new Map<string, Grupo[]>();
@@ -103,8 +106,23 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
     }
   }
 
+  // Mantém a linha de origem para o relatório e passa cada complemento pelas validações existentes.
+  const registros = folhas.flatMap((fonte) => {
+    const principal = { ...fonte, complementoNaLinha: false };
+    if (fonte.tipo !== 'Principal') return [principal];
+    return [principal, ...COMPLEMENTOS.flatMap((tipo) => {
+      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
+      if (!colunas.length) return [];
+      const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
+      const permitidos = new Set(camposPlanilhaEnergia(tipo).map((c) => c.id));
+      const mapa = fonte.mapa.map((campo) => campo === tipo + '.POSICAO' ? 'posicao' :
+        campo !== 'acao' && permitidos.has(campo) ? campo : '');
+      return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas }, mapa }];
+    })];
+  });
+
   let id = 1;
-  for (const { tipo, nome, folha, mapa } of [...folhas].sort((a, b) => FOLHAS_ENERGIA.indexOf(a.tipo) - FOLHAS_ENERGIA.indexOf(b.tipo))) {
+  for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_ENERGIA.indexOf(a.tipo) - FOLHAS_ENERGIA.indexOf(b.tipo))) {
     const selecionados = mapa.filter(Boolean);
     const permitidos = new Set(camposPlanilhaEnergia(tipo).map((c) => c.id));
     const pos = new Map(mapa.map((campo, i) => [campo, i]));
@@ -120,8 +138,10 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
       const linha: LinhaPrevia = { cnpj, periodo, acao, linha: id, folha: nome, linhaExcel: origem.linha, registro: reg,
         nota: ler('C500.NUM_DOC'), chaveAcesso: formatoPlanilha('C500.CHV_DOCe', ler('C500.CHV_DOCe')), item: '', resultado: 'Sem alterações', detalhe: '' };
       linhas.push(linha);
-      let grupo: Grupo | undefined;
+      const documentoDaLinha = complementoNaLinha ? documentosNaLinha.get(origem) : undefined;
+      let grupo = documentoDaLinha;
       try {
+        if (complementoNaLinha && !documentoDaLinha) throw new Error('Corrija o C500 desta linha antes de importar o complemento.');
         if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Escolha Automático, Alterar ou Incluir.');
         const escrituracoes = destinos.get(cnpj + '|' + periodo) ?? [];
         if (escrituracoes.length !== 1) throw new Error(escrituracoes.length ? 'Há mais de uma escrituração para este destino.' : 'Estabelecimento e período não estão em aberto.');
@@ -142,7 +162,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
           cabecalho.COD_PART = candidatos[0] ?? parte;
         }
         const temIdentidade = !!(cabecalho.COD_PART && cabecalho.COD_MOD && cabecalho.NUM_DOC);
-        if (!chave && !temIdentidade) {
+        if (!documentoDaLinha && !chave && !temIdentidade) {
           if (!parte && cabecalho.COD_MOD && cabecalho.NUM_DOC && reg === 'C500') {
             linha.cadastros = [{ registro: '0150', codigo: '' }];
             linha.naoIgnoravel = true;
@@ -152,9 +172,9 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         const prefixo = JSON.stringify([e.id, cnpj]);
         const numero = prefixo + natural((c) => cabecalho[c] ?? '');
         const peloNumero = temIdentidade ? porNumero.get(numero) ?? [] : [];
-        const achados = chave ? porChave.get(prefixo + chave) ?? [] : peloNumero;
+        const achados = documentoDaLinha ? [documentoDaLinha] : chave ? porChave.get(prefixo + chave) ?? [] : peloNumero;
         if (achados.length > 1) throw new Error('Mais de um C500 corresponde à identificação informada.');
-        if (chave && peloNumero.some((g) => g !== achados[0])) throw new Error('A chave diverge da identificação de um C500 existente.');
+        if (!documentoDaLinha && chave && peloNumero.some((g) => g !== achados[0])) throw new Error('A chave diverge da identificação de um C500 existente.');
         grupo = achados[0];
         if (!grupo && reg !== 'C500') throw new Error('Documento C500 não localizado na escrituração ou na folha principal.');
         grupo ??= { e, cnpj, edicoes: [] };
@@ -162,7 +182,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         const documento = grupo.documento;
         const campoPai = (c: string) => principal?.campos[c] ?? (documento ? get(documento, c) : '');
         if (reg === 'C500' && principal) throw new Error('O mesmo C500 aparece mais de uma vez na folha principal.');
-        if (documento || principal) for (const c of IDENTIDADE) {
+        if (!documentoDaLinha && (documento || principal)) for (const c of IDENTIDADE) {
           if (cabecalho[c] && compararId(c, cabecalho[c]) !== compararId(c, campoPai(c))) throw new Error('O campo ' + c + ' diverge do C500 localizado.');
           if (reg === 'C500') delete cabecalho[c];
         }
@@ -243,13 +263,14 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         linha.dados = Object.entries(dados).map(([c, v]) => reg + '.' + c + '=' + v).join(' · ');
         grupo.edicoes.push({ reg, campos: dados, existente, linha, posicao });
         grupos.add(grupo);
+        if (reg === 'C500') documentosNaLinha.set(origem, grupo);
         if (!achados.length) {
           indexar(porNumero, numero, grupo);
           if (chave) indexar(porChave, prefixo + chave, grupo);
         }
       } catch (erro) {
         pendencia(linha, (erro as Error).message);
-        if (grupo && !grupo.documento) grupo.rejeitado = true;
+        if (grupo && (complementoNaLinha || !grupo.documento)) grupo.rejeitado = true;
       }
     }
   }
@@ -262,7 +283,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
     const quantidadesIguais = !existente || filhosDe(existente, 'C501').length === filhosDe(existente, 'C505').length;
     if (!grupo.rejeitado && (existente && !pis && !cofins || pis > 0 && pis === cofins && quantidadesIguais)) return true;
     for (const ed of grupo.edicoes) if (ed.linha.resultado !== 'Sem alterações') pendencia(ed.linha,
-      grupo.rejeitado ? 'Corrija as pendências do documento antes de importar o C500 novo.' : 'Informe complementos correspondentes de PIS (C501) e Cofins (C505) na mesma ordem.');
+      grupo.rejeitado ? 'Corrija as pendências do documento antes de importar o C500.' : 'Informe complementos correspondentes de PIS (C501) e Cofins (C505) na mesma ordem.');
     return false;
   });
   const pendencias = linhas.filter((l) => l.erro).length;

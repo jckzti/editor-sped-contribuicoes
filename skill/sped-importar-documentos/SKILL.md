@@ -84,7 +84,7 @@ Em **Plano de Contas (0500)**, use **Importar planilha própria** com uma linha 
 
 Em **NFC-e (C175)**, escolha **Somente C175** para vincular detalhamentos ao C100 existente. No leiaute **C100 + C175 na mesma linha**, inclua as colunas do cabeçalho na mesma folha e repita os dados da nota para cada detalhamento. A prévia exige confirmação para aplicar as alterações desse leiaute. Use uma linha por detalhamento. Mapeie CNPJ, período e chave da NFC-e como texto para localizar o C100 já escriturado. A combinação de CFOP, CST e alíquotas identifica os registros C175.
 
-Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
+Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Use **Tipo de folha** para trazer C509 ou complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
 
 Em **Fretes (D100)**, mapeie D100, D101 e D105 na mesma linha da folha **Principal**. Use **Tipo de folha** para mapear D111 ou complementos D101 e D105 em folhas separadas. Identifique o documento nas folhas pelo estabelecimento, período e chave do CT-e ou pela identificação alternativa. O valor total do D100 é arredondado para duas casas decimais. Para D101 e D105, informe a natureza de cada parcela. O pareamento usa a natureza, independentemente da ordem das linhas na planilha.
 

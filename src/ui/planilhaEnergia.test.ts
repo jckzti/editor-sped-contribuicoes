@@ -37,6 +37,30 @@ function complemento(reg: 'C501' | 'C505') {
     [...ident, '98', '50', '', '0', '0', '0']);
 }
 
+it('importa C500, C501 e C505 mapeados na mesma linha e recusa um complemento inválido', () => {
+  const e = sessao();
+  const cabecalho = principal().folha;
+  const pis = complemento('C501').folha;
+  const cofins = complemento('C505').folha;
+  const titulos = [...cabecalho.titulos, ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length)];
+  const dados = [...cabecalho.linhas[0].campos, ...pis.linhas[0].campos.slice(ids.length)];
+  const valoresCofins = cofins.linhas[0].campos.slice(ids.length);
+  const invalida = folha('Principal', titulos, [...dados, 'inválido', ...valoresCofins.slice(1)]);
+  const recusada = prepararPlanilhaEnergia([invalida], [e]);
+  expect(recusada.notasNovas).toBe(0);
+  recusada.aplicar(true);
+  expect(listar(e, 'C500')).toHaveLength(0);
+
+  const previa = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins])], [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2]]);
+  previa.aplicar();
+  const [doc] = listar(e, 'C500');
+  expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505']);
+  expect([get(doc, 'VL_PIS'), get(doc, 'VL_COFINS')]).toEqual(['0,83', '3,8']);
+  desfazer();
+});
+
 it('inclui C500 e filhos, atualiza um CST sem apagar campos e desfaz em uma operação', () => {
   const e = sessao();
   const previa = prepararPlanilhaEnergia([processo('P0001'), complemento('C505'), principal(), complemento('C501')], [e]);
