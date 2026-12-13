@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 97;
+export const VERSAO_TOUR = 98;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  98: { resumo: 'Os processos F129 agora são mapeados na própria linha do F120.', passos: ['tipo-linha'] },
   97: { resumo: 'A planilha de NFC-e consolida linhas da mesma combinação de CFOP, CST e alíquotas em um C175.', passos: ['tipo-linha'] },
   96: { resumo: 'A planilha própria de NFC-e oferece um leiaute completo com C100 e C175 na mesma linha.', passos: ['tipo-linha'] },
   95: { resumo: 'A importação por planilha própria identifica inclusões e alterações sem mapear a coluna Ação.', passos: ['tipo-linha', 'cadastros'] },

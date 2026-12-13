@@ -78,9 +78,9 @@ export function resumoImportacao(previa: Previa) {
   const c100NfceAlterados = importadas.filter((l) => l.cabecalhoNfce === 'alterar').length;
   const aptas = importadas.length + conferidasComPendencia.length;
   const notasConvertidas = alteracoes.filter((l) => l.normalizarNotaSemItens).length;
-  const processosF111 = importadas.reduce((total, l) => total + (l.processosVinculados ?? 0), 0);
+  const processosNaLinha = importadas.reduce((total, l) => total + (l.processosVinculados ?? 0), 0);
   const cadastros = [...importadas, ...conferidasComPendencia].flatMap((l) => (l.cadastros ?? []).map((cadastro) => ({ linha: l, cadastro })));
-  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, aptas, c100NfceIncluidos, c100NfceAlterados, conferidasComPendencia, notasConvertidas, processosF111, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
+  return { alteracoes, inclusoes, semItens, complementos, fretes, importadas, aptas, c100NfceIncluidos, c100NfceAlterados, conferidasComPendencia, notasConvertidas, processosNaLinha, cadastros, recusadas: previa.linhas.filter((l) => l.erro) };
 }
 
 function baixarRelatorio(nome: string, folha: string, previa: Previa) {
@@ -105,7 +105,7 @@ function baixarRelatorio(nome: string, folha: string, previa: Previa) {
       : [['Itens alterados', resumo.alteracoes.length - resumo.notasConvertidas], ...(resumo.notasConvertidas ? [['Notas convertidas em C100 sem filhos', resumo.notasConvertidas]] : []), ['Itens incluídos', resumo.inclusoes.length], ...(!previa.linhas.some((l) => l.registro === 'C175') ? [['Notas incluídas', previa.notasNovas]] : [])]),
     ...(resumo.c100NfceIncluidos || resumo.c100NfceAlterados ? [['C100 incluídos', resumo.c100NfceIncluidos], ['C100 alterados', resumo.c100NfceAlterados]] : []),
     ...(servicos ? [['Complementos importados', resumo.complementos.length]] : []),
-    ...(previa.linhas.some((l) => l.registro === 'F100') ? [['Processos F111 vinculados', resumo.processosF111]] : []),
+    ...(resumo.processosNaLinha ? [['Processos vinculados na mesma linha', resumo.processosNaLinha]] : []),
     ...(resumo.conferidasComPendencia.length ? [['Linhas conferidas sem alteração', resumo.conferidasComPendencia.length]] : []),
     ['Vínculos de cadastro pendentes', resumo.cadastros.length], ['Linhas não importadas', resumo.recusadas.length],
   ], {
@@ -143,6 +143,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const [tipoFolha, setTipoFolha] = useState<TipoFolha>('Principal');
   const [folhasConfiguradas, setFolhasConfiguradas] = useState<Partial<Record<TipoFolha, FolhaConfigurada>>>({});
   const f100 = operacoes === 'F100';
+  const processoNaLinha = f100 ? 'F111' : operacoes === 'F120' ? 'F129' : undefined;
   const [confirmaInclusoes, setConfirmaInclusoes] = useState(false);
   const [paresVisiveis, setParesVisiveis] = useState(2);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
@@ -290,7 +291,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       const dados = salvo?.folha ?? lerFolhaPropria(pasta, nome);
       setFolha(dados);
       const camposDestino = camposDaFolha(tipo, dados.titulos.length);
-      if (f100) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
+      if (processoNaLinha) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
       setMapa(salvo?.mapa ?? mapaInicial(dados.titulos, escopoDaFolha(tipo), camposDestino));
     } catch (e) { setErro((e as Error).message); }
   };
@@ -361,7 +362,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     {!conclusao && previaAtiva && versao !== versaoPrevia && <p className="aviso erro" role="alert">Os dados mudaram. Volte ao mapeamento e gere uma nova prévia.</p>}
     {conclusao && resumoFinal && <>
       <h3>Importação concluída</h3>
-      {operacoes ? <p role="status">{conclusao.notasNovas} operação(ões) incluída(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumoFinal.complementos.length + resumoFinal.processosF111} processo(s) vinculado(s).</p>
+      {operacoes ? <p role="status">{conclusao.notasNovas} operação(ões) incluída(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumoFinal.complementos.length + resumoFinal.processosNaLinha} processo(s) vinculado(s).</p>
         : energia ? <p role="status">{conclusao.notasNovas} documento(s) incluído(s) · {resumoFinal.fretes.filter((l) => l.resultado === 'Alterar documento').length} documento(s) alterado(s) · {resumoFinal.complementos.length} complemento(s) importado(s).</p>
         : fretes ? <p role="status"><strong>{conclusao.notasNovas}</strong> frete(s) incluído(s) · <strong>{resumoFinal.fretes.filter((l) => l.resultado === 'Alterar frete').length}</strong> frete(s) alterado(s) · <strong>{resumoFinal.complementos.length}</strong> complemento(s) importado(s).</p>
         : cadastroPlanilha === '0500' ? <p role="status">{resumoFinal.inclusoes.length} conta(s) incluída(s) · {resumoFinal.alteracoes.length} conta(s) alterada(s).</p>
@@ -375,6 +376,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     </>}
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
       {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Um identificador vazio ou sem correspondência propõe uma inclusão. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
+        : processoNaLinha ? <p>Use uma linha por F120. Informe o Identificador do editor para alterar ou deixe-o em branco para propor inclusão. Mapeie número e origem do F129 na mesma linha do F120.</p>
         : operacoes ? <p>Use uma linha por {operacoes}. Para atualizar, informe o Identificador do editor da sessão atual. Deixe o identificador em branco para propor uma inclusão e confirme na prévia. Para vincular processos, mapeie a folha {tiposDisponiveis[1]} e repita o identificador ou o código de vínculo da operação nova.</p>
         : energia ? <p>Use uma linha por documento C500. Vincule as folhas C501 (PIS/Pasep), C505 (Cofins) e, se houver, C509 (processos) pela chave de acesso ou pela identificação do documento. Para incluir complementos, mantenha os pares de PIS e Cofins na mesma ordem. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Use uma linha por D100 na folha principal. Para incluir fretes com detalhamento tributário, mapeie também D101 (PIS/Pasep) e D105 (Cofins). Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
@@ -411,11 +413,11 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             const pasta = abrirPlanilhaPropria(await selecionado.arrayBuffer());
             setArquivo({ nome: selecionado.name, pasta });
             if (perfil) { setTipoFolha('Principal'); setFolhasConfiguradas({}); }
-            selecionarFolha(pasta, perfil ? pasta.SheetNames.find((n) => !(f100 && n.toUpperCase() === 'F111') && !tiposDisponiveis.some((tipo) => tipo !== 'Principal' && tipo === n.toUpperCase())) ?? pasta.SheetNames[0] : pasta.SheetNames[0], 'Principal');
+            selecionarFolha(pasta, perfil ? pasta.SheetNames.find((n) => n.toUpperCase() !== processoNaLinha && !tiposDisponiveis.some((tipo) => tipo !== 'Principal' && tipo === n.toUpperCase())) ?? pasta.SheetNames[0] : pasta.SheetNames[0], 'Principal');
           } catch (e) { setErro((e as Error).message); }
           finally { setLendo(false); }
         }} /></label>
-        {arquivo && perfil && !f100 && <label>Tipo de folha
+        {arquivo && perfil && !processoNaLinha && <label>Tipo de folha
           <select value={tipoFolha} onChange={(ev) => {
             const tipo = ev.currentTarget.value as TipoFolha;
             const salvo = folhasConfiguradas[tipo];
@@ -436,7 +438,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </label>}
         {folha && <span className="fraco">{folha.linhas.length} linha(s)</span>}
       </div>
-      {f100 && arquivo?.pasta.SheetNames.some((nome) => nome.toUpperCase() === 'F111') && <p className="aviso alerta">Se houver processos em uma folha F111 separada, transfira-os para as linhas dos respectivos F100 antes de importar.</p>}
+      {processoNaLinha && arquivo?.pasta.SheetNames.some((nome) => nome.toUpperCase() === processoNaLinha) && <p className="aviso alerta">Se houver processos em uma folha {processoNaLinha} separada, transfira-os para as linhas dos respectivos {operacoes} antes de importar.</p>}
       {folha && <>
         <div className="planilha-barra-mapeamentos">
           <label>Escolher mapeamentos salvos
@@ -448,7 +450,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               setAvisoMapa('');
               if (!modelo) return;
               const recuperado = aplicarMapeamentoNomeado(modelo, folha.titulos)
-                .map((id) => !f100 || campos.some((c) => c.id === id) ? id : '');
+                .map((id) => !processoNaLinha || campos.some((c) => c.id === id) ? id : '');
               setMapa(recuperado);
               const faltam = modelo.mapa.filter(Boolean).length - recuperado.filter(Boolean).length;
               setAvisoMapa(faltam ? `Mapeamento carregado. ${faltam} vínculo(s) ficaram sem coluna correspondente nesta folha.`
@@ -479,7 +481,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         {avisoMapa && <p role="status">{avisoMapa}</p>}
         <div className="participantes-lista planilha-grade-mapeamento"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
-          <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !f100 || !id.startsWith('F111.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
+          <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !processoNaLinha || !id.startsWith(processoNaLinha + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
             const i = mapa.indexOf(id);
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';
@@ -504,14 +506,14 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             </tr>;
           })}</tbody>
         </table></div>
-        {f100 && paresVisiveis < Math.floor(folha.titulos.length / 2) && <button onClick={() => setParesVisiveis((n) => n + 1)}>Mostrar campos de outro processo</button>}
+        {processoNaLinha && paresVisiveis < Math.floor(folha.titulos.length / 2) && <button onClick={() => setParesVisiveis((n) => n + 1)}>Mostrar campos de outro processo</button>}
         <label><input type="checkbox" checked={lembrar} onChange={(ev) => setLembrar(ev.currentTarget.checked)} /> Lembrar o mapeamento para este formato de planilha</label>
       </>}
     </section>}
     {previa && resumo && <>
       {totalLiberadas !== undefined && <p role="status">Cadastro salvo. Prévia reavaliada. {totalLiberadas} linha(s) sem pendências após a correção.</p>}
       <p role="status">
-        {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length + resumo.processosF111} processo(s) apto(s)</>
+        {operacoes ? <>{previa.notasNovas} operação(ões) nova(s) · {resumo.fretes.filter((l) => l.resultado === 'Alterar operação').length} alteração(ões) · {resumo.complementos.length + resumo.processosNaLinha} processo(s) apto(s)</>
           : cadastroPlanilha === '0500' ? <>{resumo.inclusoes.length} conta(s) nova(s) · {resumo.alteracoes.length} conta(s) a alterar</>
           : cadastroPlanilha === '0200' ? <>{resumo.inclusoes.length} item(ns) novo(s) · {resumo.alteracoes.length} item(ns) a alterar</>
           : cadastroPlanilha === '0150' ? <>{resumo.inclusoes.length} participante(s) novo(s) · {resumo.alteracoes.length} participante(s) a alterar</>
@@ -542,13 +544,13 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       {f100 && previa.pendencias > 0 && <p>Ignorar só se aplica a vínculos de cadastro. Corrija os dados obrigatórios, processos ou o destino para tornar a linha apta.</p>}
       {!linhas.length && <p>Nenhuma linha nesta categoria.</p>}
       <div className="participantes-lista"><table>
-        <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : cadastroPlanilha === '0500' ? 'Conta / código · data · referencial' : f100 ? 'Identificador / processos novos' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : f100 ? 'Tratamento de pendências' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+        <thead><tr><th>Linha</th><th>{cadastroPlanilha === '0150' ? 'Participante / código' : cadastroPlanilha === '0200' ? 'Descrição / código do item' : cadastroPlanilha === '0500' ? 'Conta / código · data · referencial' : processoNaLinha ? 'Identificador / processos novos' : 'Nota / item'}</th><th>{filtro === 'Pendência' ? 'Ação a realizar' : f100 ? 'Tratamento de pendências' : 'Ação'}</th><th>Resultado</th><th>Detalhe</th></tr></thead>
         <tbody>{linhas.slice(paginaAtual * TAMANHO_PAGINA, (paginaAtual + 1) * TAMANHO_PAGINA).map((l, i) => <tr key={i}>
           <td>{l.folha && <>{l.folha} · </>}{(l.linhaExcel ?? l.linha) || '—'}</td><td>{l.nota || (f100 ? '—' : '')} / {l.item || (f100 ? '—' : l.registro || '—')}</td>
           <td>{!!l.linha && (l.erro || !!l.cadastros?.length ? <select aria-label={'Ação a realizar na linha ' + l.linha}
             value={tratamentos[l.linha]?.acao ?? 'corrigir'} onChange={(ev) => definirAcao([l], ev.currentTarget.value as AcaoPendencia)}>
             {Object.entries(ACOES_PENDENCIA).map(([id, nome]) => <option key={id} value={id} disabled={f100 && id === 'ignorar' && !pendenciasIgnoraveis.includes(l)}>{nome}</option>)}
-          </select> : f100 ? null : <select aria-label={'Ação da linha ' + l.linha} value={l.acao} onChange={(ev) => {
+          </select> : processoNaLinha ? null : <select aria-label={'Ação da linha ' + l.linha} value={l.acao} onChange={(ev) => {
             const acao = ev.currentTarget.value as Acao;
             setAcoes((anterior) => ({ ...anterior, [l.linha]: acao }));
             setPagina(0);

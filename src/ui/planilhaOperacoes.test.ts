@@ -55,16 +55,15 @@ it('inclui operação e processo, altera pelo identificador exportado e preserva
 
 it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   const e = sessao();
-  const cabecalho = ['cnpj', 'periodo', 'Vínculo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
-    'F120.VL_OPER_DEP', 'F120.PARC_OPER_NAO_BC_CRED', 'F120.CST_PIS', 'F120.ALIQ_PIS', 'F120.CST_COFINS', 'F120.ALIQ_COFINS'];
-  const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, 'DEP-1', '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6']);
-  const p = folhaDoRegistro('F120', 'F129', ['cnpj', 'periodo', 'Vínculo', 'F129.NUM_PROC', 'F129.IND_PROC'], [...destino, 'DEP-1', 'P0001', '1']);
-  const previa = prepararPlanilhaOperacoes([f, p], [e], {}, {}, 'F120');
+  const cabecalho = ['cnpj', 'periodo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
+    'F120.VL_OPER_DEP', 'F120.PARC_OPER_NAO_BC_CRED', 'F120.CST_PIS', 'F120.ALIQ_PIS', 'F120.CST_COFINS', 'F120.ALIQ_COFINS', 'F129.NUM_PROC', 'F129.IND_PROC', 'Número do processo 2', 'Origem do processo 2'];
+  const f = folhaDoRegistro('F120', 'Principal', cabecalho, [...destino, '09', '01', '1', '100', '20', '50', '1,65', '50', '7,6', 'P0001', '1', 'P0002', '1']);
+  const previa = prepararPlanilhaOperacoes([f], [e], {}, {}, 'F120');
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
   previa.aplicar();
   const [r] = listar(e, 'F120');
   expect([get(r, 'VL_BC_PIS'), get(r, 'VL_PIS'), get(r, 'VL_COFINS')]).toEqual(['80', '1,32', '6,08']);
-  expect(listar(e, 'F129')).toHaveLength(1);
+  expect(listar(e, 'F129').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
   const identificador = idLinha(linhasDe(e, 'imobDepreciacao')[0]);
   const nova = ['cnpj', 'periodo', 'Identificador do editor', 'F120.DESC_BEM_IMOB', 'F120.VL_OPER_DEP'];
   const gerar = (encargo: string) => prepararPlanilhaOperacoes([
