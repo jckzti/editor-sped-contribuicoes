@@ -58,6 +58,7 @@ interface Opcoes {
   blocoA?: Registro[];
   m200?: Record<string, string>;
   bloco1?: Registro[];
+  receitasBlocoM?: Registro[];
   extraC010?: Registro[];
   incTrib?: string;
 }
@@ -74,7 +75,7 @@ function escrituracao(o: Opcoes): Escrituracao {
     r('C001', { IND_MOV: '0' }, r('C010', { CNPJ: '11111111000191', IND_ESCRI: '2' }, ...(o.notas ?? []), ...(o.extraC010 ?? []))),
     r('D001', { IND_MOV: o.blocoD ? '0' : '1' }, ...(o.blocoD ? [r('D010', { CNPJ: '11111111000191' }, ...o.blocoD)] : [])),
     r('F001', { IND_MOV: o.blocoF ? '0' : '1' }, ...(o.blocoF ? [r('F010', { CNPJ: '11111111000191' }, ...o.blocoF)] : [])),
-    r('M001', { IND_MOV: '0' }, r('M200', m200Campos), r('M600', m200Campos)),
+    r('M001', { IND_MOV: '0' }, r('M200', m200Campos), r('M600', m200Campos), ...(o.receitasBlocoM ?? [])),
     r('1001', { IND_MOV: o.bloco1?.length ? '0' : '1' }, ...(o.bloco1 ?? [])),
   );
   const e: Escrituracao = {
@@ -769,20 +770,43 @@ describe('achado 19: chave repetida no bloco M', () => {
     expect(res.avisos.some((x) => x.codigo === 'CHAVE_REPETIDA_CONSOLIDADA' && /M100 do crédito 101/.test(x.mensagem))).toBe(true);
   });
 
-  it('M410 da mesma natureza com contas diferentes (chave válida pelo guia) e M400 do mesmo CST com contas diferentes: recusa', () => {
-    const e = escrituracao({ notas: [nota('1', '2', item('06', '1000', '5102', { COD_NAT: 'N1' }))] });
-    const m400 = r('M400', { CST_PIS: '06', VL_TOT_REC: '1000', COD_CTA: '1.1' }, r('M410', { NAT_REC: '403', VL_REC: '600', COD_CTA: '3.1' }), r('M410', { NAT_REC: '403', VL_REC: '400', COD_CTA: '3.2' }));
-    inserirFilho(listar(e, 'M001')[0], m400);
-    const texto0 = escreverTexto(e);
+  it('consolida as contas do mesmo CST e natureza e preserva os valores de outras naturezas', () => {
+    const receitasBlocoM = [PIS, COFINS].flatMap((t) => [
+      r(t.M400, { [`CST_${t.sfx}`]: '06', VL_TOT_REC: '600', COD_CTA: '1.1' },
+        r(t.M410, { NAT_REC: '403', VL_REC: '600', COD_CTA: '3.1' })),
+      r(t.M400, { [`CST_${t.sfx}`]: '06', VL_TOT_REC: '400', COD_CTA: '1.2' },
+        r(t.M410, { NAT_REC: '403', VL_REC: '250', COD_CTA: '3.2' }),
+        r(t.M410, { NAT_REC: '404', VL_REC: '150', COD_CTA: '3.3' })),
+    ]);
+    const e = escrituracao({ receitasBlocoM, notas: [nota('1', '2',
+      item('06', '600', '5102', { COD_NAT: 'N1' }),
+      item('06', '250', '5102', { COD_NAT: 'N2' }),
+      item('06', '150', '5102', { COD_NAT: 'N3' }),
+    )] });
+    const [res] = recalcularApuracao([e], cfgP());
+    expect(res.recalculada).toBe(true);
+    for (const t of [PIS, COFINS]) {
+      const pais = listar(e, t.M400);
+      expect(pais).toHaveLength(1);
+      expect(get(pais[0], 'COD_CTA')).toBe('');
+      expect(c(pais[0], 'VL_TOT_REC')).toBe(100000);
+      expect(listar(e, t.M410).map((filho) => [get(filho, 'NAT_REC'), c(filho, 'VL_REC'), get(filho, 'COD_CTA')]))
+        .toEqual([['403', 85000, ''], ['404', 15000, '']]);
+    }
+    const texto = escreverTexto(e);
+    expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+    expect(escreverTexto(e)).toBe(texto);
+  });
+
+  it('preserva a recusa para a mesma natureza com descrições diferentes', () => {
+    const e = escrituracao({ notas: [nota('1', '2', item('06', '1000', '5102'))] });
+    inserirFilho(listar(e, 'M001')[0], r('M400', { CST_PIS: '06', VL_TOT_REC: '1000' },
+      r('M410', { NAT_REC: '403', VL_REC: '600', COD_CTA: '3.1', DESC_COMPL: 'Receita A' }),
+      r('M410', { NAT_REC: '403', VL_REC: '400', COD_CTA: '3.2', DESC_COMPL: 'Receita B' })));
+    const antes = escreverTexto(e);
     const [res] = recalcularApuracao([e], cfgP());
     expect(res.recalculada).toBe(false);
-    expect(res.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/natureza 403 com conta ou descrição diferentes/);
-    expect(escreverTexto(e)).toBe(texto0);
-    const e2 = escrituracao({ notas: [nota('1', '2', item('06', '1000', '5102'))] });
-    inserirFilho(listar(e2, 'M001')[0], r('M400', { CST_PIS: '06', VL_TOT_REC: '600', COD_CTA: '1.1' }));
-    inserirFilho(listar(e2, 'M001')[0], r('M400', { CST_PIS: '06', VL_TOT_REC: '400', COD_CTA: '1.2' }));
-    const [r2] = recalcularApuracao([e2], cfgP());
-    expect(r2.recalculada).toBe(false);
-    expect(r2.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/contas contábeis diferentes/);
+    expect(res.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/natureza 403 com descrições diferentes/);
+    expect(escreverTexto(e)).toBe(antes);
   });
 });

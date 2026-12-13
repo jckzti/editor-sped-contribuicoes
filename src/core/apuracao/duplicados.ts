@@ -10,12 +10,9 @@
  *   repetidos são consolidados (ajustes M110 manuais e crédito diferido somados) com aviso.
  * - M105/M505: "um registro M105 para cada CST" do tipo de crédito → NAT_BC_CRED + CST
  *   repetidos sob o mesmo M100 são refeitos num só pelo recálculo (registro todo derivado); avisa.
- * - M400/M800: um por CST (é o que o PVA gera). Mesmo CST com a mesma conta → consolidado
- *   (refeito dos documentos); com contas diferentes o motor não sabe dividir a receita por
- *   conta → recusa.
- * - M410/M810: NAT_REC + COD_CTA + DESC_COMPL. Mesma natureza com conta ou descrição
- *   diferentes é legítimo, mas o motor agrupa só por natureza → recusa. Chave inteira
- *   repetida → consolidada (refeita) com aviso.
+ * - M400/M800: refeitos por CST, com conta em branco.
+ * - M410/M810: refeitos por natureza, com conta em branco. Descrições diferentes
+ *   para a mesma natureza continuam exigindo revisão.
  */
 import { paraEscala } from '../dec';
 import { filhosDe, get, inserirFilho, listar, removerRegistro, type Aviso, type Escrituracao, type Registro } from '../modelo';
@@ -43,20 +40,15 @@ export function recusasChaveRepetida(e: Escrituracao, t: Tributo): Aviso[] {
       }
     }
   }
-  for (const g of grupos(listar(e, t.M400), (r) => get(r, `CST_${t.sfx}`))) {
-    const contas = [...new Set(g.map((r) => get(r, 'COD_CTA')))];
-    if (contas.length > 1) {
-      erro(`há ${g.length} ${t.M400} do CST ${get(g[0], `CST_${t.sfx}`)} com contas contábeis diferentes (${contas.join(', ')}); o motor não sabe dividir a receita por conta.`);
-    }
-  }
+  const porCst = new Map<string, Registro[]>();
   for (const m400 of listar(e, t.M400)) {
-    for (const g of grupos(filhosDe(m400, t.M410), (r) => get(r, 'NAT_REC'))) {
-      const chaves = new Set(g.map((r) => `${get(r, 'COD_CTA')}|${get(r, 'DESC_COMPL')}`));
-      if (chaves.size > 1) {
-        erro(
-          `o ${t.M400} do CST ${get(m400, `CST_${t.sfx}`)} tem ${g.length} ${t.M410} da natureza ${get(g[0], 'NAT_REC')} com conta ou descrição diferentes ` +
-            `(chave do guia: NAT_REC + COD_CTA + DESC_COMPL). É válido, mas o motor agrupa a receita só pela natureza e juntaria as linhas.`,
-        );
+    const cst = get(m400, `CST_${t.sfx}`);
+    for (const filho of filhosDe(m400, t.M410)) agrupar(porCst, cst, filho);
+  }
+  for (const [cst, filhos] of porCst) {
+    for (const g of grupos(filhos, (r) => get(r, 'NAT_REC'))) {
+      if (new Set(g.map((r) => get(r, 'DESC_COMPL'))).size > 1) {
+        erro(`o CST ${cst} tem ${g.length} ${t.M410} da natureza ${get(g[0], 'NAT_REC')} com descrições diferentes; o motor não sabe dividir a receita por descrição.`);
       }
     }
   }
@@ -69,7 +61,7 @@ export function recusasChaveRepetida(e: Escrituracao, t: Tributo): Aviso[] {
  */
 export function consolidarChaveRepetida(e: Escrituracao, t: Tributo, avisos: Aviso[]): void {
   const avisar = (m: string) =>
-    avisos.push({ nivel: 'alerta', codigo: 'CHAVE_REPETIDA_CONSOLIDADA', mensagem: `${t.nome}: ${m} O leiaute não admite chave repetida; foram consolidados em um só registro. Confira.` });
+    avisos.push({ nivel: 'alerta', codigo: 'CHAVE_REPETIDA_CONSOLIDADA', mensagem: `${t.nome}: ${m} Os registros foram consolidados durante o recálculo. Confira.` });
   const s = t.sfx;
 
   // M210/M610: soma os ajustes e diferimentos informados e junta os filhos (M215/M220/M230)
@@ -115,13 +107,20 @@ export function consolidarChaveRepetida(e: Escrituracao, t: Tributo, avisos: Avi
     }
   }
 
-  // M400/M800 do mesmo CST e mesma conta; M410/M810 com a chave inteira repetida: refeitos dos documentos
+  // M400/M800 por CST e M410/M810 por natureza, com contas ignoradas
   for (const g of grupos(listar(e, t.M400), (r) => get(r, `CST_${s}`))) {
-    for (const r of g.slice(1)) removerRegistro(r);
+    const [fica, ...sobram] = g;
+    for (const r of sobram) {
+      for (const filho of filhosDe(r, t.M410)) {
+        removerRegistro(filho);
+        inserirFilho(fica, filho);
+      }
+      removerRegistro(r);
+    }
     avisar(`havia ${g.length} ${t.M400} do CST ${get(g[0], `CST_${s}`)} (receita refeita dos documentos).`);
   }
   for (const m400 of listar(e, t.M400)) {
-    for (const g of grupos(filhosDe(m400, t.M410), (r) => `${get(r, 'NAT_REC')}|${get(r, 'COD_CTA')}|${get(r, 'DESC_COMPL')}`)) {
+    for (const g of grupos(filhosDe(m400, t.M410), (r) => `${get(r, 'NAT_REC')}|${get(r, 'DESC_COMPL')}`)) {
       for (const r of g.slice(1)) removerRegistro(r);
       avisar(`havia ${g.length} ${t.M410} da natureza ${get(g[0], 'NAT_REC')} no CST ${get(m400, `CST_${s}`)} (receita refeita dos documentos).`);
     }

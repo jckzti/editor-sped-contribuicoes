@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 121;
+export const VERSAO_TOUR = 122;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  122: { resumo: 'O recálculo consolida receitas não tributadas por CST e natureza, com conta contábil em branco.', passos: ['receitas-nao-tributadas'] },
   121: { resumo: 'O cálculo do 0111 desconsidera as devoluções de compra.', passos: ['rateio'] },
   120: { resumo: 'O botão Recalcular 0111 mostra uma proposta antes de gravar e separa a operação do recálculo do Bloco M.', passos: ['rateio'] },
   119: { resumo: 'Rateio (0111) permite incluir o registro ausente em períodos com rateio proporcional e editar os valores existentes.', passos: ['rateio'] },
