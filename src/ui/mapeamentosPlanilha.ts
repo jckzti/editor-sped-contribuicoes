@@ -11,7 +11,7 @@ const CHAVE_MAPEAMENTOS = 'sped:mapeamentos-nomeados-c100-c170';
 const chave = (escopo: string) => escopo ? 'sped:mapeamentos-nomeados-' + escopo : CHAVE_MAPEAMENTOS;
 
 export function atualizarMapaSalvo<T>(mapa: T[], escopo: string) {
-  return mapa.map((id) => id === 'acao' || (escopo === 'operacoes-principal' && id === 'vinculo') ? '' : id);
+  return mapa.map((id) => id === 'acao' || ((escopo === 'operacoes-principal' || escopo === 'depreciacao-principal') && id === 'vinculo') ? '' : id);
 }
 
 export function lerMapeamentosNomeados(escopo = '', campos = CAMPOS_PLANILHA): MapeamentoNomeado[] {
@@ -19,7 +19,8 @@ export function lerMapeamentosNomeados(escopo = '', campos = CAMPOS_PLANILHA): M
   try {
     const dados: unknown = JSON.parse(localStorage.getItem(chave(escopo)) ?? '[]');
     if (!Array.isArray(dados)) return [];
-    const campoValido = (id: string) => ids.has(id) || (escopo === 'operacoes-principal' && /^F111\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id));
+    const campoValido = (id: string) => ids.has(id) || (escopo === 'operacoes-principal' && /^F111\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id)) ||
+      (escopo === 'depreciacao-principal' && /^F129\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id));
     return dados.map((m) => Array.isArray(m?.mapa) ? { ...m, mapa: atualizarMapaSalvo(m.mapa, escopo) } : m).filter((m): m is MapeamentoNomeado => m &&
       typeof m.id === 'string' && typeof m.nome === 'string' &&
       Array.isArray(m.titulos) && m.titulos.every((t: unknown) => typeof t === 'string') &&
