@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
-import { get, listar } from '../core/modelo';
+import { get, inserirFilho, listar, novoRegistro } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { gravarRateio, incluirRateio, prepararValoresRateio, TelaRateio } from './TelaRateio';
+import { gravarPropostas0111, gravarRateio, incluirRateio, prepararProposta0111, prepararValoresRateio, TelaRateio } from './TelaRateio';
 
 function escrituracao(inicio: string, fim: string) {
   return lerSped(new TextEncoder().encode([
@@ -41,7 +41,7 @@ it('abre o primeiro período com 0111 e mostra a edição e o resumo em vez da g
   ].join('\n')), 'janeiro.txt');
   const fevereiro = escrituracao('01022025', '28022025');
   const html = renderToStaticMarkup(createElement(TelaRateio, {
-    escrituracoes: [semRateio, fevereiro], versao: 0, mudou: () => {}, aoRecalcular: () => true, criterioDaEmpresa: () => 'ajustar-pelo-delta' as const,
+    escrituracoes: [semRateio, fevereiro], versao: 0, mudou: () => {}, criterioDaEmpresa: () => 'ajustar-pelo-delta' as const,
   }));
   expect(html).toContain('value="' + fevereiro.id + '" selected=""');
   expect(html).toContain('Receita bruta do período');
@@ -64,7 +64,7 @@ function semRegistro0111(metodo: string) {
 it('oferece inclusão e grava um 0111 sob o 0110 proporcional, sem duplicar e com desfazer', () => {
   const e = semRegistro0111('2');
   const html = renderToStaticMarkup(createElement(TelaRateio, {
-    escrituracoes: [e], versao: 0, mudou: () => {}, aoRecalcular: () => true,
+    escrituracoes: [e], versao: 0, mudou: () => {},
   }));
   expect(html).toContain('Incluir 0111');
   expect(listar(e, '0111')).toHaveLength(0);
@@ -80,5 +80,40 @@ it('oferece inclusão e grava um 0111 sob o 0110 proporcional, sem duplicar e co
 it('recusa inclusão quando o 0110 indica apropriação direta', () => {
   const e = semRegistro0111('1');
   expect(() => incluirRateio(e, ['10', '0', '0', '0'])).toThrow(/rateio proporcional/);
+  expect(listar(e, '0111')).toHaveLength(0);
+});
+
+it('propõe receitas tributadas e cumulativas e grava somente 0111 após confirmação', () => {
+  const e = semRegistro0111('2');
+  const bloco = novoRegistro('C001', { IND_MOV: '0' });
+  const estab = novoRegistro('C010', { CNPJ: e.cnpj });
+  const nota = novoRegistro('C100', { IND_OPER: '1', COD_SIT: '00', NUM_DOC: '10' });
+  const m = novoRegistro('M200', { VL_TOT_CONT_NC_PER: '33' });
+  inserirFilho(e.raiz, bloco);
+  inserirFilho(e.raiz, m);
+  inserirFilho(bloco, estab);
+  inserirFilho(estab, nota);
+  for (const [pis, cofins, valor] of [['1,65', '7,6', '100,25'], ['0,65', '3', '50,05']]) {
+    inserirFilho(nota, novoRegistro('C170', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', ALIQ_PIS: pis, ALIQ_COFINS: cofins, VL_ITEM: valor }));
+  }
+  const registro0001 = listar(e, '0001')[0];
+  const cadastro = novoRegistro('0140', { CNPJ: e.cnpj });
+  inserirFilho(registro0001, cadastro);
+  inserirFilho(cadastro, novoRegistro('0150', { COD_PART: 'P1', COD_PAIS: '1058' }));
+  const servicos = novoRegistro('A001', { IND_MOV: '0' });
+  const estabelecimentoServicos = novoRegistro('A010', { CNPJ: e.cnpj });
+  const notaServico = novoRegistro('A100', { IND_OPER: '1', COD_SIT: '00', NUM_DOC: '20', COD_PART: 'P1' });
+  inserirFilho(e.raiz, servicos);
+  inserirFilho(servicos, estabelecimentoServicos);
+  inserirFilho(estabelecimentoServicos, notaServico);
+  inserirFilho(notaServico, novoRegistro('A170', { CST_PIS: '01', CST_COFINS: '01', ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6', VL_ITEM: '25' }));
+  const anterior = m.campos.slice();
+  const proposta = prepararProposta0111(e);
+  expect(proposta.valores).toMatchObject({ REC_BRU_NCUM_TRIB_MI: '125,25', REC_BRU_CUM: '50,05', REC_BRU_TOTAL: '175,3' });
+  expect(listar(e, '0111')).toHaveLength(0);
+  gravarPropostas0111([proposta]);
+  expect(listar(e, '0111')).toHaveLength(1);
+  expect(m.campos).toEqual(anterior);
+  desfazer();
   expect(listar(e, '0111')).toHaveLength(0);
 });

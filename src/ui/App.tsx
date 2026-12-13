@@ -75,7 +75,7 @@ export interface AvisoDownload extends ResultadoDownload {
 }
 
 /** O que fazer depois de confirmar os critérios (a rotina abriu no lugar desta ação). */
-type AcaoPosCriterios = { tipo: 'recalcular'; origem?: 'rateio' } | { tipo: 'baixar'; ids: string[] };
+type AcaoPosCriterios = { tipo: 'recalcular' } | { tipo: 'baixar'; ids: string[] };
 
 export function App() {
   const s = useSessao();
@@ -235,19 +235,18 @@ export function App() {
   );
 
   /** "Recalcular apuração": com critério pendente, abre a rotina no lugar. Devolve se recalculou. */
-  const recalcularOuPedirCriterios = useCallback((origem?: 'rateio'): boolean => {
+  const recalcularOuPedirCriterios = useCallback((): boolean => {
     if (criteriosPendentes(s.sessao.config, s.sessao.escrituracoes).length) {
-      abrirCriterios('Para recalcular a apuração, escolha antes os critérios abaixo.', { tipo: 'recalcular', origem });
+      abrirCriterios('Para recalcular a apuração, escolha antes os critérios abaixo.', { tipo: 'recalcular' });
       return false;
     }
     const r = s.recalcularApuracao();
     if (faltouCriterio(r)) {
-      abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular', origem });
+      abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
       return false;
     }
     if (r.some((m) => m.apuracao?.recalculada === false)) {
       setSubabaApuracao('mensagens');
-      if (origem === 'rateio') mudarPrefs({ aba: 'apuracao' });
     }
     return r.some((m) => m.apuracao?.recalculada);
   }, [s, abrirCriterios, mudarPrefs]);
@@ -258,12 +257,11 @@ export function App() {
     setAcaoPendente(null);
     if (acaoPendente.tipo === 'recalcular') {
       try {
-        recalcularOuPedirCriterios(acaoPendente.origem);
+        recalcularOuPedirCriterios();
         setErroApuracao(null);
       } catch (err) {
         setErroApuracao((err as Error)?.message ?? String(err));
         setSubabaApuracao('mensagens');
-        if (acaoPendente.origem === 'rateio') mudarPrefs({ aba: 'apuracao' });
       }
     } else {
       const ids = new Set(acaoPendente.ids);
@@ -284,10 +282,7 @@ export function App() {
     setRotina(null);
     if (acao) {
       setSubabaApuracao('bloco-m');
-      if (acao.tipo === 'recalcular') {
-        if (acao.origem === 'rateio') setSubabaConfiguracoes('rateio');
-        else mudarPrefs({ aba: 'apuracao' });
-      }
+      if (acao.tipo === 'recalcular') mudarPrefs({ aba: 'apuracao' });
       setAcaoPendente(acao);
     }
   };
@@ -593,18 +588,7 @@ export function App() {
             {subabaConfiguracoes === 'regime'
               ? <TelaRegimeApuracao escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} />
               : subabaConfiguracoes === 'rateio'
-                ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} criterioDaEmpresa={(cnpj) => criteriosDe(config, cnpj).receitaBruta0111} aoRecalcular={() => {
-                  try {
-                    setErroApuracao(null);
-                    setSubabaApuracao('bloco-m');
-                    return recalcularOuPedirCriterios('rateio');
-                  } catch (motivo) {
-                    setErroApuracao((motivo as Error).message);
-                    setSubabaApuracao('mensagens');
-                    mudarPrefs({ aba: 'apuracao' });
-                    return false;
-                  }
-                }} />
+                ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} criterioDaEmpresa={(cnpj) => criteriosDe(config, cnpj).receitaBruta0111} />
                 : <section data-tour="criterios-formulario">
                 {rotina ? <CriteriosApuracao
                   escrituracoes={escrituracoes}
