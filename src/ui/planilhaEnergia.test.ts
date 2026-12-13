@@ -37,12 +37,12 @@ function complemento(reg: 'C501' | 'C505') {
     [...ident, '98', '50', '', '0', '0', '0']);
 }
 
-it('importa C500, C501 e C505 mapeados na mesma linha e recusa um complemento inválido', () => {
+it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um complemento inválido', () => {
   const e = sessao();
   const cabecalho = principal().folha;
   const pis = complemento('C501').folha;
   const cofins = complemento('C505').folha;
-  const titulos = [...cabecalho.titulos, ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length)];
+  const titulos = [...cabecalho.titulos, ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length), 'C509.NUM_PROC', 'C509.IND_PROC'];
   const dados = [...cabecalho.linhas[0].campos, ...pis.linhas[0].campos.slice(ids.length)];
   const valoresCofins = cofins.linhas[0].campos.slice(ids.length);
   const invalida = folha('Principal', titulos, [...dados, 'inválido', ...valoresCofins.slice(1)]);
@@ -51,12 +51,18 @@ it('importa C500, C501 e C505 mapeados na mesma linha e recusa um complemento in
   recusada.aplicar(true);
   expect(listar(e, 'C500')).toHaveLength(0);
 
-  const previa = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins])], [e]);
+  const semReferencia = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'AUSENTE', '1'])], [e]);
+  expect(semReferencia.linhas.find((l) => l.registro === 'C509')?.detalhe).toMatch(/1010 ou 1020/);
+  semReferencia.aplicar(true);
+  expect(listar(e, 'C500')).toHaveLength(0);
+
+  const previa = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'P0001', '1'])], [e]);
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
-  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2]]);
+  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2], ['C509', 2]]);
   previa.aplicar();
   const [doc] = listar(e, 'C500');
-  expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505']);
+  expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505', 'C509']);
+  expect(get(listar(e, 'C509')[0], 'NUM_PROC')).toBe('P0001');
   expect([get(doc, 'VL_PIS'), get(doc, 'VL_COFINS')]).toEqual(['0,83', '3,8']);
   desfazer();
 });

@@ -51,9 +51,9 @@ Em **Itens de Nota (C170)**, **Importar planilha própria** pode mapear automati
 
 Em **Serviços (A100)**, o mesmo botão importa A100, A170 e, quando houver, A110, A111 e A120 na mesma linha da folha **Principal**. Informe cada complemento uma vez por nota. Se o arquivo tiver folhas separadas para os complementos, use **Tipo de folha**.
 
-Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Use **Tipo de folha** para trazer C509 ou complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
+Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Mapeie também o processo C509 na mesma linha, quando houver. Use **Tipo de folha** para complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
 
-Em **Fretes (D100)**, **Importar planilha própria** permite mapear D100, D101 e D105 na mesma linha da folha **Principal**. Use **Tipo de folha** para mapear D111 ou complementos D101 e D105 que estejam em folhas separadas. O valor total do D100 é arredondado para duas casas decimais. Confira na prévia o pareamento de D101 e D105 por natureza do frete, independentemente da ordem na planilha.
+Em **Fretes (D100)**, **Importar planilha própria** permite mapear D100, D101 e D105 na mesma linha da folha **Principal**. Mapeie também o processo D111 na mesma linha, quando houver. Use **Tipo de folha** se os complementos estiverem em folhas separadas. O valor total do D100 é arredondado para duas casas decimais. Confira na prévia o pareamento de D101 e D105 por natureza do frete, independentemente da ordem na planilha.
 
 Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Um identificador vazio ou sem correspondência propõe inclusão, que precisa de confirmação na prévia. Informe os números e as origens dos processos F111 na mesma linha do F100.
 

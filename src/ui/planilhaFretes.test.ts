@@ -38,25 +38,31 @@ function parcela(reg: 'D101' | 'D105', ...naturezas: string[]) {
     [...ident, n, '50,00', '50', '07', '50', reg === 'D101' ? '1,65' : '7,60', reg === 'D101' ? '0,83' : '3,80']));
 }
 
-it('mapeia e grava D100, D101 e D105 da mesma linha do Excel', () => {
+it('mapeia e grava D100, D101, D105 e D111 da mesma linha do Excel', () => {
   const e = sessao();
   const pis = parcela('D101', '2');
   const cofins = parcela('D105', '2');
-  const titulos = [...principal, ...pis.folha.titulos.slice(ids.length), ...cofins.folha.titulos.slice(ids.length)];
+  const titulos = [...principal, ...pis.folha.titulos.slice(ids.length), ...cofins.folha.titulos.slice(ids.length), 'D111.NUM_PROC', 'D111.IND_PROC'];
   const dadosPis = pis.folha.linhas[0].campos.slice(ids.length);
   const dadosCofins = cofins.folha.linhas[0].campos.slice(ids.length);
-  const origem = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins]);
+  const processoInvalido = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'AUSENTE', '1']);
+  const recusada = prepararPlanilhaFretes([processoInvalido], [e]);
+  expect(recusada.linhas.find((l) => l.registro === 'D111')?.detalhe).toMatch(/1010 ou 1020/);
+  recusada.aplicar(true);
+  expect(listar(e, 'D100')).toHaveLength(0);
+
+  const origem = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, ...dadosCofins, 'P0001', '1']);
   const previa = prepararPlanilhaFretes([origem], [e]);
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
-  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['D100', 2], ['D101', 2], ['D105', 2]]);
+  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['D100', 2], ['D101', 2], ['D105', 2], ['D111', 2]]);
   previa.aplicar();
-  expect(listar(e, 'D100')[0].filhos.map((r) => [r.reg, get(r, 'IND_NAT_FRT')])).toEqual([['D101', '2'], ['D105', '2']]);
+  expect(listar(e, 'D100')[0].filhos.map((r) => [r.reg, get(r, r.reg === 'D111' ? 'NUM_PROC' : 'IND_NAT_FRT')])).toEqual([['D101', '2'], ['D105', '2'], ['D111', 'P0001']]);
 
   const invalida = folha('Principal', titulos, [...dadosPrincipal, ...dadosPis, 'inválido', ...dadosCofins.slice(1)]);
   const revisao = prepararPlanilhaFretes([invalida], [e]);
   expect(revisao.pendencias).toBeGreaterThan(0);
   revisao.aplicar(true);
-  expect(listar(e, 'D100')[0].filhos).toHaveLength(2);
+  expect(listar(e, 'D100')[0].filhos).toHaveLength(3);
   desfazer();
 });
 
