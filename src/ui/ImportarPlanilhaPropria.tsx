@@ -146,14 +146,14 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const processoNaLinha = operacoes ? FILHOS_OPERACAO[operacoes] : undefined;
   const [confirmaInclusoes, setConfirmaInclusoes] = useState(false);
   const [paresVisiveis, setParesVisiveis] = useState(2);
-  const processoMapeavel = processoNaLinha ?? (tipoFolha === 'Principal' ? fretes ? 'D111' : energia ? 'C509' : undefined : undefined);
+  const processoMapeavel = processoNaLinha ?? (tipoFolha === 'Principal' ? fretes ? 'D111' : energia ? 'C509' : servicos ? 'A111' : undefined : undefined);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
   const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? nfceComC100 ? 'nfce-c100-c175' : 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
   const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => (operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
     : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia, colunas)
     : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete, colunas)
-    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? nfceComC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
+    : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico, colunas) : nfce ? nfceComC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
@@ -292,7 +292,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       const dados = salvo?.folha ?? lerFolhaPropria(pasta, nome);
       setFolha(dados);
       const camposDestino = camposDaFolha(tipo, dados.titulos.length);
-      if (processoNaLinha || fretes || energia) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
+      if (processoNaLinha || fretes || energia || servicos) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
       setMapa(salvo?.mapa ?? mapaInicial(dados.titulos, escopoDaFolha(tipo), camposDestino));
     } catch (e) { setErro((e as Error).message); }
   };
@@ -379,7 +379,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : operacoes ? <p>Use uma linha por {operacoes}. Um Identificador do editor localizado neste estabelecimento e período propõe alteração. Um identificador vazio ou sem correspondência propõe inclusão. Mapeie número e origem do {processoNaLinha} na mesma linha do {operacoes}.</p>
         : energia ? <p>Na folha Principal, mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie um par de número e origem C509 para cada processo nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Na folha Principal, mapeie D100, D101 (PIS/Pasep) e D105 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie um par de número e origem D111 para cada processo nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Mantenha a chave do CT-e como texto.</p>
-        : servicos ? <p>Na folha Principal, mapeie os dados da nota (A100) e do item (A170) na mesma linha. Se a nota tiver mais de um item, repita os dados do A100 e informe um número diferente para cada item. Para notas canceladas, use uma linha sem itens. Mapeie A110, A111 e A120 na mesma linha quando houver. Informe cada complemento uma vez por nota. Para complementos em folhas separadas, use Tipo de folha. Mantenha a chave da NFS-e como texto.</p>
+        : servicos ? <p>Na folha Principal, mapeie os dados da nota (A100) e do item (A170) na mesma linha. Se a nota tiver mais de um item, repita os dados do A100 e informe um número diferente para cada item. Para notas canceladas, use uma linha sem itens. Mapeie A110, A111 e A120 na mesma linha quando houver. Use um par de número e origem para cada processo A111. Informe cada complemento uma vez por nota. Para complementos em folhas separadas, use Tipo de folha. Mantenha a chave da NFS-e como texto.</p>
         : cadastroPlanilha === '0500' ? <p>Use uma linha por conta. Informe o CNPJ de um estabelecimento da escrituração, o período, o código e a data de inclusão ou alteração. Repita também o código referencial para atualizar uma conta que já o possui.</p>
         : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
         : cadastroPlanilha === '0150' ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>

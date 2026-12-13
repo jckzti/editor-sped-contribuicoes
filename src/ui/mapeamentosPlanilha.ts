@@ -23,7 +23,8 @@ export function lerMapeamentosNomeados(escopo = '', campos = CAMPOS_PLANILHA): M
       (escopo === 'depreciacao-principal' && /^F129\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id)) ||
       (escopo === 'aquisicao-principal' && /^F139\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id)) ||
       (escopo === 'fretes-principal' && /^D111\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id)) ||
-      (escopo === 'energia-principal' && /^C509\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id));
+      (escopo === 'energia-principal' && /^C509\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id)) ||
+      (escopo === 'servicos-principal' && /^A111\.(NUM_PROC|IND_PROC)(?:_\d+)?$/.test(id));
     return dados.map((m) => Array.isArray(m?.mapa) ? { ...m, mapa: atualizarMapaSalvo(m.mapa, escopo) } : m).filter((m): m is MapeamentoNomeado => m &&
       typeof m.id === 'string' && typeof m.nome === 'string' &&
       Array.isArray(m.titulos) && m.titulos.every((t: unknown) => typeof t === 'string') &&
