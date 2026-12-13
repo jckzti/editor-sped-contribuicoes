@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 99;
+export const VERSAO_TOUR = 100;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. No F120, confira na prévia se o identificador indicou alteração ou inclusão.',
+      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  100: { resumo: 'Ao salvar um cadastro na prévia, todas as páginas são reavaliadas.', passos: ['tipo-linha'] },
   99: { resumo: 'A planilha do F120 propõe inclusão quando o identificador não é localizado no estabelecimento e período.', passos: ['tipo-linha'] },
   98: { resumo: 'Os processos F129 agora são mapeados na própria linha do F120.', passos: ['tipo-linha'] },
   97: { resumo: 'A planilha de NFC-e consolida linhas da mesma combinação de CFOP, CST e alíquotas em um C175.', passos: ['tipo-linha'] },

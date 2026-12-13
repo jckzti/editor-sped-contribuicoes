@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { prepararInclusao } from './inclusaoManual';
 import { expect, it } from 'vitest';
 import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
@@ -128,7 +129,11 @@ it('corrige cadastros compartilhados, libera só o item ignorado e bloqueia cód
   expect(listar(e, 'C100')[1].filhos.map((r) => get(r, 'NUM_ITEM'))).toEqual(['1']);
   desfazer();
 
-  inserirFilho(listar(e, '0140')[0], novoRegistro('0190', { UNID: 'KG', DESCR: 'Quilograma' }));
+  prepararInclusao(e, get(listar(e, '0140')[0], 'CNPJ'), [
+    { tipo: '0190', valores: { UNID: 'KG', DESCR: 'Quilograma' }, avulso: true },
+  ]).confirmar();
+  const reavaliada = preparar(e, linhas);
+  expect(reavaliada.linhas.map((l) => l.resultado)).toEqual(['Incluir nota e item', 'Incluir nota e item', 'Pendência']);
   const corrigida = preparar(e, linhas, {}, cabecalhos, { 4: { codigos: { '0200': 'I1' } } });
   expect(corrigida.pendencias).toBe(0);
   corrigida.aplicar();
