@@ -9,7 +9,7 @@ import { inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { periodoIso } from '../core/util';
 import {
-  ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+  ACOES_PLANILHA, camposProcessosNumerados, mapasProcessosNaLinha, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
   type Acao, type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia,
 } from './planilhaPropria';
 
@@ -40,7 +40,7 @@ const identificadores = [
   { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
 ];
 
-export function camposPlanilhaServico(tipo: TipoFolhaServico) {
+export function camposPlanilhaServico(tipo: TipoFolhaServico, colunas = 0) {
   const registros = tipo === 'Principal' ? ['A100', 'A170', ...COMPLEMENTOS] : ['A100', tipo];
   return [...identificadores, ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
     .filter(({ nome }) => tipo === 'Principal' || reg !== 'A100' || camposNota.includes(nome))
@@ -48,19 +48,21 @@ export function camposPlanilhaServico(tipo: TipoFolhaServico) {
       id: reg + '.' + nome,
       nome: reg + ' · ' + (coluna('servico', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']',
     }))),
+    ...(tipo === 'Principal' ? camposProcessosNumerados('A111', colunas, 1) : []),
     ...(tipo === 'A120' || tipo === 'Principal' ? [{ id: 'sequencial', nome: 'Sequencial A120 na nota' }] : []),
   ];
 }
 
 export function sugerirMapaServico(titulos: string[], atual: string[], tipo: TipoFolhaServico) {
   const apelidos: Record<string, string[]> = {
+    ...Object.fromEntries(camposProcessosNumerados('A111', titulos.length).map(({ id, apelidos }) => [id, apelidos])),
     cnpj: ['CNPJ', 'Estabelecimento', 'CNPJ Estab'], periodo: ['Competência', 'Período', 'Data Ini'],
     'A100.CHV_NFSE': ['Chave NFS-e', 'Chave de acesso', 'Código de verificação'],
     'A100.NUM_DOC': ['Número da nota', 'Número NFS-e'], 'A100.COD_PART': ['Código do participante'],
     'A170.NUM_ITEM': ['Nº da linha', 'Número do item', 'Sequencial do item'],
     'A170.COD_ITEM': ['Produto', 'Código do serviço', 'Código do item'], sequencial: ['Sequencial', 'Ordem A120', 'A120.SEQUENCIAL'],
   };
-  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaServico(tipo), apelidos, { A100: 'c', A170: 'i' });
+  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaServico(tipo, titulos.length), apelidos, { A100: 'c', A170: 'i' });
 }
 
 export function sugerirMapaPorCampos(titulos: string[], atual: string[], campos: { id: string; nome: string }[],
@@ -157,20 +159,21 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
   const registros = folhas.flatMap((fonte) => {
     const principal = { ...fonte, complementoNaLinha: false };
     if (fonte.tipo !== 'Principal') return [principal];
-    return [principal, ...COMPLEMENTOS.flatMap((tipo) => {
-      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') || (tipo === 'A120' && campo === 'sequencial') ? [i] : []);
+    return [principal, ...COMPLEMENTOS.flatMap((tipo) => (tipo === 'A111'
+      ? mapasProcessosNaLinha(fonte.mapa, tipo) : [fonte.mapa]).flatMap((mapaPar) => {
+      const colunas = mapaPar.flatMap((campo, i) => campo.startsWith(tipo + '.') || (tipo === 'A120' && campo === 'sequencial') ? [i] : []);
       if (!colunas.length) return [];
       const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
-      const mapa = fonte.mapa.map((campo) => campo === 'cnpj' || campo === 'periodo' || campo.startsWith(tipo + '.') ||
+      const mapa = mapaPar.map((campo) => campo === 'cnpj' || campo === 'periodo' || campo.startsWith(tipo + '.') ||
         (tipo === 'A120' && campo === 'sequencial') ? campo : '');
       return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas }, mapa }];
-    })];
+    }))];
   });
 
   let linhaInterna = 1;
   for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_SERVICOS.indexOf(a.tipo) - FOLHAS_SERVICOS.indexOf(b.tipo))) {
     const ids = mapa.filter(Boolean);
-    const permitidos = new Set(camposPlanilhaServico(tipo).map((c) => c.id));
+    const permitidos = new Set(camposPlanilhaServico(tipo, folha.titulos.length).map((c) => c.id));
     const posicoes = new Map(mapa.map((id, i) => [id, i]));
     if (new Set(ids).size !== ids.length || ids.some((id) => !permitidos.has(id))) throw new Error('Mapeamento inválido na folha ' + nome + '.');
     if (!posicoes.has('cnpj') || !posicoes.has('periodo')) throw new Error('Mapeie o CNPJ do estabelecimento e o período na folha ' + nome + '.');

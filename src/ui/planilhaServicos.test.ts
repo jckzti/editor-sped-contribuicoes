@@ -20,7 +20,7 @@ function sessao() {
     '|0001|0|', `|0140|1|EMPRESA TESTE|${cnpj}|SC||4202404|||`,
     '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||',
     '|0190|UN|UNIDADE|', '|0200|S1|SERVICO|||UN|09||||||', '|0450|INF|Informação fiscal|', '|0990|7|',
-    '|A001|1|', '|A990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1990|3|', '|9999|16|',
+    '|A001|1|', '|A990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1010|P0002|SC|01|01|||', '|1990|4|', '|9999|17|',
   ];
   return lerSped(new TextEncoder().encode(linhas.join('\n')), 'teste.txt');
 }
@@ -51,21 +51,22 @@ it('agrupa dois itens A170 da folha Principal na mesma nota A100', () => {
 
 it('importa A110, A111 e A120 na linha do A100 com vários itens e impede gravar complemento inválido', () => {
   const e = sessao();
-  const titulos = [...principal, 'A110.COD_INF', 'A110.TXT_COMPL', 'A111.NUM_PROC', 'A111.IND_PROC', ...a120.slice(ids.length)];
+  const titulos = [...principal, 'A110.COD_INF', 'A110.TXT_COMPL', 'A111.NUM_PROC', 'A111.IND_PROC', 'Número do processo 2', 'Origem do processo 2', ...a120.slice(ids.length)];
   const segundo = reg.map((valor, i) => principal[i] === 'A170.NUM_ITEM' ? '02' : valor);
   const preparar = (processo: string) => prepararPlanilhaServicos([
-    folha('Principal', titulos, [...reg, 'INF', 'Texto', processo, '1', '1', '200', '200', '200', '1'], segundo),
+    folha('Principal', titulos, [...reg, 'INF', 'Texto', 'P0001', '1', processo, '1', '1', '200', '200', '200', '1'], segundo),
   ], [e]);
   const invalida = preparar('AUSENTE');
-  expect(invalida.linhas.find((l) => l.registro === 'A111')?.detalhe).toMatch(/1010 ou 1020/);
+  expect(invalida.linhas.findLast((l) => l.registro === 'A111')?.detalhe).toMatch(/1010 ou 1020/);
   invalida.aplicar(true);
   expect(listar(e, 'A100')).toHaveLength(0);
-  const previa = preparar('P0001');
+  const previa = preparar('P0002');
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
   expect(previa.linhas.filter((l) => l.resultado === 'Incluir complemento').map((l) => [l.registro, l.linhaExcel]))
-    .toEqual([['A110', 2], ['A111', 2], ['A120', 2]]);
+    .toEqual([['A110', 2], ['A111', 2], ['A111', 2], ['A120', 2]]);
   previa.aplicar();
-  expect(listar(e, 'A100')[0].filhos.map((r) => r.reg)).toEqual(['A110', 'A111', 'A120', 'A170', 'A170']);
+  expect(listar(e, 'A100')[0].filhos.map((r) => r.reg)).toEqual(['A110', 'A111', 'A111', 'A120', 'A170', 'A170']);
+  expect(listar(e, 'A111').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
   desfazer();
 });
 
