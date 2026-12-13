@@ -37,7 +37,7 @@ const chaveFilho = (reg: Filho, ler: (campo: string) => string) =>
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
 export function camposPlanilhaFrete(tipo: TipoFolhaFrete) {
-  const registros = tipo === 'Principal' ? ['D100'] : ['D100', tipo];
+  const registros = tipo === 'Principal' ? ['D100', ...DADOS_TRIBUTO] : ['D100', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
     ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
@@ -127,6 +127,8 @@ function ordenarComplementos(grupo: Grupo) {
 export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escrituracao[],
   acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
   const linhas: LinhaPrevia[] = [];
+  const fretesNaLinha = new Map<Folha['linhas'][number], Grupo>();
+  const fretesComPendencia = new Set<Grupo>();
   const destinos = new Map<string, Escrituracao[]>();
   const porChave = new Map<string, Grupo[]>();
   const porNumero = new Map<string, Grupo[]>();
@@ -150,8 +152,22 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
     }
   }
 
+  // Separa os complementos para reaproveitar as validações e o relatório por registro.
+  const registros = folhas.flatMap((fonte) => {
+    const principal = { ...fonte, complementoNaLinha: false };
+    if (fonte.tipo !== 'Principal') return [principal];
+    return [principal, ...DADOS_TRIBUTO.flatMap((tipo) => {
+      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
+      if (!colunas.length) return [];
+      const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
+      const permitidos = new Set(camposPlanilhaFrete(tipo).map((c) => c.id));
+      return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas },
+        mapa: fonte.mapa.map((campo) => campo !== 'acao' && permitidos.has(campo) ? campo : '') }];
+    })];
+  });
+
   let id = 1;
-  for (const { tipo, nome, folha, mapa } of [...folhas].sort((a, b) => FOLHAS_FRETES.indexOf(a.tipo) - FOLHAS_FRETES.indexOf(b.tipo))) {
+  for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_FRETES.indexOf(a.tipo) - FOLHAS_FRETES.indexOf(b.tipo))) {
     const selecionados = mapa.filter(Boolean);
     const permitidos = new Set(camposPlanilhaFrete(tipo).map((c) => c.id));
     const posicoes = new Map(mapa.map((campo, i) => [campo, i]));
@@ -173,7 +189,9 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
         nota: ler('D100.NUM_DOC'), chaveAcesso: formatoPlanilha('D100.CHV_CTE', ler('D100.CHV_CTE')), item: '',
         registro: reg, resultado: 'Sem alterações', detalhe: '' };
       linhas.push(linha);
+      const freteDaLinha = complementoNaLinha ? fretesNaLinha.get(origem) : undefined;
       try {
+        if (complementoNaLinha && !freteDaLinha) throw new Error('Corrija o D100 desta linha antes de importar o complemento.');
         if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Ação inválida. Escolha Automático, Alterar ou Incluir.');
         const candidatas = destinos.get(cnpj + '|' + periodo) ?? [];
         if (candidatas.length !== 1) throw new Error(candidatas.length ? 'Há mais de uma escrituração para o estabelecimento e período.' : 'Estabelecimento e período não estão em aberto.');
@@ -195,7 +213,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
           if (iguais.length > 1) throw new Error('Código de participante ambíguo. Informe o código exato.');
           campos.COD_PART = iguais[0] ?? campos.COD_PART;
         }
-        if (!ch && !chaveCompleta(campos)) {
+        if (!freteDaLinha && !ch && !chaveCompleta(campos)) {
           if (reg === 'D100' && campos.IND_EMIT === '1' && campos.COD_MOD && campos.NUM_DOC && !campos.COD_PART) {
             linha.cadastros = [{ registro: '0150', codigo: '' }];
             linha.naoIgnoravel = true;
@@ -205,7 +223,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
         const prefixo = JSON.stringify([e.id, cnpj]);
         const numero = prefixo + chaveNatural((c) => campos[c] ?? '');
         const porIdentidade = chaveCompleta(campos) ? porNumero.get(numero) ?? [] : [];
-        const achados = ch ? porChave.get(prefixo + ch) ?? [] : porIdentidade;
+        const achados = freteDaLinha ? [freteDaLinha] : ch ? porChave.get(prefixo + ch) ?? [] : porIdentidade;
         if (achados.length > 1) throw new Error('Mais de um D100 corresponde à identificação informada.');
         if (!achados.length && ch && porIdentidade.length) throw new Error('Já existe um D100 com esta identificação. Confira a chave informada.');
         const grupo: Grupo = achados[0] ?? { e, cnpj, linhas: [], alteracoes: [] };
@@ -214,7 +232,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
         if (!frete && !anterior && reg !== 'D100') throw new Error('Frete não localizado na escrituração ou na folha principal.');
         if (reg === 'D100' && grupo.linhas.some((l) => l.registro === 'D100')) throw new Error('O mesmo D100 aparece mais de uma vez na folha principal.');
         const destino = (c: string) => anterior?.campos[c] ?? (frete ? get(frete, c) : '');
-        if (frete || anterior) for (const campo of ['CHV_CTE', ...IDENTIDADE]) {
+        if (!freteDaLinha && (frete || anterior)) for (const campo of ['CHV_CTE', ...IDENTIDADE]) {
           if (campo === 'COD_PART' && reg === 'D100' && destino('IND_EMIT') === '0') continue;
           if (campos[campo] && normalizarId(campo, campos[campo]) !== normalizarId(campo, destino(campo))) {
             throw new Error('O campo ' + campo + ' diverge do frete localizado.');
@@ -310,14 +328,24 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
         grupo.linhas.push(linha);
         if (linha.resultado !== 'Sem alterações' || reg !== 'D100') grupo.alteracoes.push({ reg, existente, campos: mudancas });
         grupos.add(grupo);
+        if (reg === 'D100') fretesNaLinha.set(origem, grupo);
         if (!achados.length) {
           indexar(porNumero, numero, grupo);
           if (ch) indexar(porChave, prefixo + ch, grupo);
         }
-      } catch (e) { pendencia(linha, (e as Error).message); }
+      } catch (e) {
+        if (freteDaLinha) fretesComPendencia.add(freteDaLinha);
+        pendencia(linha, (e as Error).message);
+      }
     }
   }
   const aptos = [...grupos].filter((grupo) => {
+    if (fretesComPendencia.has(grupo)) {
+      for (const linha of grupo.linhas) if (linha.resultado !== 'Sem alterações') {
+        pendencia(linha, 'Corrija o complemento D101 ou D105 informado na linha do D100.');
+      }
+      return false;
+    }
     if (!grupo.frete && SEM_COMPLEMENTOS.has(grupo.alteracoes[0]?.campos.COD_SIT)) return true;
     try { ordenarComplementos(grupo); return true; }
     catch (e) {
