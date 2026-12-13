@@ -169,7 +169,7 @@ function processosDaLinha(filho: string, origem: Folha['linhas'][number], mapa: 
 
 export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escrituracao[],
   acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}, principal: RegistroPrincipal = 'F100') {
-  const f100 = principal === 'F100';
+  const identificarAutomaticamente = principal !== 'F130';
   const processosInline = principal !== 'F130';
   const tipoGrade = GRADES[principal];
   const filho = FILHOS[principal];
@@ -218,7 +218,7 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
       const vinculo = semPrefixo(ler('vinculo'));
       const chaveVinculo = JSON.stringify([destino, vinculo]);
       id++;
-      let acao = f100 ? 'automatico' : acoes[id] ?? (semPrefixo(ler('acao')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || 'automatico') as Acao;
+      let acao = identificarAutomaticamente ? 'automatico' : acoes[id] ?? (semPrefixo(ler('acao')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() || 'automatico') as Acao;
       const linha: LinhaPrevia = {
         cnpj, periodo, acao, linha: id, linhaExcel: origem.linha, folha: nome, registro: reg,
         nota: identificador || vinculo, chaveAcesso: '', item: '', resultado: 'Sem alterações', detalhe: '',
@@ -231,13 +231,13 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
         const [e] = candidatos;
         let operacao = identificador ? registros.get(identificador) : undefined;
         if (identificador && (!operacao || operacao.e !== e || operacao.cnpj !== cnpj)) {
-          if (!f100) throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
+          if (!identificarAutomaticamente) throw new Error('Identificador do editor não encontrado neste estabelecimento e período. Use um Excel exportado da sessão atual.');
           operacao = undefined;
         }
-        if (f100 || (tipo === 'Principal' && acao === 'automatico' && !posicoes.has('acao'))) {
+        if (identificarAutomaticamente || (tipo === 'Principal' && acao === 'automatico' && !posicoes.has('acao'))) {
           linha.acao = acao = operacao ? 'alterar' : 'incluir';
         }
-        const identificadorSemCorrespondencia = f100 && !!identificador && !operacao;
+        const identificadorSemCorrespondencia = identificarAutomaticamente && !!identificador && !operacao;
         const v = tratamentos[id];
         const dados = lerCampos(origem, mapa, reg);
         if (tipo === 'Principal') {
@@ -309,7 +309,7 @@ export function prepararPlanilhaOperacoes(folhas: FolhaOperacao[], abertas: Escr
         }
         operacoes.add(operacao!);
         linha.detalhe = linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.'
-          : (identificadorSemCorrespondencia ? 'Identificador sem correspondência neste estabelecimento e período. Incluir como novo F100.' : reg + ' apto.')
+          : (identificadorSemCorrespondencia ? 'Identificador sem correspondência neste estabelecimento e período. Incluir como novo ' + reg + '.' : reg + ' apto.')
             + (linha.processosVinculados ? ' Vincular ' + linha.processosVinculados + ' processo(s) ' + filho + '.' : '');
         linha.dados = [
           ...Object.entries(dados).map(([c, valor]) => reg + '.' + c + '=' + valor),
