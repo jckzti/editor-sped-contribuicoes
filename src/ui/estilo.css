@@ -1484,10 +1484,17 @@ fieldset.criterio p {
 .rateio-0111 .rateio-barra { align-items: flex-end; justify-content: space-between; }
 .rateio-cartao { background: var(--painel, #fff); border: 1px solid #d3dce7; border-radius: 9px; padding: 1.125rem; }
 .rateio-cartao h2 { font-size: 1.125rem; margin: 0 0 .875rem; }
-.rateio-0111 .regime-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rateio-total { display: flex; justify-content: space-between; gap: 1rem; background: #eaf2fc; padding: .75rem; margin-top: .875rem; border-radius: 6px; }
 .rateio-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .75rem; }
 .rateio-situacao { font-weight: normal; display: block; }
-@media (max-width: 720px) {
-  .rateio-0111 .regime-campos { grid-template-columns: 1fr; }
+
+.rateio-0111 .regime-campos { grid-template-columns: repeat(2, minmax(0, 15.5rem)); column-gap: 1.5rem; }
+.rateio-0111 .regime-campos label { font-size: .9rem; }
+.rateio-0111 .regime-campos input { width: 100%; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.rateio-0111 .rateio-total { max-width: 32.5rem; }
+.rateio-criterio { margin: 0; padding: .6rem .75rem; background: #edf3fb; border-radius: 6px; }
+.rateio-resumo .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rateio-resumo td:last-child { font-weight: 600; }
+@media (max-width: 480px) {
+  .rateio-0111 .regime-campos { grid-template-columns: minmax(0, 1fr); }
 }
