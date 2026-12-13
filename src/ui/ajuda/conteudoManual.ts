@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 140;
+export const VERSAO_MANUAL = 141;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -767,7 +767,7 @@ export const SECOES: Secao[] = [
     resumo: 'Na empresa com rateio proporcional, você escolhe manter o 0111 ou ajustá-lo pela variação da receita editada.',
     blocos: [
       p('Em **Configurações → Rateio (0111)**, o editor abre um período com 0111, se houver. Escolha o período e use **Editar valores** para informar as quatro parcelas de receita bruta. Se faltar 0111 e houver um único 0110 com rateio proporcional, clique em **Incluir 0111** e preencha as parcelas. O editor soma as parcelas. O resumo mostra as quatro parcelas e a receita bruta total de cada período. Use **Revisar inclusão** ou **Revisar alteração** para conferir os valores e **Confirmar gravação** para atualizar o 0111 desse período.'),
-      p('**Recalcular 0111** apresenta uma proposta por período com as receitas brutas dos itens C170 e A170, agrupadas por CST e regime quando identificáveis. Confira a cobertura da receita bruta, especialmente se houver outras fontes. Períodos com classificação incerta ficam fora da gravação. A confirmação grava apenas o 0111 dos períodos aptos. Para recalcular o Bloco M, use **Recalcular apuração** em **Apuração**.'),
+      p('**Recalcular 0111** apresenta uma proposta por período com as receitas brutas dos itens C170 e A170, agrupadas por CST e regime quando identificáveis. As devoluções de compra, como o CFOP 6.556, ficam fora da soma e não bloqueiam a proposta. Confira a cobertura da receita bruta, especialmente se houver outras fontes. Períodos com classificação incerta ficam fora da gravação. A confirmação grava apenas o 0111 dos períodos aptos. Para recalcular o Bloco M, use **Recalcular apuração** em **Apuração**.'),
       p(
         'Na empresa que apropria créditos comuns por **rateio proporcional**, o 0111 traz a receita bruta do mês (tributada no mercado interno, não tributada, exportação e cumulativa). Os créditos comuns (CST 53 a 56 e 63 a 66) são divididos entre os tipos 1xx, 2xx e 3xx na proporção dessas receitas.',
       ),
