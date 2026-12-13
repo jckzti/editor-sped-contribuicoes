@@ -53,7 +53,7 @@ Em **Serviços (A100)**, o mesmo botão importa A100, A170 e, quando houver, A11
 
 Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Mapeie um par de colunas de número e origem para cada processo C509 na mesma linha, quando houver. Use **Tipo de folha** para complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
 
-Em **Fretes (D100)**, **Importar planilha própria** permite mapear D100, D101 e D105 na mesma linha da folha **Principal**. Mapeie um par de colunas de número e origem para cada processo D111 na mesma linha, quando houver. Use **Tipo de folha** se os complementos estiverem em folhas separadas. O valor total do D100 é arredondado para duas casas decimais. Confira na prévia o pareamento de D101 e D105 por natureza do frete, independentemente da ordem na planilha.
+Em **Fretes (D100)**, **Importar planilha própria** permite mapear D100, D101 e D105 na mesma linha da folha **Principal**. Mapeie um par de colunas de número e origem para cada processo D111 na mesma linha, quando houver. Use **Tipo de folha** se os complementos estiverem em folhas separadas. O valor total do D100 e o valor dos itens do D101 e do D105 são arredondados para duas casas decimais. Confira na prévia o pareamento de D101 e D105 por natureza do frete, independentemente da ordem na planilha.
 
 Em **Outras operações (F100)**, use uma linha por operação e o Identificador do editor para alterações. Um identificador vazio ou sem correspondência propõe inclusão, que precisa de confirmação na prévia. Informe os números e as origens dos processos F111 na mesma linha do F100.
 
