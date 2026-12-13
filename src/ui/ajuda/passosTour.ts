@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 103;
+export const VERSAO_TOUR = 104;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130. Em Fretes, mapeie D101 e D105 na mesma linha do D100.',
+      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130. Em Energia, mapeie C501 e C505 na mesma linha do C500.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  104: { resumo: 'A folha Principal da importação de Energia permite mapear C500, C501 e C505 na mesma linha.', passos: ['tipo-linha'] },
   103: { resumo: 'A folha Principal da importação de fretes permite mapear D100, D101 e D105 na mesma linha.', passos: ['tipo-linha'] },
   102: { resumo: 'Na planilha de Fretes, o valor total do D100 é arredondado e D101 e D105 são pareados por natureza.', passos: ['tipo-linha'] },
   101: { resumo: 'A planilha do F130 usa o identificador para sugerir inclusão ou alteração e recebe o F139 na mesma linha.', passos: ['tipo-linha'] },

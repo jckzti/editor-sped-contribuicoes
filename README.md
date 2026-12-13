@@ -51,7 +51,7 @@ Em **Itens de Nota (C170)**, **Importar planilha própria** pode mapear automati
 
 Em **Serviços (A100)**, o mesmo botão importa A100 e A170 e permite mapear folhas opcionais para A110, A111 e A120. Selecione a folha principal e, para cada complemento, escolha **Tipo de folha** e vincule as colunas correspondentes.
 
-Em **Energia (C500)**, use **Importar planilha própria** e mapeie a folha principal, C501 (PIS/Pasep), C505 (Cofins) e, se houver processos, C509. A chave de acesso deve ser texto no Excel. Inclua pares novos de PIS e Cofins na mesma ordem.
+Em **Energia (C500)**, use **Importar planilha própria** e mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha da folha **Principal**. Use **Tipo de folha** para trazer C509 ou complementos em folhas separadas, mantendo os pares novos na mesma ordem. A chave de acesso deve ser texto no Excel.
 
 Em **Fretes (D100)**, **Importar planilha própria** permite mapear D100, D101 e D105 na mesma linha da folha **Principal**. Use **Tipo de folha** para mapear D111 ou complementos D101 e D105 que estejam em folhas separadas. O valor total do D100 é arredondado para duas casas decimais. Confira na prévia o pareamento de D101 e D105 por natureza do frete, independentemente da ordem na planilha.
 
