@@ -25,7 +25,7 @@ type Acao = keyof typeof ACOES_PLANILHA;
 type Previa = ReturnType<typeof prepararPlanilhaPropria>;
 const TAMANHO_PAGINA = 100;
 const ACOES_PENDENCIA = { corrigir: 'Corrigir', ignorar: 'Ignorar' } as const;
-type Correcao = PendenciaCadastroPlanilha & { linha: number; cnpj: string; periodo: string };
+type Correcao = PendenciaCadastroPlanilha & { linha: number; cnpj: string; periodo: string; chaveAcesso: string };
 
 function CorrigirCadastroPlanilha({ correcao, destino, aoSalvar, aoFechar }: {
   correcao: Correcao; destino: Escrituracao; aoSalvar: (codigo: string, criou: boolean) => void; aoFechar: () => void;
@@ -311,7 +311,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         setTratamentos((anteriores) => {
           const novos = { ...anteriores };
           for (const l of pendentes) {
-            const mesmaReferencia = !!correcao.codigo && l.periodo === correcao.periodo &&
+            const mesmoDocumento = correcao.registro === '0150' && !!correcao.chaveAcesso && l.chaveAcesso === correcao.chaveAcesso;
+            const mesmaReferencia = (!!correcao.codigo || mesmoDocumento) && l.periodo === correcao.periodo &&
               (l.cnpj === correcao.cnpj || (correcao.registro === '0500' && indices(destinoCorrecao).estabs.has(l.cnpj))) &&
               l.cadastros?.some((c) => c.registro === correcao.registro && c.codigo === correcao.codigo);
             if (l.linha !== correcao.linha && !mesmaReferencia) continue;
@@ -575,7 +576,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             {l.cadastros?.map((cadastro) => <div className="barra-secao envolve" key={cadastro.registro}>
               <span>{nomeCadastro[cadastro.registro]} ({cadastro.registro}){cadastro.codigo ? ' sem cadastro: ' + cadastro.codigo : ' · informe o código'}</span>
               <button disabled={tratamentos[l.linha]?.acao === 'ignorar'}
-                onClick={() => setCorrecao({ ...cadastro, linha: l.linha, cnpj: l.cnpj, periodo: l.periodo })}>Correção</button>
+                onClick={() => setCorrecao({ ...cadastro, linha: l.linha, cnpj: l.cnpj, periodo: l.periodo, chaveAcesso: l.chaveAcesso })}>Correção</button>
             </div>)}
             {l.erro && tratamentos[l.linha]?.acao === 'ignorar' && <div>Corrija os dados obrigatórios ou o conflito para importar esta linha.</div>}
           </td>
