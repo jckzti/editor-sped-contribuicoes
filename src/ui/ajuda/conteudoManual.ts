@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 141;
+export const VERSAO_MANUAL = 142;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -613,6 +613,7 @@ export const SECOES: Secao[] = [
       p(
         'Em **Apuração**, o botão **Recalcular apuração** fica na subaba **Recálculo Apuração**, junto do seletor PIS/Pasep e Cofins, dos resultados por mês e da exportação para Excel. Se faltar alguma escolha, o botão abre **Critérios da apuração**. O botão de baixar recalcula antes de gerar o arquivo, se precisar.',
       ),
+      p('No recálculo, M400 e M800 são consolidados por CST. M410 e M810 são detalhados por natureza da receita. A conta contábil fica em branco nos registros refeitos.'),
       p('A subaba **Mensagens** reúne erros, avisos, pendências e as ações para resolvê-los. Em **Configurações → Rateio (0111)**, consulte a receita bruta de cada mês em reais e veja se o registro é original, foi ajustado ou está ausente.'),
       p('Em **Recálculo Apuração**, os cartões, a tabela mensal e o Excel separam **A recolher não cumulativo** e **A recolher cumulativo**, com a variação de cada regime em relação ao original. Quando a tabela não cabe na tela, use a barra de rolagem ou **Rolar para baixo**. O cabeçalho fica visível e, no fim da lista, o botão permite **Voltar ao início**.'),
       p('Clique no valor da **Variação** em um cartão ou na tabela para abrir a composição daquele mês e tributo. O relatório compara o Bloco M original com o atual e mostra os componentes do total. Para crédito e contribuição, também compara bases e valores por tipo e alíquota.'),
@@ -826,7 +827,7 @@ export const SECOES: Secao[] = [
         'Registros que o motor não apura: outras vendas e aquisições consolidadas (C180, C190, C380, C395, C400, C490, C600, C800, C860), outros resumos de transporte e comunicação (D300, D350, D600), estoque de abertura, atividade imobiliária, regime de caixa ou competência do lucro presumido, créditos de sucessão (F150, F200, F500, F510, F550, F560, F800), bloco I, cooperativas (M211/M611), contribuição diferida (M300/M700), PIS sobre folha (M350) e controle de retenções (1300/1700). O recálculo também é recusado se a mesma NFC-e tiver C170 e C175 ou se o D200 precisar de detalhes e não tiver D201 nem D205.',
         'Item com CST de crédito num CFOP que não está na tabela de base do crédito; crédito de frete, energia, serviço, imobilizado ou F100 sem a natureza da base do crédito.',
         'Operações por quantidade (alíquota em reais), CST 03, ou CST 05 com alíquota.',
-        'Registros do bloco M com a mesma chave que o motor não sabe separar (por exemplo, receita não tributada do mesmo CST em contas contábeis diferentes). Chave repetida que dá para juntar é consolidada, com aviso.',
+        'Registros do bloco M com a mesma chave que o motor não sabe separar (por exemplo, receita não tributada da mesma natureza em descrições complementares diferentes). Chave repetida que dá para juntar é consolidada, com aviso.',
         'Tipo de crédito ou de contribuição que o motor não gera a partir dos documentos, ou crédito oriundo de sucessão.',
         'Crédito comum (CST 53 a 56 e 63 a 66) sem receita no 0111 nos tipos a que ele se vincula: o Guia não diz como apropriar e o editor não escolhe sozinho.',
         'Crédito presumido cujo tipo (agroindústria x06 ou outras hipóteses x07) não dá para saber pelo original.',
@@ -948,7 +949,7 @@ export const SECOES: Secao[] = [
         ['APURACAO_MISTO_BASE_COMPARTILHADA', 'A divisão original da base no M105/M505 não pode ser reaproveitada após a mudança dos dados de crédito, estorno ou rateio. Confira a divisão no PVA.'],
         ['APURACAO_MISTO_BASE_PRESERVADA', 'A divisão original da base entre regimes foi mantida. O uso do crédito acompanha a contribuição não cumulativa recalculada.'],
         ['APURACAO_SALDO_EDITADO', 'O recálculo automático do mês foi recusado para preservar uma edição manual do 1100 ou 1500. Confira o bloco M e os saldos seguintes no PVA.'],
-        ['APURACAO_CHAVE_REPETIDA', 'Recálculo recusado: o bloco M tem registros que pelo Guia são diferentes, mas que o motor não sabe separar (M410/M810 da mesma natureza com conta ou descrição diferentes; M400/M800 do mesmo CST com contas diferentes; M210/M610 que diferem só na alíquota em reais). O bloco M fica como veio: ajuste no PVA.'],
+        ['APURACAO_CHAVE_REPETIDA', 'Recálculo recusado: o bloco M tem registros que pelo Guia são diferentes, mas que o motor não sabe separar (M410/M810 da mesma natureza com descrições complementares diferentes; M210/M610 que diferem só na alíquota em reais). O bloco M fica como veio: ajuste no PVA.'],
         ['APURACAO_RATEIO_SEM_RECEITA', 'Crédito comum (CST 53 a 56, 63 a 66) sem receita no 0111 nos tipos a que ele se vincula; o editor não escolhe sozinho e mantém o bloco M. Confira o 0111 ou o CST dos documentos.'],
         ['APURACAO_PRESUMIDO_AMBIGUO', 'O original tem crédito presumido da agroindústria (x06) e de outras hipóteses (x07) e não dá para saber o tipo de um crédito presumido; bloco M mantido.'],
         ['APURACAO_ERRO', 'Erro inesperado no recálculo: o bloco M pode estar inconsistente. Não baixe sem entender.'],
@@ -973,7 +974,7 @@ export const SECOES: Secao[] = [
         ['NATUREZA_RECEITA_AMBIGUA', 'A divisão por natureza da receita do original tem mais de uma explicação; o editor não aprendeu regra. Enquanto a receita desses CST não mudar, a divisão original fica; se mudar, a diferença vira pendência.'],
         ['0111_AJUSTADO', 'Receita bruta do 0111 ajustada pela variação da receita editada, com os valores de antes e depois. Ver [0111](#apuracao-0111).'],
         ['0111_DESATUALIZADO', 'Com a opção de manter o 0111, a receita dos documentos mudou e o 0111 não acompanhou: o rateio dos créditos comuns está usando a proporção antiga.'],
-        ['CHAVE_REPETIDA_CONSOLIDADA', 'O bloco M do arquivo trazia registros com a mesma chave, o que o leiaute não admite (M210/M610 do mesmo tipo de contribuição e alíquota; M100/M500 do mesmo tipo de crédito e alíquota; M105/M505 repetido; M400/M800 do mesmo CST e conta; M410/M810 com a chave inteira repetida). O recálculo juntou cada grupo num registro só. Confira.'],
+        ['CHAVE_REPETIDA_CONSOLIDADA', 'O bloco M do arquivo trazia registros que o editor consolida no recálculo (M210/M610 do mesmo tipo de contribuição e alíquota; M100/M500 do mesmo tipo de crédito e alíquota; M105/M505 repetido; M400/M800 do mesmo CST e M410/M810 da mesma natureza e descrição, com conta contábil ignorada). O recálculo juntou cada grupo num registro só. Confira.'],
         ['LACUNA_DE_MESES', 'Saldo credor encadeado com meses faltando no meio.'],
         ['PERIODO_REPETIDO', 'O mesmo período do mesmo CNPJ carregado mais de uma vez.'],
         ['SALDO_CREDOR_DIVERGENTE', 'Erro (o mês é recalculado, mas o resultado está errado): registrando o saldo credor só no próprio mês, o saldo de crédito que este mês traz (1100/1500) não bate com o que sobra do mês anterior recalculado. Escolha levar o saldo para os meses seguintes e recalcule.'],

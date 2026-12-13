@@ -25,7 +25,7 @@ import { tipoPresumidoDe } from './presumido';
 import { codigoReceitaMista, regimeMisto } from './misto';
 import { gruposDoCst, ratearPorGrupos, tipoCredito, type Receitas0111 } from './rateio';
 import type { Tributo } from './tributos';
-import { agrupar, aliqEsc, cent, criar, fmtAliq, inserirOrdenado, setCent, somar } from './util';
+import { agrupar, aliqEsc, cent, criar, fmtAliq, inserirOrdenado, setCent, setTexto, somar } from './util';
 
 export const COD_CONT_NC = new Set(['01', '02', '03', '04', '32', '71']);
 export const COD_CONT_CUM = new Set(['31', '51', '52', '53', '54', '72']);
@@ -410,9 +410,10 @@ function apurarReceitasNaoTributadas(ctx: ContextoMes, t: Tributo, f: Fontes): P
     let m400 = existentes.get(cst);
     existentes.delete(cst);
     if (!m400) {
-      m400 = criar(t.M400, { [`CST_${s}`]: cst, VL_TOT_REC: '0', COD_CTA: ops.find((o) => o.codCta)?.codCta ?? '' });
+      m400 = criar(t.M400, { [`CST_${s}`]: cst, VL_TOT_REC: '0' });
       inserirOrdenado(m001, m400, (x) => (x.reg === t.M400 ? get(x, `CST_${s}`) : ''));
     }
+    setTexto(m400, 'COD_CTA', '');
     setCent(m400, 'VL_TOT_REC', total);
     const res = distribuirNatureza(ops, contextoNatureza(ctx, t, cst, ncm));
     pendencias.push(...res.pendencias);
@@ -426,9 +427,10 @@ function apurarReceitasNaoTributadas(ctx: ContextoMes, t: Tributo, f: Fontes): P
       if (v === 0) continue;
       let r = atuais.get(nat);
       if (!r) {
-        r = criar(t.M410, { NAT_REC: nat, VL_REC: '0', COD_CTA: get(m400, 'COD_CTA') });
+        r = criar(t.M410, { NAT_REC: nat, VL_REC: '0' });
         inserirOrdenado(m400, r, (x) => (x.reg === t.M410 ? get(x, 'NAT_REC') : ''));
       }
+      setTexto(r, 'COD_CTA', '');
       setCent(r, 'VL_REC', v);
     }
   }

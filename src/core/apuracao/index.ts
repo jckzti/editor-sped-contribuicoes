@@ -94,10 +94,18 @@ export function registrarOriginal(e: Escrituracao): void {
         r.descontado += cent(m100, 'VL_CRED_DESC');
       }
     }
+    const naturezasPorCst = new Map<string, Map<string, number>>();
     for (const m400 of listar(e, t.M400)) {
       const cst = get(m400, `CST_${t.sfx}`);
-      const alvos: [string, number][] = filhosDe(m400, t.M410).map((r) => [get(r, 'NAT_REC'), cent(r, 'VL_REC')]);
-      if (!alvos.length) continue;
+      for (const r of filhosDe(m400, t.M410)) {
+        const porNatureza = naturezasPorCst.get(cst) ?? new Map<string, number>();
+        const nat = get(r, 'NAT_REC');
+        porNatureza.set(nat, (porNatureza.get(nat) ?? 0) + cent(r, 'VL_REC'));
+        naturezasPorCst.set(cst, porNatureza);
+      }
+    }
+    for (const [cst, porNatureza] of naturezasPorCst) {
+      const alvos = [...porNatureza];
       est.naturezaOriginal[cst] = { totais: alvos, total: alvos.reduce((s, [, v]) => s + v, 0) };
       const ops = f.receitas.filter((o) => o.cst === cst);
       const info: { ambigua?: boolean } = {};
