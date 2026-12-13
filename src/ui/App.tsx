@@ -10,7 +10,9 @@ import type { Acao, Regra } from '../core/regras';
 import type { Escrituracao } from '../core/modelo';
 import { faltouCriterio, mesesNaoRecalculados, type MesNaoRecalculado } from './apuracaoUi';
 import { baixarTexto, baixarVarias, type ResultadoDownload } from './baixar';
-import { CriteriosApuracao } from './CriteriosApuracao';
+import { createPortal } from 'react-dom';
+import { TelaRegimeApuracao } from './TelaRegimeApuracao';
+import { CriteriosApuracao, ResumoCriterios } from './CriteriosApuracao';
 import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core/apuracao';
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
@@ -45,10 +47,12 @@ const ABAS = [
   { id: 'regras', rotulo: 'Regras' },
   { id: 'apuracao', rotulo: 'Apuração' },
   { id: 'saldos-credores', rotulo: 'Controle Saldo Credor' },
+  { id: 'configuracoes', rotulo: 'Configurações' },
   { id: 'conferencia', rotulo: 'Conferência' },
   { id: 'manual', rotulo: 'Ajuda' },
 ] as const;
 
+const SUBABAS_CONFIGURACOES = { criterios: 'Critérios da apuração', regime: 'Regime de Apuração (0110)' } as const;
 const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
@@ -84,6 +88,7 @@ export function App() {
   const [subabaAjuda, setSubabaAjuda] = useState<keyof typeof SUBABAS_AJUDA>('manual');
   const [pedidoTour, setPedidoTour] = useState(0);
   const [subabaApuracao, setSubabaApuracao] = useState<SubabaApuracao>('bloco-m');
+  const [subabaConfiguracoes, setSubabaConfiguracoes] = useState<keyof typeof SUBABAS_CONFIGURACOES>('criterios');
   const [rotina, setRotina] = useState<{ motivo?: string; acao?: AcaoPosCriterios; preenchidas?: Record<string, EscolhasCriterios> } | null>(null);
   const [acaoPendente, setAcaoPendente] = useState<AcaoPosCriterios | null>(null);
   const [erroApuracao, setErroApuracao] = useState<string | null>(null);
@@ -105,6 +110,7 @@ export function App() {
     documentos: ROTULO_TIPO[tipoDocumento],
     cadastros: ROTULO_TIPO[tipoCadastro],
     apuracao: SUBABAS_APURACAO.find(({ id }) => id === subabaApuracao)?.rotulo,
+    configuracoes: SUBABAS_CONFIGURACOES[subabaConfiguracoes],
     manual: SUBABAS_AJUDA[subabaAjuda],
   };
   const rotuloSubaba = rotulosSubabas[aba];
@@ -165,8 +171,8 @@ export function App() {
         if (lembrados[e.cnpj] && !Object.keys(criteriosDe(config, e.cnpj)).length) preenchidas[e.cnpj] = lembrados[e.cnpj];
       }
       setRotina({ motivo, acao, preenchidas });
-      setSubabaApuracao('criterios');
-      mudarPrefs({ aba: 'apuracao' });
+      setSubabaConfiguracoes('criterios');
+      mudarPrefs({ aba: 'configuracoes' });
     },
     [escrituracoes, lembrados, config, mudarPrefs],
   );
@@ -272,6 +278,7 @@ export function App() {
     setRotina(null);
     if (acao) {
       setSubabaApuracao('bloco-m');
+      if (acao.tipo === 'recalcular') mudarPrefs({ aba: 'apuracao' });
       setAcaoPendente(acao);
     }
   };
@@ -362,9 +369,10 @@ export function App() {
           temDados={escrituracoes.length > 0}
           aoIrPara={(t, passo) => {
             if (t === 'apuracao') {
-              const destino = passo.id === 'criterios' || passo.id === 'rateio' || passo.id === 'creditos-natureza' || passo.id === 'receitas-nao-tributadas' ? passo.id : 'bloco-m';
+              const destino = passo.id === 'rateio' || passo.id === 'creditos-natureza' || passo.id === 'receitas-nao-tributadas' ? passo.id : 'bloco-m';
               setSubabaApuracao(destino);
             }
+            if (t === 'configuracoes') setSubabaConfiguracoes('criterios');
             mudarPrefs({ aba: t });
           }}
           aoAbrirManual={(secao) => {
@@ -393,7 +401,7 @@ export function App() {
               </button>}
               <button data-tour={`aba-${a.id}`} aria-current={aba === a.id ? 'page' : undefined}
                 data-bloco={BLOCOS_DA_ABA[a.id]} className={aba === a.id ? 'ativa' : ''} onClick={() => {
-                  if (aba === 'apuracao' && a.id !== 'apuracao') setRotina(null);
+                  if (aba === 'configuracoes' && a.id !== 'configuracoes') setRotina(null);
                   if (a.id === 'apuracao' && aba !== 'apuracao') setSubabaApuracao('bloco-m');
                   mudarPrefs({ aba: a.id });
                 }}>
@@ -556,22 +564,36 @@ export function App() {
             aoAbrirCriterios={() => abrirCriterios()}
             subaba={subabaApuracao}
             ramosDaAba={ramosDaAba}
-            aoTrocarSubaba={(subaba) => {
-              if (subaba === subabaApuracao && (subaba !== 'criterios' || rotina)) return;
-              if (subaba === 'criterios') abrirCriterios();
-              else { setRotina(null); setSubabaApuracao(subaba); }
-            }}
+            aoTrocarSubaba={setSubabaApuracao}
             erroExterno={erroApuracao}
-            criterios={rotina ? <CriteriosApuracao
-              escrituracoes={escrituracoes}
-              config={config}
-              preenchidas={rotina.preenchidas}
-              lembradas={new Set(Object.keys(lembrados))}
-              motivo={rotina.motivo}
-              aoConfirmar={confirmarCriterios}
-              aoFechar={() => { setRotina(null); setSubabaApuracao('bloco-m'); }}
-            /> : undefined}
           />
+        ) : aba === 'configuracoes' ? (
+          <>
+            {ramosDaAba && createPortal(
+              <div className="subabas-apuracao" role="tablist" aria-label="Subabas de Configurações">
+                {Object.entries(SUBABAS_CONFIGURACOES).map(([id, rotulo]) => (
+                  <button key={id} aria-current={id === subabaConfiguracoes ? 'page' : undefined}
+                    aria-selected={id === subabaConfiguracoes} role="tab" className={id === subabaConfiguracoes ? 'ativa' : ''} onClick={() => {
+                      if (id === 'criterios') abrirCriterios();
+                      else { setRotina(null); setSubabaConfiguracoes('regime'); }
+                    }}>{rotulo}</button>
+                ))}
+              </div>, ramosDaAba,
+            )}
+            {subabaConfiguracoes === 'regime'
+              ? <TelaRegimeApuracao escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} />
+              : <section data-tour="criterios-formulario">
+                {rotina ? <CriteriosApuracao
+                  escrituracoes={escrituracoes}
+                  config={config}
+                  preenchidas={rotina.preenchidas}
+                  lembradas={new Set(Object.keys(lembrados))}
+                  motivo={rotina.motivo}
+                  aoConfirmar={confirmarCriterios}
+                  aoFechar={() => setRotina(null)}
+                /> : <ResumoCriterios escrituracoes={escrituracoes} config={config} aoAlterar={abrirCriterios} />}
+              </section>}
+          </>
         ) : aba === 'saldos-credores' ? (
           <TelaSaldosCredores escrituracoes={escrituracoes} mudou={s.mudou} />
         ) : (

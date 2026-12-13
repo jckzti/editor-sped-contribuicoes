@@ -1473,3 +1473,9 @@ fieldset.criterio p {
 .planilha-caixa-mapa::backdrop { background: rgb(22 41 67 / 40%); }
 .planilha-caixa-mapa h3 { margin: 0 0 12px; }
 .planilha-acoes-mapa { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+
+.regime-apuracao { max-width: 62rem; }
+.regime-apuracao label { display: grid; gap: .35rem; min-width: 0; }
+.regime-apuracao > label { max-width: 25rem; }
+.regime-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.regime-campos select { width: 100%; }

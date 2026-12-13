@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
  * mês a mês, mais o botão de recalcular o bloco M, as opções da apuração e as
  * pendências de natureza da receita.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { definirNaturezaReceita, pendenciasNaturezaReceita, resumoApuracao, resumoOriginal, type PendenciaNaturezaReceita } from '../core/apuracao';
 import { campoAlterado, get, idx, listar, type Escrituracao } from '../core/modelo';
 import { centavos } from '../core/dec';
@@ -13,7 +13,6 @@ import type { Sessao } from '../core/sessao';
 import { REGISTROS_FISCAIS_REVISAVEIS, temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { linhasDe, ROTULO_TIPO_LINHA, TIPOS_LINHA, TIPOS_LINHA_DOCUMENTO } from '../core/linhas';
 import { agruparAvisos, AVISOS_DE_CRITERIO, mesesNaoRecalculados, linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoErroApuracao } from './apuracaoUi';
-import { ResumoCriterios } from './CriteriosApuracao';
 import type { criteriosPendentes } from '../core/apuracao';
 import { CRITERIO_POR_ID, ROTULO_CURTO } from './criterios';
 
@@ -26,7 +25,6 @@ import { TelaReceitasNaoTributadas } from './TelaReceitasNaoTributadas';
 export const SUBABAS = [
   { id: 'bloco-m', rotulo: 'Recálculo Apuração' },
   { id: 'mensagens', rotulo: 'Mensagens' },
-  { id: 'criterios', rotulo: 'Critérios da apuração' },
   { id: 'rateio', rotulo: 'Rateio (0111)' },
   { id: 'creditos-natureza', rotulo: 'Créditos por Natureza' },
   { id: 'receitas-nao-tributadas', rotulo: 'Receitas Não Tributadas' },
@@ -85,11 +83,10 @@ export interface TelaApuracaoAbaProps {
   subaba: SubabaApuracao;
   ramosDaAba?: HTMLElement | null;
   aoTrocarSubaba: (subaba: SubabaApuracao) => void;
-  criterios?: ReactNode;
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, criterios, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
@@ -355,10 +352,6 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
           </div>
         ))}
 
-      </section>
-      <section role="tabpanel" id="apuracao-painel-criterios" aria-labelledby="apuracao-aba-criterios" hidden={subaba !== 'criterios'} data-tour="criterios-formulario">
-        {criterios ?? <ResumoCriterios escrituracoes={escrituracoes} config={sessao.config} aoAlterar={aoAbrirCriterios} />}
-        {!criterios && pendCriterios.length > 0 && <button onClick={aoAbrirCriterios}>Responder os critérios</button>}
       </section>
       <section role="tabpanel" id="apuracao-painel-rateio" aria-labelledby="apuracao-aba-rateio" hidden={subaba !== 'rateio'} data-tour="rateio-0111">
         {subaba === 'rateio' && <TelaRateio escrituracoes={escrituracoes} />}
