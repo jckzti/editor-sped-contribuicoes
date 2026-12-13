@@ -9,6 +9,7 @@
 import { mulAliq } from '../dec';
 import { filhosDe, get, listar, removerRegistro, type Aviso, type Escrituracao, type Registro } from '../modelo';
 import type { ConfigApuracao, PendenciaNaturezaReceita, RegraEstorno } from './contrato';
+import { cstsReceitaManual } from './duplicados';
 import type { EstadoApuracao } from './estado';
 import { ajusteDerivado, estornosDesejados, gravarEstornos } from './estornos';
 import type { Fontes, NotaEstorno, OpReceita } from './fontes';
@@ -391,15 +392,23 @@ function apurarContribuicoes(ctx: ContextoMes, t: Tributo, f: Fontes): void {
 function apurarReceitasNaoTributadas(ctx: ContextoMes, t: Tributo, f: Fontes): PendenciaNaturezaReceita[] {
   const { e, m001 } = ctx;
   const s = t.sfx;
+  const manuais = cstsReceitaManual(e, t);
+  if (manuais.size) {
+    ctx.avisos.push({
+      nivel: 'alerta', codigo: 'RECEITA_NT_MANUAL',
+      mensagem: `${t.nome}: o recálculo preservou o detalhamento manual dos CSTs ${[...manuais].join(', ')}. Confira os valores se os documentos mudaram.`,
+    });
+  }
   const porCst = new Map<string, OpReceita[]>();
   for (const op of f.receitas) {
     if (!(CST_NT.has(op.cst) || (op.cst === '05' && op.aliq === 0n))) continue;
-    agrupar(porCst, op.cst, op);
+    if (!manuais.has(op.cst)) agrupar(porCst, op.cst, op);
   }
   const ncm = mapaNcm(e);
   const existentes = new Map<string, Registro>();
   for (const r of listar(e, t.M400)) {
     const k = get(r, `CST_${s}`);
+    if (manuais.has(k)) continue;
     if (existentes.has(k)) removerRegistro(r);
     else existentes.set(k, r);
   }

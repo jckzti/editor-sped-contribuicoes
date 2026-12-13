@@ -39,6 +39,7 @@ export interface TelaApuracaoAbaProps {
   desatualizada: boolean;
   /** Recalcula, ou abre a rotina de critérios se faltar escolha (devolve se recalculou). */
   aoRecalcular: () => boolean;
+  aoEditarReceita: () => void;
   /** Empresas com critério da apuração sem escolha. */
   pendencias: PendenciaCriterios[];
   aoAbrirCriterios: () => void;
@@ -50,7 +51,7 @@ export interface TelaApuracaoAbaProps {
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, aoEditarReceita, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
@@ -323,7 +324,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
       </section>
       <section role="tabpanel" id="apuracao-painel-receitas-nao-tributadas" aria-labelledby="apuracao-aba-receitas-nao-tributadas"
         hidden={subaba !== 'receitas-nao-tributadas'} data-tour="receitas-nao-tributadas">
-        <TelaReceitasNaoTributadas escrituracoes={escrituracoes} versao={versao} />
+        <TelaReceitasNaoTributadas escrituracoes={escrituracoes} versao={versao} mudou={aoEditarReceita} />
       </section>
     </div>
   );

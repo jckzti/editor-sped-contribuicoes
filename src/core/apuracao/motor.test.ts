@@ -786,3 +786,19 @@ describe('achado 19: chave repetida no bloco M', () => {
     expect(r2.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/contas contábeis diferentes/);
   });
 });
+
+it('preserva os detalhes manuais no recálculo, por CST e tributo', () => {
+  const e = escrituracao({});
+  const m001 = listar(e, 'M001')[0];
+  const manual = r('M410', { NAT_REC: '999', VL_REC: '12,34' });
+  manual.origemInclusao = 'manual';
+  inserirFilho(m001, r('M400', { CST_PIS: '06', VL_TOT_REC: '12,34' }, manual));
+  inserirFilho(m001, r('M400', { CST_PIS: '08', VL_TOT_REC: '30' }));
+  inserirFilho(m001, r('M800', { CST_COFINS: '06', VL_TOT_REC: '30' }));
+  const [resultado] = recalcularApuracao([e], cfgP());
+  expect(resultado.recalculada).toBe(true);
+  expect(resultado.avisos.some((a) => a.codigo === 'RECEITA_NT_MANUAL')).toBe(true);
+  expect(listar(e, 'M400').map((pai) => get(pai, 'VL_TOT_REC'))).toEqual(['12,34']);
+  expect(listar(e, 'M410')).toEqual([manual]);
+  expect(listar(e, 'M800')).toEqual([]);
+});

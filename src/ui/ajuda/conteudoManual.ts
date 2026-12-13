@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 141;
+export const VERSAO_MANUAL = 142;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -969,6 +969,7 @@ export const SECOES: Secao[] = [
         ['CST01_ALIQ_DIFERENTE', 'Operações CST 01 (alíquota básica) com alíquota diferente da básica.'],
         ['PRESUMIDO_TIPO_SUPOSTO', 'Crédito presumido (CST 60 a 66) classificado como outros créditos presumidos (x07), porque o original não ensinava o tipo. Se for presumido da agroindústria, o certo é x06.'],
         ['RETENCAO_MAIOR_QUE_CONTRIBUICAO', 'Retenções e deduções do M200/M600 maiores que a contribuição do mês.'],
+        ['RECEITA_NT_MANUAL', 'Detalhamento manual do CST preservado no recálculo. Confira os valores se os documentos mudaram.'],
         ['NATUREZA_RECEITA_PENDENTE', 'Receita não tributada sem natureza conhecida. Ver [natureza da receita](#apuracao-natureza).'],
         ['NATUREZA_RECEITA_AMBIGUA', 'A divisão por natureza da receita do original tem mais de uma explicação; o editor não aprendeu regra. Enquanto a receita desses CST não mudar, a divisão original fica; se mudar, a diferença vira pendência.'],
         ['0111_AJUSTADO', 'Receita bruta do 0111 ajustada pela variação da receita editada, com os valores de antes e depois. Ver [0111](#apuracao-0111).'],
@@ -1171,7 +1172,7 @@ export const COBERTURA: {
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'PRESUMIDO_TIPO_SUPOSTO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',
       'CONTRIBUICAO_SO_COM_AJUSTE', 'CST01_ALIQ_DIFERENTE', 'RETENCAO_MAIOR_QUE_CONTRIBUICAO',
-      'NATUREZA_RECEITA_PENDENTE', '0111_AJUSTADO', 'LACUNA_DE_MESES', 'PERIODO_REPETIDO', 'SALDO_PERIODO_FUTURO',
+      'RECEITA_NT_MANUAL', 'NATUREZA_RECEITA_PENDENTE', '0111_AJUSTADO', 'LACUNA_DE_MESES', 'PERIODO_REPETIDO', 'SALDO_PERIODO_FUTURO',
       'SALDO_TRANSF_OUTROS', 'M205_SEM_COD_REC', 'M205_VARIOS',
       'NAT_BC_CRED_AUSENTE', 'IMOBILIZADO_BASE', 'CST_ALIQUOTA_ZERO', 'DATA_ENTRADA_OBRIGATORIA', 'DATA_ENTRADA_ANTES_EMISSAO', 'CST_CREDITO_BASE_ZERO', 'CST_RECEITA_BASE_ZERO', 'NUMERO_INVALIDO',
       'REF_0150', 'REF_0190', 'REF_0200', 'REF_0400', 'REF_0500', 'OBRIGATORIO', 'VALOR_TRIBUTO', 'CST_CREDITO_SAIDA',

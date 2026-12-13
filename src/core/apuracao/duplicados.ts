@@ -31,6 +31,12 @@ function grupos(regs: Registro[], chave: (r: Registro) => string): Registro[][] 
   return [...m.values()].filter((g) => g.length > 1);
 }
 
+export function cstsReceitaManual(e: Escrituracao, t: Tributo): Set<string> {
+  return new Set(listar(e, t.M400)
+    .filter((pai) => filhosDe(pai, t.M410).some((filho) => filho.origemInclusao === 'manual'))
+    .map((pai) => get(pai, `CST_${t.sfx}`)));
+}
+
 /** Casos legítimos (ou que o motor não sabe consolidar): erros que recusam o recálculo. */
 export function recusasChaveRepetida(e: Escrituracao, t: Tributo): Aviso[] {
   const erros: Aviso[] = [];
@@ -43,13 +49,15 @@ export function recusasChaveRepetida(e: Escrituracao, t: Tributo): Aviso[] {
       }
     }
   }
-  for (const g of grupos(listar(e, t.M400), (r) => get(r, `CST_${t.sfx}`))) {
+  const manuais = cstsReceitaManual(e, t);
+  const automaticos = listar(e, t.M400).filter((r) => !manuais.has(get(r, `CST_${t.sfx}`)));
+  for (const g of grupos(automaticos, (r) => get(r, `CST_${t.sfx}`))) {
     const contas = [...new Set(g.map((r) => get(r, 'COD_CTA')))];
     if (contas.length > 1) {
       erro(`há ${g.length} ${t.M400} do CST ${get(g[0], `CST_${t.sfx}`)} com contas contábeis diferentes (${contas.join(', ')}); o motor não sabe dividir a receita por conta.`);
     }
   }
-  for (const m400 of listar(e, t.M400)) {
+  for (const m400 of automaticos) {
     for (const g of grupos(filhosDe(m400, t.M410), (r) => get(r, 'NAT_REC'))) {
       const chaves = new Set(g.map((r) => `${get(r, 'COD_CTA')}|${get(r, 'DESC_COMPL')}`));
       if (chaves.size > 1) {
@@ -116,11 +124,13 @@ export function consolidarChaveRepetida(e: Escrituracao, t: Tributo, avisos: Avi
   }
 
   // M400/M800 do mesmo CST e mesma conta; M410/M810 com a chave inteira repetida: refeitos dos documentos
-  for (const g of grupos(listar(e, t.M400), (r) => get(r, `CST_${s}`))) {
+  const manuais = cstsReceitaManual(e, t);
+  const automaticos = listar(e, t.M400).filter((r) => !manuais.has(get(r, `CST_${t.sfx}`)));
+  for (const g of grupos(automaticos, (r) => get(r, `CST_${s}`))) {
     for (const r of g.slice(1)) removerRegistro(r);
     avisar(`havia ${g.length} ${t.M400} do CST ${get(g[0], `CST_${s}`)} (receita refeita dos documentos).`);
   }
-  for (const m400 of listar(e, t.M400)) {
+  for (const m400 of automaticos) {
     for (const g of grupos(filhosDe(m400, t.M410), (r) => `${get(r, 'NAT_REC')}|${get(r, 'COD_CTA')}|${get(r, 'DESC_COMPL')}`)) {
       for (const r of g.slice(1)) removerRegistro(r);
       avisar(`havia ${g.length} ${t.M410} da natureza ${get(g[0], 'NAT_REC')} no CST ${get(m400, `CST_${s}`)} (receita refeita dos documentos).`);

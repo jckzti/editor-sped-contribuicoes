@@ -557,6 +557,7 @@ export function App() {
             relatorios={s.relatorios}
             desatualizada={s.apuracaoDesatualizada}
             aoRecalcular={recalcularOuPedirCriterios}
+            aoEditarReceita={s.mudou}
             aoRevisarErroApuracao={(revisao) => {
               mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined });
               mudarPrefs({ aba: 'documentos', tipoLinha: revisao.tipo });
