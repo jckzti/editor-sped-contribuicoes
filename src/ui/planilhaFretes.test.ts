@@ -2,7 +2,8 @@ import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
-import { desfazer } from '../core/operacao';
+import { remover } from '../core/mutacao';
+import { desfazer, executar } from '../core/operacao';
 import { lerFolhaPropria } from './planilhaPropria';
 import { prepararPlanilhaFretes, sugerirMapaFrete, type TipoFolhaFrete } from './planilhaFretes';
 
@@ -11,7 +12,7 @@ const destino = [cnpj, '01/2025'];
 const ids = ['cnpj', 'periodo', 'D100.IND_EMIT', 'D100.COD_MOD', 'D100.NUM_DOC', 'D100.COD_PART'];
 const ident = [...destino, '1', '8', '22', ':P1'];
 const principal = [...ids, 'D100.IND_OPER', 'D100.COD_SIT', 'D100.DT_DOC', 'D100.IND_FRT', 'D100.VL_DOC', 'D100.VL_SERV'];
-const dadosPrincipal = [...ident, '0', '0', '1/1/25', '1', '100', '100'];
+const dadosPrincipal = [...ident, '0', '0', '1/1/25', '1', '100,125', '100'];
 
 function sessao() {
   const linhas = [
@@ -50,19 +51,47 @@ it('inclui D100, D101, D105 e D111, pareia as naturezas em folhas com ordem dife
   expect(listar(e, 'D100')).toHaveLength(0);
   previa.aplicar();
   expect(listar(e, 'D100')).toHaveLength(1);
+  expect(get(listar(e, 'D100')[0], 'VL_DOC')).toBe('100,13');
   expect(listar(e, 'D101').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['0', '2']);
   expect(listar(e, 'D105').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['0', '2']);
   expect(listar(e, 'D111')).toHaveLength(1);
   const edicao = prepararPlanilhaFretes([
-    folha('Principal', [...ids, 'D100.VL_DOC'], [...ident, '130']),
+    folha('Principal', [...ids, 'D100.VL_DOC'], [...ident, '130.124']),
     folha('D105', [...ids, 'D105.IND_NAT_FRT', 'D105.VL_COFINS'], [...ident, '2', '3,88']),
   ], [e]);
   expect(edicao.linhas.map((l) => l.resultado)).toEqual(['Alterar frete', 'Alterar complemento']);
   edicao.aplicar();
+  expect(get(listar(e, 'D100')[0], 'VL_DOC')).toBe('130,12');
   expect(get(listar(e, 'D100')[0], 'VL_SERV')).toBe('100');
   expect(listar(e, 'D105').map((r) => get(r, 'VL_COFINS'))).toEqual(['3,8', '3,88']);
   desfazer();
   desfazer();
+  expect(listar(e, 'D100')).toHaveLength(0);
+});
+
+it('completa a natureza que falta antes dos complementos já escriturados', () => {
+  const e = sessao();
+  const cabecalho = folha('Principal', principal, dadosPrincipal);
+  prepararPlanilhaFretes([cabecalho, parcela('D101', '0', '2'), parcela('D105', '2', '0')], [e]).aplicar();
+  executar('Simular complemento faltante', () => remover(e, listar(e, 'D105')[0]));
+
+  const previa = prepararPlanilhaFretes([cabecalho, parcela('D105', '0')], [e]);
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  expect(listar(e, 'D105').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['0', '2']);
+  desfazer();
+  expect(listar(e, 'D105').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['2']);
+  desfazer();
+  desfazer();
+});
+
+it('mantém o frete pendente se houver duas linhas do mesmo tributo para uma natureza', () => {
+  const e = sessao();
+  const previa = prepararPlanilhaFretes([
+    folha('Principal', principal, dadosPrincipal), parcela('D101', '0', '0'), parcela('D105', '0'),
+  ], [e]);
+  expect(previa.linhas[0].detalhe).toMatch(/repetido/);
+  previa.aplicar(true);
   expect(listar(e, 'D100')).toHaveLength(0);
 });
 
