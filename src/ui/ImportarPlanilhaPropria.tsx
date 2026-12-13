@@ -145,6 +145,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const f100 = operacoes === 'F100';
   const processoNaLinha = operacoes ? FILHOS_OPERACAO[operacoes] : undefined;
   const [confirmaInclusoes, setConfirmaInclusoes] = useState(false);
+  const [mostrarPosicoes, setMostrarPosicoes] = useState(false);
   const [paresVisiveis, setParesVisiveis] = useState(2);
   const processoMapeavel = processoNaLinha ?? (tipoFolha === 'Principal' ? fretes ? 'D111' : energia ? 'C509' : servicos ? 'A111' : undefined : undefined);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
@@ -156,6 +157,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico, colunas) : nfce ? nfceComC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
+  const posicoesEnergia = energia ? campos.filter(({ id }) => id === 'posicao' || id.endsWith('.POSICAO')) : [];
+  const posicoesOcultas = mostrarPosicoes ? [] : posicoesEnergia.filter(({ id }) => !mapa.includes(id));
   const [mapeamentos, setMapeamentos] = useState(() => lerMapeamentosNomeados(escopo, campos));
   const [idMapeamento, setIdMapeamento] = useState('');
   const [nomeMapeamento, setNomeMapeamento] = useState('');
@@ -280,6 +283,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     setVersaoPrevia(undefined);
     setConfirmaInclusoes(false);
     setParesVisiveis(2);
+    setMostrarPosicoes(false);
     setAcoes({});
     setTratamentos({});
     setFolha(undefined);
@@ -478,6 +482,10 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           }}>Mapear automaticamente</button>
         </div>
         {avisoMapa && <p role="status">{avisoMapa}</p>}
+        {posicoesEnergia.length > 0 && (posicoesOcultas.length > 0 || mostrarPosicoes) &&
+          <button aria-expanded={mostrarPosicoes} onClick={() => setMostrarPosicoes((visivel) => !visivel)}>
+            {mostrarPosicoes ? 'Ocultar posições sem mapeamento' : 'Mostrar posição dos complementos'}
+          </button>}
         {servicos && tipoFolha === 'Principal' && <div className="barra-secao envolve">
           <button onClick={() => tabelaMapa.current?.querySelector<HTMLElement>('[data-registro="A100"] select')?.focus()}>Campos da nota (A100)</button>
           <button onClick={() => tabelaMapa.current?.querySelector<HTMLElement>('[data-registro="A170"] select')?.focus()}>Campos do item (A170)</button>
@@ -485,7 +493,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </div>}
         <div className="participantes-lista planilha-grade-mapeamento"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
-          <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !processoMapeavel || !id.startsWith(processoMapeavel + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
+          <tbody ref={tabelaMapa}>{campos.filter((campo) => !posicoesOcultas.includes(campo)).filter(({ id }) => !processoMapeavel || !id.startsWith(processoMapeavel + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
             const i = mapa.indexOf(id);
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';
