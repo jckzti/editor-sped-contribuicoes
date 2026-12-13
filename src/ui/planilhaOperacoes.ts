@@ -12,7 +12,7 @@ import { periodoIso } from '../core/util';
 import { idLinha } from './importarExcel';
 import { sugerirMapaPorCampos } from './planilhaServicos';
 import {
-  exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+  CAMPOS_PROCESSO, campoProcesso, paresProcesso, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
   type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia,
 } from './planilhaPropria';
 
@@ -27,10 +27,6 @@ type Operacao = {
   e: Escrituracao; cnpj: string; registro?: Registro; campos?: Campos;
   processos: Campos[];
 };
-
-const CAMPOS_PROCESSO = ['NUM_PROC', 'IND_PROC'] as const;
-const campoProcesso = (filho: string, campo: string, i: number) => filho + '.' + campo + (i === 0 ? '' : '_' + (i + 1));
-const paresProcesso = (colunas: number) => Array.from({ length: Math.max(2, Math.floor(colunas / 2)) }, (_, i) => i);
 
 export function camposPlanilhaOperacao(_tipo: TipoFolhaOperacao, principal: RegistroPrincipal = 'F100', colunas = 0) {
   const reg = principal;

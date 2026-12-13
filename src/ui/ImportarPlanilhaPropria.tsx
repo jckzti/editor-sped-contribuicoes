@@ -146,12 +146,13 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
   const processoNaLinha = operacoes ? FILHOS_OPERACAO[operacoes] : undefined;
   const [confirmaInclusoes, setConfirmaInclusoes] = useState(false);
   const [paresVisiveis, setParesVisiveis] = useState(2);
+  const processoMapeavel = processoNaLinha ?? (tipoFolha === 'Principal' ? fretes ? 'D111' : energia ? 'C509' : undefined : undefined);
   const perfil = operacoes === 'F130' ? 'aquisicao' : operacoes === 'F120' ? 'depreciacao' : operacoes ? 'operacoes' : energia ? 'energia' : fretes ? 'fretes' : servicos ? 'servicos' : '';
   const tiposDisponiveis = operacoes ? FOLHAS_OPERACOES : energia ? FOLHAS_ENERGIA : fretes ? FOLHAS_FRETES : FOLHAS_SERVICOS;
   const escopoDaFolha = (tipo: TipoFolha) => perfil ? perfil + '-' + tipo.toLowerCase() : nfce ? nfceComC100 ? 'nfce-c100-c175' : 'nfce' : cadastroPlanilha === '0150' ? 'participantes' : cadastroPlanilha === '0200' ? 'produtos' : cadastroPlanilha === '0500' ? 'contas' : '';
   const camposDaFolha = (tipo: TipoFolha, colunas = folha?.titulos.length ?? 0) => (operacoes ? camposPlanilhaOperacao(tipo as TipoFolhaOperacao, operacoes, colunas)
-    : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia)
-    : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete)
+    : energia ? camposPlanilhaEnergia(tipo as TipoFolhaEnergia, colunas)
+    : fretes ? camposPlanilhaFrete(tipo as TipoFolhaFrete, colunas)
     : servicos ? camposPlanilhaServico(tipo as TipoFolhaServico) : nfce ? nfceComC100 ? CAMPOS_PLANILHA_NFCE_COMPLETA : CAMPOS_PLANILHA_NFCE : cadastroPlanilha ? camposPlanilhaCadastro(cadastroPlanilha) : CAMPOS_PLANILHA).filter(({ id }) => id !== 'acao');
   const escopo = escopoDaFolha(tipoFolha);
   const campos = camposDaFolha(tipoFolha);
@@ -291,7 +292,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
       const dados = salvo?.folha ?? lerFolhaPropria(pasta, nome);
       setFolha(dados);
       const camposDestino = camposDaFolha(tipo, dados.titulos.length);
-      if (processoNaLinha) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
+      if (processoNaLinha || fretes || energia) setMapeamentos(lerMapeamentosNomeados(escopoDaFolha(tipo), camposDestino));
       setMapa(salvo?.mapa ?? mapaInicial(dados.titulos, escopoDaFolha(tipo), camposDestino));
     } catch (e) { setErro((e as Error).message); }
   };
@@ -376,8 +377,8 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
     {!conclusao && !previaAtiva && <section className="planilha-etapa-mapeamento" aria-label="Mapeamento de colunas">
       {f100 ? <p>Use uma linha por F100. Informe o Identificador do editor exportado na sessão atual para alterar. Um identificador vazio ou sem correspondência propõe uma inclusão. Mapeie o número e a origem de cada processo F111 na mesma linha do F100.</p>
         : operacoes ? <p>Use uma linha por {operacoes}. Um Identificador do editor localizado neste estabelecimento e período propõe alteração. Um identificador vazio ou sem correspondência propõe inclusão. Mapeie número e origem do {processoNaLinha} na mesma linha do {operacoes}.</p>
-        : energia ? <p>Na folha Principal, mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie também C509 nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Formate a chave de acesso como texto no Excel.</p>
-        : fretes ? <p>Na folha Principal, mapeie D100, D101 (PIS/Pasep) e D105 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie também D111 nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Mantenha a chave do CT-e como texto.</p>
+        : energia ? <p>Na folha Principal, mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie um par de número e origem C509 para cada processo nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Formate a chave de acesso como texto no Excel.</p>
+        : fretes ? <p>Na folha Principal, mapeie D100, D101 (PIS/Pasep) e D105 (Cofins) na mesma linha. Quando houver processo referenciado, mapeie um par de número e origem D111 para cada processo nessa linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Mantenha a chave do CT-e como texto.</p>
         : servicos ? <p>Na folha Principal, mapeie os dados da nota (A100) e do item (A170) na mesma linha. Se a nota tiver mais de um item, repita os dados do A100 e informe um número diferente para cada item. Para notas canceladas, use uma linha sem itens. Mapeie A110, A111 e A120 na mesma linha quando houver. Informe cada complemento uma vez por nota. Para complementos em folhas separadas, use Tipo de folha. Mantenha a chave da NFS-e como texto.</p>
         : cadastroPlanilha === '0500' ? <p>Use uma linha por conta. Informe o CNPJ de um estabelecimento da escrituração, o período, o código e a data de inclusão ou alteração. Repita também o código referencial para atualizar uma conta que já o possui.</p>
         : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
@@ -448,7 +449,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
               setAvisoMapa('');
               if (!modelo) return;
               const recuperado = aplicarMapeamentoNomeado(modelo, folha.titulos)
-                .map((id) => !processoNaLinha || campos.some((c) => c.id === id) ? id : '');
+                .map((id) => !processoMapeavel || campos.some((c) => c.id === id) ? id : '');
               setMapa(recuperado);
               const faltam = modelo.mapa.filter(Boolean).length - recuperado.filter(Boolean).length;
               setAvisoMapa(faltam ? `Mapeamento carregado. ${faltam} vínculo(s) ficaram sem coluna correspondente nesta folha.`
@@ -484,7 +485,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         </div>}
         <div className="participantes-lista planilha-grade-mapeamento"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
-          <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !processoNaLinha || !id.startsWith(processoNaLinha + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
+          <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !processoMapeavel || !id.startsWith(processoMapeavel + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
             const i = mapa.indexOf(id);
             const exemplo = i < 0 ? undefined : folha.linhas.find((l) => l.campos[i]);
             const valor = exemplo?.campos[i] ?? '';
@@ -509,7 +510,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             </tr>;
           })}</tbody>
         </table></div>
-        {processoNaLinha && paresVisiveis < Math.floor(folha.titulos.length / 2) && <button onClick={() => setParesVisiveis((n) => n + 1)}>Mostrar campos de outro processo</button>}
+        {processoMapeavel && paresVisiveis < Math.floor(folha.titulos.length / 2) && <button onClick={() => setParesVisiveis((n) => n + 1)}>Mostrar campos de outro processo</button>}
         <label><input type="checkbox" checked={lembrar} onChange={(ev) => setLembrar(ev.currentTarget.checked)} /> Lembrar o mapeamento para este formato de planilha</label>
       </>}
     </section>}

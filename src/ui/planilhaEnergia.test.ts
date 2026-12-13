@@ -15,7 +15,7 @@ function sessao() {
     '|0000|006|0|||01012025|31012025|EMPRESA TESTE|' + cnpj + '|SC|4202404||00|9|',
     '|0001|0|', '|0140|1|EMPRESA TESTE|' + cnpj + '|SC||4202404|||',
     '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|4|',
-    '|C001|1|', '|C990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1990|3|', '|9999|12|',
+    '|C001|1|', '|C990|2|', '|1001|0|', '|1010|P0001|SC|01|01|||', '|1010|P0002|SC|01|01|||', '|1990|4|', '|9999|13|',
   ];
   return lerSped(new TextEncoder().encode(linhas.join('\n')), 'teste.txt');
 }
@@ -42,7 +42,7 @@ it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um compleme
   const cabecalho = principal().folha;
   const pis = complemento('C501').folha;
   const cofins = complemento('C505').folha;
-  const titulos = [...cabecalho.titulos, ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length), 'C509.NUM_PROC', 'C509.IND_PROC'];
+  const titulos = [...cabecalho.titulos, ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length), 'C509.NUM_PROC', 'C509.IND_PROC', 'Número do processo 2', 'Origem do processo 2'];
   const dados = [...cabecalho.linhas[0].campos, ...pis.linhas[0].campos.slice(ids.length)];
   const valoresCofins = cofins.linhas[0].campos.slice(ids.length);
   const invalida = folha('Principal', titulos, [...dados, 'inválido', ...valoresCofins.slice(1)]);
@@ -51,18 +51,18 @@ it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um compleme
   recusada.aplicar(true);
   expect(listar(e, 'C500')).toHaveLength(0);
 
-  const semReferencia = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'AUSENTE', '1'])], [e]);
-  expect(semReferencia.linhas.find((l) => l.registro === 'C509')?.detalhe).toMatch(/1010 ou 1020/);
+  const semReferencia = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'P0001', '1', 'AUSENTE', '1'])], [e]);
+  expect(semReferencia.linhas.findLast((l) => l.registro === 'C509')?.detalhe).toMatch(/1010 ou 1020/);
   semReferencia.aplicar(true);
   expect(listar(e, 'C500')).toHaveLength(0);
 
-  const previa = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'P0001', '1'])], [e]);
+  const previa = prepararPlanilhaEnergia([folha('Principal', titulos, [...dados, ...valoresCofins, 'P0001', '1', 'P0002', '1'])], [e]);
   expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
-  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2], ['C509', 2]]);
+  expect(previa.linhas.map((l) => [l.registro, l.linhaExcel])).toEqual([['C500', 2], ['C501', 2], ['C505', 2], ['C509', 2], ['C509', 2]]);
   previa.aplicar();
   const [doc] = listar(e, 'C500');
-  expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505', 'C509']);
-  expect(get(listar(e, 'C509')[0], 'NUM_PROC')).toBe('P0001');
+  expect(doc.filhos.map((r) => r.reg)).toEqual(['C501', 'C505', 'C509', 'C509']);
+  expect(listar(e, 'C509').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
   expect([get(doc, 'VL_PIS'), get(doc, 'VL_COFINS')]).toEqual(['0,83', '3,8']);
   desfazer();
 });

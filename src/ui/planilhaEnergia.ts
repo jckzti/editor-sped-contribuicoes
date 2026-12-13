@@ -9,7 +9,7 @@ import { inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { atualizarTotaisDocumento } from '../core/totais';
 import { chaveValida, periodoIso } from '../core/util';
-import { ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
+import { ACOES_PLANILHA, camposProcessosNumerados, mapasProcessosNaLinha, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, semPrefixo,
   type Acao, type Folha, type LinhaPrevia, type PendenciaCadastroPlanilha, type TratamentoPendencia } from './planilhaPropria';
 import { sugerirMapaPorCampos } from './planilhaServicos';
 
@@ -35,7 +35,7 @@ const chaveFilho = (reg: Exclude<Codigo, 'C500'>, ler: (campo: string) => string
   reg === 'C509' ? JSON.stringify([ler('NUM_PROC'), ler('IND_PROC')]) : ler('CST_' + tributoDe(reg));
 const pendencia = (linha: LinhaPrevia, detalhe: string) => Object.assign(linha, { erro: true, resultado: 'Pendência', detalhe });
 
-export function camposPlanilhaEnergia(tipo: TipoFolhaEnergia) {
+export function camposPlanilhaEnergia(tipo: TipoFolhaEnergia, colunas = 0) {
   const registros = tipo === 'Principal' ? ['C500', ...REGISTROS_FILHOS] : ['C500', tipo];
   return [
     { id: 'cnpj', nome: 'CNPJ do estabelecimento' }, { id: 'periodo', nome: 'Período da escrituração' }, { id: 'acao', nome: 'Ação' },
@@ -44,11 +44,13 @@ export function camposPlanilhaEnergia(tipo: TipoFolhaEnergia) {
     ...registros.flatMap((reg) => leiaute.registros[reg].campos.slice(1)
       .filter(({ nome }) => tipo === 'Principal' || reg !== 'C500' || nome === 'CHV_DOCe' || IDENTIDADE.includes(nome))
       .map(({ nome }) => ({ id: reg + '.' + nome, nome: reg + ' · ' + (coluna('energia', reg + '.' + nome)?.rotulo ?? nome) + ' [' + nome + ']' }))),
+    ...(tipo === 'Principal' ? camposProcessosNumerados('C509', colunas, 1) : []),
   ];
 }
 
 export function sugerirMapaEnergia(titulos: string[], atual: string[], tipo: TipoFolhaEnergia) {
-  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaEnergia(tipo), {
+  return sugerirMapaPorCampos(titulos, atual, camposPlanilhaEnergia(tipo, titulos.length), {
+    ...Object.fromEntries(camposProcessosNumerados('C509', titulos.length).map(({ id, apelidos }) => [id, apelidos])),
     cnpj: ['CNPJ', 'Estabelecimento', 'CNPJ Estab'], periodo: ['Competência', 'Período', 'Data Ini'],
     posicao: ['Posição do complemento', 'Ordem do complemento'],
     'C500.CHV_DOCe': ['Chave de acesso', 'Chave NF3e', 'CHV_NFE'], 'C500.NUM_DOC': ['Número da nota', 'Número da fatura'],
@@ -111,21 +113,22 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
   const registros = folhas.flatMap((fonte) => {
     const principal = { ...fonte, complementoNaLinha: false };
     if (fonte.tipo !== 'Principal') return [principal];
-    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => {
-      const colunas = fonte.mapa.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
+    return [principal, ...REGISTROS_FILHOS.flatMap((tipo) => (tipo === 'C509'
+      ? mapasProcessosNaLinha(fonte.mapa, tipo) : [fonte.mapa]).flatMap((mapaPar) => {
+      const colunas = mapaPar.flatMap((campo, i) => campo.startsWith(tipo + '.') ? [i] : []);
       if (!colunas.length) return [];
       const linhas = fonte.folha.linhas.filter((linha) => colunas.some((i) => semPrefixo(linha.campos[i] ?? '')));
       const permitidos = new Set(camposPlanilhaEnergia(tipo).map((c) => c.id));
-      const mapa = fonte.mapa.map((campo) => campo === tipo + '.POSICAO' ? 'posicao' :
+      const mapa = mapaPar.map((campo) => campo === tipo + '.POSICAO' ? 'posicao' :
         campo !== 'acao' && permitidos.has(campo) ? campo : '');
       return [{ ...fonte, tipo, complementoNaLinha: true, folha: { ...fonte.folha, linhas }, mapa }];
-    })];
+    }))];
   });
 
   let id = 1;
   for (const { tipo, nome, folha, mapa, complementoNaLinha } of registros.sort((a, b) => FOLHAS_ENERGIA.indexOf(a.tipo) - FOLHAS_ENERGIA.indexOf(b.tipo))) {
     const selecionados = mapa.filter(Boolean);
-    const permitidos = new Set(camposPlanilhaEnergia(tipo).map((c) => c.id));
+    const permitidos = new Set(camposPlanilhaEnergia(tipo, folha.titulos.length).map((c) => c.id));
     const pos = new Map(mapa.map((campo, i) => [campo, i]));
     if (selecionados.length !== new Set(selecionados).size || selecionados.some((c) => !permitidos.has(c))) throw new Error('Mapeamento inválido na folha ' + nome + '.');
     if (!pos.has('cnpj') || !pos.has('periodo')) throw new Error('Mapeie o estabelecimento e o período na folha ' + nome + '.');
