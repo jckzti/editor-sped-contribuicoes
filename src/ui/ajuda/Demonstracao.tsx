@@ -21,6 +21,7 @@ const ROTULO_ABA: Record<Exclude<TelaTour, 'manual'>, string> = {
   documentos: 'Documentos',
   regras: 'Regras',
   apuracao: 'Apuração',
+  configuracoes: 'Configurações',
   'saldos-credores': 'Controle Saldo Credor',
   conferencia: 'Conferência',
 };

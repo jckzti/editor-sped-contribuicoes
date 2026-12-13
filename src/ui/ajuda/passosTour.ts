@@ -12,7 +12,7 @@
  */
 
 /** Telas do App onde um passo acontece (o tour troca de aba antes de mostrar o passo). */
-export type TelaTour = 'documentos' | 'regras' | 'apuracao' | 'saldos-credores' | 'conferencia' | 'manual';
+export type TelaTour = 'documentos' | 'regras' | 'apuracao' | 'configuracoes' | 'saldos-credores' | 'conferencia' | 'manual';
 
 export interface PassoTour {
   id: string;
@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 114;
+export const VERSAO_TOUR = 115;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -122,8 +122,8 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'criterios',
     titulo: '8. Responder os critérios da apuração',
     texto:
-      'Abra a subaba **Critérios da apuração** para confirmar as escolhas de cada empresa. A tela mostra a consequência das opções e o que o arquivo original indica. Se você tentar recalcular com critérios pendentes, o editor abre esta subaba.',
-    tela: 'apuracao',
+      'Em **Configurações**, abra **Critérios da apuração** para confirmar as escolhas de cada empresa. Em **Regime de Apuração (0110)**, revise os campos antes de gravar. A tela mostra a consequência das opções e o que o arquivo original indica. Se você tentar recalcular com critérios pendentes, o editor abre esta subaba.',
+    tela: 'configuracoes',
     ancoras: ['criterios-formulario'],
     secaoManual: 'apuracao-criterios',
   },
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  115: { resumo: 'Configurações reúne os critérios da apuração e a edição do 0110 por período.', passos: ['criterios'] },
   114: { resumo: 'A correção de participante sem código é reaplicada nas linhas da mesma chave de acesso.', passos: ['tipo-linha'] },
   113: { resumo: 'Energia ignora o apóstrofo inicial na chave de acesso importada do Excel.', passos: ['tipo-linha'] },
   112: { resumo: 'Em Energia, os campos de posição ficam recolhidos até serem exibidos ou mapeados.', passos: ['tipo-linha'] },

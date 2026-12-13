@@ -1,13 +1,14 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v114, manual v134.
+// Revisão: tour v115, manual v135.
 export const CARIMBO = {
-  versaoTour: 114,
-  versaoManual: 134,
-  roteiro: '491c5912',
+  versaoTour: 115,
+  versaoManual: 135,
+  roteiro: '5f5c48e8',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
     "aba:conferencia=Conferência",
+    "aba:configuracoes=Configurações",
     "aba:documentos=Documentos",
     "aba:manual=Ajuda",
     "aba:regras=Regras",
@@ -147,7 +148,6 @@ export const CARIMBO = {
     "opcao:TelaSaldosCredores.tsx:1500=Cofins (1500)",
     "subabaApuracao:bloco-m=Recálculo Apuração",
     "subabaApuracao:creditos-natureza=Créditos por Natureza",
-    "subabaApuracao:criterios=Critérios da apuração",
     "subabaApuracao:mensagens=Mensagens",
     "subabaApuracao:rateio=Rateio (0111)",
     "subabaApuracao:receitas-nao-tributadas=Receitas Não Tributadas",

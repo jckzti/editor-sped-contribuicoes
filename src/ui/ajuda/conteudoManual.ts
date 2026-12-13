@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 134;
+export const VERSAO_MANUAL = 135;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -709,6 +709,16 @@ export const SECOES: Secao[] = [
     ],
   },
   {
+    id: 'regime-0110',
+    titulo: 'Regime de Apuração (0110)',
+    grupo: 'apuracao',
+    resumo: 'Edição dos dados do 0110 por período, com revisão antes de gravar.',
+    blocos: [
+      p('Em **Configurações → Regime de Apuração (0110)**, selecione um período com registro 0110. Confira a incidência tributária, o método de apropriação de créditos comuns, o tipo de contribuição e o critério do regime cumulativo. Os campos que deixarem de se aplicar ao regime ficam em branco na revisão.'),
+      p('Use **Revisar alteração** e depois **Confirmar gravação** para editar o 0110 apenas no período selecionado. A gravação entra no histórico de desfazer e deixa a apuração desatualizada. Confira o 0111 e a compatibilidade da escrituração com o regime escolhido.'),
+    ],
+  },
+  {
     id: 'apuracao-criterios',
     titulo: 'Critérios da apuração',
     grupo: 'apuracao',
@@ -722,7 +732,7 @@ export const SECOES: Secao[] = [
       sub('Quando a rotina aparece'),
       lista(
         'Enquanto faltar escolha, **Recalcular apuração** e **Gerar SPED** abrem a rotina no lugar de recalcular. Mês não alterado baixa como veio, sem precisar dos critérios.',
-        'O selo **critérios da apuração pendentes** na barra superior e o botão **Responder os critérios** em **Mensagens** levam à subaba **Critérios da apuração**. Confirme as escolhas nessa subaba para continuar o recálculo ou download que ficou pendente.',
+        'O selo **critérios da apuração pendentes** na barra superior e o botão **Responder os critérios** em **Mensagens** levam a **Configurações → Critérios da apuração**. Confirme as escolhas nessa subaba para continuar o recálculo ou download que ficou pendente.',
         'Critério que não se aplica à empresa aparece como "não se aplica", com o motivo: o do 0111 quando nenhum mês tem o registro 0111; o do crédito guardado quando o arquivo original não guardou crédito havendo contribuição a recolher.',
         '**Confirmar critérios** só fica ativo com todas as perguntas que se aplicam respondidas; só ele grava as escolhas.',
         'Com várias empresas carregadas, as escolhas são por CNPJ; a caixa **Usar as mesmas escolhas para todas as N empresas carregadas** repete as mesmas respostas.',
@@ -743,7 +753,7 @@ export const SECOES: Secao[] = [
       ]),
       sub('Onde as escolhas aparecem e como reaproveitar'),
       lista(
-        'Na aba Apuração (resumo com "alterar") e na Conferência ("Critérios da apuração usados neste trabalho").',
+        'Em Configurações, na subaba Critérios da apuração (resumo com "alterar") e na Conferência ("Critérios da apuração usados neste trabalho").',
         'O .zip baixado leva `criterios-usados.txt` com as escolhas, a data e os meses; ao baixar um mês só, o aviso do download oferece "baixar também os critérios usados (.txt)".',
         '**Exportar escolhas** salva um JSON; **Importar escolhas** preenche a tela com ele, e nada vale até você conferir e clicar em Confirmar critérios. Se o arquivo for de uma empresa só e ela for outra, as escolhas servem de ponto de partida para todas, com aviso.',
         '**Lembrar estas escolhas para esta empresa** (opcional) guarda as respostas neste navegador; da próxima vez elas aparecem preenchidas para confirmar, nunca valem sozinhas.',
@@ -1088,6 +1098,7 @@ export const COBERTURA: {
     cadastros: { secao: 'cadastros', termo: 'Cadastros' },
     regras: { secao: 'regras', termo: 'Regras' },
     apuracao: { secao: 'apuracao', termo: 'Apuração' },
+    configuracoes: { secao: 'regime-0110', termo: 'Configurações' },
     'saldos-credores': { secao: 'apuracao-saldo', termo: 'Controle Saldo Credor' },
     conferencia: { secao: 'conferencia', termo: 'Conferência' },
     manual: { secao: 'sobre-ajuda', termo: 'Ajuda' },
