@@ -378,7 +378,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
         : operacoes ? <p>Use uma linha por {operacoes}. Um Identificador do editor localizado neste estabelecimento e período propõe alteração. Um identificador vazio ou sem correspondência propõe inclusão. Mapeie número e origem do {processoNaLinha} na mesma linha do {operacoes}.</p>
         : energia ? <p>Na folha Principal, mapeie C500, C501 (PIS/Pasep) e C505 (Cofins) na mesma linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Use C509 para processos referenciados. Formate a chave de acesso como texto no Excel.</p>
         : fretes ? <p>Na folha Principal, mapeie D100, D101 (PIS/Pasep) e D105 (Cofins) na mesma linha. Se o Excel já separa os complementos em folhas, use Tipo de folha. Use D111 para processos referenciados. Mantenha a chave do CT-e como texto.</p>
-        : servicos ? <p>Na folha principal, use uma linha por item A170 ou por nota cancelada. Para trazer complementos, selecione e mapeie as folhas A110, A111 ou A120. Mantenha a chave da NFS-e como texto.</p>
+        : servicos ? <p>Na folha Principal, mapeie os dados da nota (A100) e do item (A170) na mesma linha. Se a nota tiver mais de um item, repita os dados do A100 e informe um número diferente para cada item. Para notas canceladas, use uma linha sem itens. Use Tipo de folha para A110, A111 ou A120 e mantenha a chave da NFS-e como texto.</p>
         : cadastroPlanilha === '0500' ? <p>Use uma linha por conta. Informe o CNPJ de um estabelecimento da escrituração, o período, o código e a data de inclusão ou alteração. Repita também o código referencial para atualizar uma conta que já o possui.</p>
         : cadastroPlanilha === '0200' ? <p>Use uma linha por produto ou serviço. Informe o CNPJ do estabelecimento, o período e o código do item. Para incluir, informe também a descrição e o tipo. Se informar uma unidade de inventário, use um código cadastrado no 0190 do mesmo estabelecimento e período.</p>
         : cadastroPlanilha === '0150' ? <p>Use uma linha por participante (0150). Informe o CNPJ do estabelecimento, o período e o código do participante. Para incluir, informe também nome e país. Na alteração, campos vazios preservam os dados existentes.</p>
@@ -477,6 +477,10 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
           }}>Mapear automaticamente</button>
         </div>
         {avisoMapa && <p role="status">{avisoMapa}</p>}
+        {servicos && tipoFolha === 'Principal' && <div className="barra-secao envolve">
+          <button onClick={() => tabelaMapa.current?.querySelector<HTMLElement>('[data-registro="A100"] select')?.focus()}>Campos da nota (A100)</button>
+          <button onClick={() => tabelaMapa.current?.querySelector<HTMLElement>('[data-registro="A170"] select')?.focus()}>Campos do item (A170)</button>
+        </div>}
         <div className="participantes-lista planilha-grade-mapeamento"><table>
           <thead><tr><th>Campo no editor</th><th>Coluna do Excel</th><th>Valor no Excel → valor no editor</th></tr></thead>
           <tbody ref={tabelaMapa}>{campos.filter(({ id }) => !processoNaLinha || !id.startsWith(processoNaLinha + '.') || mapa.includes(id) || Number(/_(\d+)$/.exec(id)?.[1] ?? 1) <= paresVisiveis).map(({ id, nome }) => {
@@ -488,7 +492,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
             const adaptado = formatoPlanilha(id, origem);
             const data = valor && campo?.startsWith('DT_') ? normalizarCampo(registro, campo, adaptado) : null;
             const convertido = data && 'valor' in data ? spedParaBr(data.valor) : adaptado;
-            return <tr key={id}>
+            return <tr key={id} data-registro={registro}>
               <td>{nome}</td>
               <td><select aria-label={'Coluna de ' + nome} value={i < 0 ? '' : String(i)} onChange={(ev) => {
                 const coluna = ev.currentTarget.value === '' ? -1 : Number(ev.currentTarget.value);

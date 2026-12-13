@@ -36,6 +36,19 @@ const reg = [cnpj, periodo, chave, '0', '1', '0', 'NF/001', ':P1', '1/1/25', '1'
   '50', '50', '03', '1', '1,65'];
 const a120 = [...ids, 'sequencial', 'A120.VL_TOT_SERV', 'A120.VL_BC_PIS', 'A120.VL_BC_COFINS', 'A120.LOC_EXE_SERV'];
 
+it('agrupa dois itens A170 da folha Principal na mesma nota A100', () => {
+  const e = sessao();
+  const primeiro = reg.map((valor, i) => principal[i] === 'A170.IND_ORIG_CRED' ? '0' : valor);
+  const segundo = primeiro.map((valor, i) => principal[i] === 'A170.NUM_ITEM' ? '02' : valor);
+  const previa = prepararPlanilhaServicos([folha('Principal', principal, primeiro, segundo)], [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  expect(previa.notasNovas).toBe(1);
+  previa.aplicar();
+  expect(listar(e, 'A100')).toHaveLength(1);
+  expect(listar(e, 'A170').map((r) => get(r, 'NUM_ITEM'))).toEqual(['1', '2']);
+  desfazer();
+});
+
 it('inclui A100, A170 e os três tipos de complemento no mesmo lote e permite desfazer', () => {
   const e = sessao();
   const fontes = [
