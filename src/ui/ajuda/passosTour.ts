@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 113;
+export const VERSAO_TOUR = 114;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  114: { resumo: 'A correção de participante sem código é reaplicada nas linhas da mesma chave de acesso.', passos: ['tipo-linha'] },
   113: { resumo: 'Energia ignora o apóstrofo inicial na chave de acesso importada do Excel.', passos: ['tipo-linha'] },
   112: { resumo: 'Em Energia, os campos de posição ficam recolhidos até serem exibidos ou mapeados.', passos: ['tipo-linha'] },
   111: { resumo: 'A importação de Energia arredonda o valor dos itens do C501 e do C505 para duas casas decimais.', passos: ['tipo-linha'] },

@@ -86,6 +86,7 @@ function validarComplemento(reg: Exclude<Codigo, 'C500'>, ler: (campo: string) =
 export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escrituracao[],
   acoes: Partial<Record<number, Acao>> = {}, tratamentos: Partial<Record<number, TratamentoPendencia>> = {}) {
   const linhas: LinhaPrevia[] = [];
+  const pendenciasDoPrincipal = new Map<Folha['linhas'][number], string>();
   const documentosNaLinha = new Map<Folha['linhas'][number], Grupo>();
   const destinos = new Map<string, Escrituracao[]>();
   const porChave = new Map<string, Grupo[]>();
@@ -145,7 +146,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
       const documentoDaLinha = complementoNaLinha ? documentosNaLinha.get(origem) : undefined;
       let grupo = documentoDaLinha;
       try {
-        if (complementoNaLinha && !documentoDaLinha) throw new Error('Corrija o C500 desta linha antes de importar o complemento.');
+        if (complementoNaLinha && !documentoDaLinha) throw new Error('Corrija o C500 desta linha antes de importar o complemento. ' + (pendenciasDoPrincipal.get(origem) ?? ''));
         if (!Object.hasOwn(ACOES_PLANILHA, acao)) throw new Error('Escolha Automático, Alterar ou Incluir.');
         const escrituracoes = destinos.get(cnpj + '|' + periodo) ?? [];
         if (escrituracoes.length !== 1) throw new Error(escrituracoes.length ? 'Há mais de uma escrituração para este destino.' : 'Estabelecimento e período não estão em aberto.');
@@ -274,6 +275,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         }
       } catch (erro) {
         pendencia(linha, (erro as Error).message);
+        if (reg === 'C500') pendenciasDoPrincipal.set(origem, linha.detalhe);
         if (grupo && (complementoNaLinha || !grupo.documento)) grupo.rejeitado = true;
       }
     }

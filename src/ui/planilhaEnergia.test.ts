@@ -44,6 +44,15 @@ it('remove só o apóstrofo inicial da chave de acesso na planilha', () => {
   expect(formatoPlanilha('C500.CHV_DOCe', chave + "'")).toBe(chave + "'");
 });
 
+it('mostra nos complementos da mesma linha o motivo da pendência do C500', () => {
+  const e = sessao();
+  const titulos = [...ids, 'C500.COD_SIT', 'C500.DT_DOC', 'C500.VL_DOC', 'C501.CST_PIS', 'C505.CST_COFINS'];
+  const fonte = folha('Principal', titulos, [...ident, '0', '1/1/25', 'inválido', '50', '50']);
+  const previa = prepararPlanilhaEnergia([fonte], [e]);
+  expect(previa.linhas.map((l) => l.registro)).toEqual(['C500', 'C501', 'C505']);
+  for (const linha of previa.linhas) expect(linha.detalhe).toContain('VL_DOC');
+});
+
 it('importa C500, C501, C505 e C509 mapeados na mesma linha e recusa um complemento inválido', () => {
   const e = sessao();
   const cabecalho = principal().folha;
