@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 123;
+export const VERSAO_TOUR = 124;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -190,7 +190,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'baixar',
     titulo: '12. Baixar e levar ao PVA',
     texto:
-      'Em **Gerar SPED**, confira as linhas originais e atuais, selecione os períodos e confirme. Um período gera um TXT e vários geram um ZIP. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
+      'Clique em **Gerar SPED** na árvore fiscal. Na subtela, confira as linhas originais e atuais, selecione os períodos e confirme. Um período gera um TXT e vários geram um ZIP. No PVA: importar, validar, ajustar os meses não recalculados, assinar e transmitir. Baixe antes de fechar a aba.',
     tela: null,
     ancoras: ['baixar-arquivos'],
     secaoManual: 'baixar-pva',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  124: { resumo: 'O botão Gerar SPED abre a seleção na escrituração em trabalho.', passos: ['baixar'] },
   123: { resumo: 'Gerar SPED permite escolher os períodos e conferir as contagens de linhas antes de baixar.', passos: ['baixar'] },
   122: { resumo: 'Períodos salvos pode ser filtrado por ano, mês e ano ou mês, mantendo as marcações.', passos: ['carregar'] },
   121: { resumo: 'O cálculo do 0111 desconsidera as devoluções de compra.', passos: ['rateio'] },

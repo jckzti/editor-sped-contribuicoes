@@ -18,7 +18,7 @@ import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
 import { Biblioteca } from './Biblioteca';
-import { GerarSpedPeriodos } from './GerarSpedPeriodos';
+import { BotaoGerarSped } from './GerarSpedPeriodos';
 import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural, ROTULO_TIPO } from './formato';
 import type { FormFiltro } from './filtros';
 import {
@@ -83,7 +83,6 @@ export function App() {
   const [prefs, setPrefs] = useState<Preferencias>(lerPreferencias);
   const [regras, setRegras] = useState<Regra<TipoLinhaTodos>[]>(lerRegrasSalvas);
   const [rascunho, setRascunho] = useState<RascunhoRegra | null>(null);
-  const [escolherPeriodosSped, setEscolherPeriodosSped] = useState(false);
   const [download, setDownload] = useState<AvisoDownload | null>(null);
   const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
@@ -292,8 +291,6 @@ export function App() {
   if (!s.empresaAtiva) {
     return (
       <div className="app">
-      {escolherPeriodosSped && <GerarSpedPeriodos escrituracoes={escrituracoes} versao={s.versao}
-        aoFechar={() => setEscolherPeriodosSped(false)} aoGerar={(lista) => { setEscolherPeriodosSped(false); baixar(lista); }} />}
         <header className="barra"><span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span></header>
         <Biblioteca
           catalogo={s.catalogo}
@@ -398,15 +395,7 @@ export function App() {
           <span className="arvore-titulo">Escrituração</span>
           {ABAS.map((a) => (
             <div className="arvore-secao" key={a.id}>
-              {a.id === 'manual' && <button
-                className="arvore-gerar"
-                data-tour="baixar-arquivos"
-                onClick={() => setEscolherPeriodosSped(true)}
-                disabled={!escrituracoes.length}
-                title="Escolher os períodos para gerar o SPED"
-              >
-                Gerar SPED
-              </button>}
+              {a.id === 'manual' && <BotaoGerarSped escrituracoes={escrituracoes} versao={s.versao} aoGerar={baixar} />}
               <button data-tour={`aba-${a.id}`} aria-current={aba === a.id ? 'page' : undefined}
                 data-bloco={BLOCOS_DA_ABA[a.id]} className={aba === a.id ? 'ativa' : ''} onClick={() => {
                   if (aba === 'configuracoes' && a.id !== 'configuracoes') setRotina(null);
