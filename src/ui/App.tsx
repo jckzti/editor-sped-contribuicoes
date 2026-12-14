@@ -186,7 +186,7 @@ export function App() {
    * mês não alterado sai como veio. Faltando critério, abre a rotina no lugar.
    */
   const baixar = useCallback(
-    (lista: Escrituracao[]) => {
+    async (lista: Escrituracao[]) => {
       if (!lista.length) return;
       const sessao = s.sessao;
       const cfg = sessao.config;
@@ -203,7 +203,7 @@ export function App() {
           return;
         }
         try {
-          relatorios = s.recalcularApuracao(alvo);
+          relatorios = await s.recalcularApuracao(alvo);
           recalculou = true;
           // o motor recusou alguma empresa por critério pendente: não baixa bloco M velho
           if (faltouCriterio(relatorios)) {
@@ -235,12 +235,12 @@ export function App() {
   );
 
   /** "Recalcular apuração": com critério pendente, abre a rotina no lugar. Devolve se recalculou. */
-  const recalcularOuPedirCriterios = useCallback((): boolean => {
+  const recalcularOuPedirCriterios = useCallback(async (): Promise<boolean> => {
     if (criteriosPendentes(s.sessao.config, s.sessao.escrituracoes).length) {
       abrirCriterios('Para recalcular a apuração, escolha antes os critérios abaixo.', { tipo: 'recalcular' });
       return false;
     }
-    const r = s.recalcularApuracao();
+    const r = await s.recalcularApuracao();
     if (faltouCriterio(r)) {
       abrirCriterios('O motor recusou o recálculo por falta de critério da apuração. Escolha os critérios abaixo.', { tipo: 'recalcular' });
       return false;

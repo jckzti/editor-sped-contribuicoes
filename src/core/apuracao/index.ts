@@ -227,7 +227,9 @@ interface ResultadoInterno {
  * (1100/1500) encadeando o saldo credor entre meses do mesmo CNPJ, em ordem de período.
  * Altera as árvores recebidas. Não mexe em contadores (x990/9900): isso é do orquestrador.
  */
-export function recalcularApuracao(escrituracoes: Escrituracao[], config: ConfigApuracao): ResultadoApuracao[] {
+export function recalcularApuracao(
+  escrituracoes: Escrituracao[], config: ConfigApuracao, anterioresSalvos?: ReadonlyMap<string, Escrituracao>,
+): ResultadoApuracao[] {
   const resultados = new Map<Escrituracao, ResultadoApuracao>();
   const porCnpj = new Map<string, Escrituracao[]>();
   for (const e of escrituracoes) agrupar(porCnpj, e.cnpj, e);
@@ -265,8 +267,14 @@ export function recalcularApuracao(escrituracoes: Escrituracao[], config: Config
     let anterior: Escrituracao | null = null;
     for (const e of ordenada) {
       const avisosCadeia: Aviso[] = [];
-      const encadear = cfgEmpresa.saldoCredor === 'encadear' && anterior !== null;
-      if (encadear && anterior) {
+      const salvo = cfgEmpresa.saldoCredor === 'encadear' ? anterioresSalvos?.get(e.id) : undefined;
+      if (salvo) {
+        for (const t of TRIBUTOS) {
+          cadeias[t.id] = { saldos: saldosDoArquivo(salvo, t), vistas: new Set(chaves1100(salvo, t)), primeiro: salvo.periodo };
+        }
+      }
+      const encadear = cfgEmpresa.saldoCredor === 'encadear' && (anterior !== null || salvo !== undefined);
+      if (encadear && anterior && !salvo) {
         if (anterior.periodo === e.periodo) {
           avisosCadeia.push({
             nivel: 'alerta',
