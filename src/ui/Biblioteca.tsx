@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cnpjLegivel, periodoLegivel, plural } from './formato';
 import { Dialogo } from './Dialogo';
+import { correspondePeriodo, selecionarVisiveis, type FiltroPeriodo } from './filtroPeriodos';
+
+const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 import type { ArquivoCatalogo, ExclusaoBiblioteca } from './persistencia';
 
 interface Props {
@@ -27,6 +30,11 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
   const [excluindo, setExcluindo] = useState(false);
   const ocupado = restaurando || !!carregando || excluindo;
   const [cnpjEscolhido, setCnpjEscolhido] = useState('');
+  const [mostrarFiltro, setMostrarFiltro] = useState(false);
+  const [modo, setModo] = useState('ano');
+  const [mes, setMes] = useState('01');
+  const [ano, setAno] = useState('');
+  const [filtroAplicado, setFiltroAplicado] = useState<{ cnpj: string; periodo: FiltroPeriodo }>();
   const [sobre, setSobre] = useState(false);
   const empresas = useMemo(() => {
     const grupos = new Map<string, Empresa>();
@@ -53,7 +61,12 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
   const arquivos = empresa ? [...empresa.arquivos].sort((a, b) => b.periodo.localeCompare(a.periodo)) : [];
   const ids = new Set(arquivos.map((a) => a.id));
   const marcados = empresa ? (selecionados[empresa.cnpj] ?? []).filter((id) => ids.has(id)) : [];
-  const selecionouTodos = arquivos.length > 0 && marcados.length === arquivos.length;
+  const filtro = filtroAplicado?.cnpj === empresa?.cnpj ? filtroAplicado?.periodo : undefined;
+  const visiveis = filtro ? arquivos.filter((a) => correspondePeriodo(a.periodo, filtro)) : arquivos;
+  const idsVisiveis = new Set(visiveis.map((a) => a.id));
+  const selecionouTodos = visiveis.length > 0 && visiveis.every((a) => marcados.includes(a.id));
+  const anos = [...new Set(arquivos.map((a) => a.periodo.slice(0, 4)))];
+  const anoEscolhido = anos.includes(ano) ? ano : anos[0] ?? '';
 
   const alternar = (cnpj: string, id: string) => {
     setSelecionados((atual) => {
@@ -97,7 +110,7 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
 
       <label className="biblioteca-seletor">Empresa
         <select value={empresa?.cnpj ?? ''} disabled={!empresas.length || ocupado || !!exclusao}
-          onChange={(e) => setCnpjEscolhido(e.target.value)}>
+          onChange={(e) => { setCnpjEscolhido(e.target.value); setFiltroAplicado(undefined); setMostrarFiltro(false); }}>
           {!empresas.length && <option value="">Nenhuma empresa cadastrada</option>}
           {empresas.map((e) => <option key={e.cnpj} value={e.cnpj}>{e.nome || 'Empresa sem nome'} · {cnpjLegivel(e.cnpj)}</option>)}
         </select>
@@ -122,15 +135,46 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
               <h2 id="biblioteca-periodos-titulo">Períodos salvos</h2>
               {empresa && <p className="fraco">CNPJ {cnpjLegivel(empresa.cnpj)}</p>}
             </div>
-            {empresa && <button disabled={ocupado} onClick={() => setSelecionados((atual) => ({
-              ...atual, [empresa.cnpj]: selecionouTodos ? [] : [...ids],
-            }))}>{selecionouTodos ? 'Limpar seleção' : 'Selecionar todos'}</button>}
+            {empresa && <>
+              <button disabled={ocupado} aria-expanded={mostrarFiltro} aria-controls="biblioteca-filtro"
+                onClick={() => setMostrarFiltro((aberto) => !aberto)}>Filtrar</button>
+              <button disabled={ocupado || !visiveis.length} onClick={() => setSelecionados((atual) => ({
+                ...atual, [empresa.cnpj]: selecionarVisiveis(atual[empresa.cnpj] ?? [], idsVisiveis),
+              }))}>{filtro ? (selecionouTodos ? 'Desmarcar visíveis' : 'Selecionar visíveis') : (selecionouTodos ? 'Limpar seleção' : 'Selecionar todos')}</button>
+            </>}
           </header>
           {empresa ? <>
+            <form id="biblioteca-filtro" className="biblioteca-filtro" hidden={!mostrarFiltro} onSubmit={(evento) => {
+              evento.preventDefault();
+              if (!ocupado) setFiltroAplicado({ cnpj: empresa.cnpj, periodo: {
+                ano: modo === 'mes' ? undefined : anoEscolhido,
+                mes: modo === 'ano' ? undefined : mes,
+              } });
+            }}>
+              <label>Filtrar por
+                <select value={modo} disabled={ocupado} onChange={(e) => setModo(e.target.value)}>
+                  <option value="ano">Ano</option>
+                  <option value="mes-ano">Mês e ano</option>
+                  <option value="mes">Mês</option>
+                </select>
+              </label>
+              {modo !== 'ano' && <label>Mês
+                <select value={mes} disabled={ocupado} onChange={(e) => setMes(e.target.value)}>
+                  {meses.map((nome, i) => <option key={nome} value={String(i + 1).padStart(2, '0')}>{nome}</option>)}
+                </select>
+              </label>}
+              {modo !== 'mes' && <label>Ano
+                <select value={anoEscolhido} disabled={ocupado} onChange={(e) => setAno(e.target.value)}>
+                  {anos.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>}
+              <button className="primario" type="submit" disabled={ocupado}>Aplicar filtro</button>
+              <button type="button" disabled={ocupado} onClick={() => setFiltroAplicado(undefined)}>Limpar</button>
+            </form>
             <div className="biblioteca-periodos">
               <table className="tabela">
                 <thead><tr><th scope="col">Selecionar</th><th scope="col">Período</th><th scope="col">Situação</th></tr></thead>
-                <tbody>{arquivos.map((a) => (
+                <tbody>{!visiveis.length && <tr><td colSpan={3}>Nenhum período encontrado.</td></tr>}{visiveis.map((a) => (
                   <tr key={a.id}>
                     <td><input type="checkbox" aria-label={'Selecionar ' + periodoLegivel(a.periodo)}
                       checked={marcados.includes(a.id)} onChange={() => alternar(empresa.cnpj, a.id)} disabled={ocupado} /></td>
@@ -145,7 +189,9 @@ export function Biblioteca({ catalogo, carregando, restaurando, erro, errosArqui
               </table>
             </div>
             <div className="biblioteca-acoes">
-              <span className="fraco">{marcados.length} de {arquivos.length} {arquivos.length === 1 ? 'período selecionado' : 'períodos selecionados'}</span>
+              <span className="fraco" role="status">{filtro && <>
+                {[filtro.mes && meses[Number(filtro.mes) - 1], filtro.ano].filter(Boolean).join(' de ')} · {visiveis.length} de {arquivos.length} visíveis ·{' '}
+              </>}{marcados.length} de {arquivos.length} {arquivos.length === 1 ? 'período selecionado' : 'períodos selecionados'}</span>
               <button className="primario" disabled={!marcados.length || ocupado} onClick={() => aoAbrir(marcados)}>
                 Abrir {marcados.length ? plural(marcados.length, 'período', 'períodos') : 'períodos'}
               </button>

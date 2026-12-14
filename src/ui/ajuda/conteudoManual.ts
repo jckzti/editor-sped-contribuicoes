@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 141;
+export const VERSAO_MANUAL = 142;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -169,7 +169,7 @@ export const SECOES: Secao[] = [
     blocos: [
       passos(
         'Na tela inicial, use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ para ver somente os seus períodos salvos. Os arquivos ficam separados por empresa e período neste navegador.',
-        'Na lista, marque uma empresa e os períodos que vai trabalhar. **Selecionar todos** marca todos os meses daquela empresa; os períodos de outras empresas não entram na sessão.',
+        'Na lista, marque uma empresa e os períodos que vai trabalhar. **Filtrar** restringe a lista por **Ano**, **Mês e ano** ou **Mês**. **Selecionar visíveis** e **Desmarcar visíveis** afetam só a lista filtrada. As outras marcações continuam valendo para abrir ou excluir períodos. Use **Limpar** para voltar à lista completa. **Selecionar todos** marca todos os períodos daquela empresa.',
         'Para apagar arquivos da biblioteca e suas edições, marque os meses e use **Excluir períodos selecionados**, ou use **Excluir empresa** para apagar todos os períodos daquele CNPJ. Confira a lista no diálogo e clique em **Confirmar exclusão**. A remoção é local e não pode ser desfeita.',
         'Clique em **Abrir períodos**. Para trocar de cliente, use **Escolher empresa** na barra de cima; as edições são salvas antes de voltar à lista.',
         'Com a empresa aberta, use **Acrescentar arquivos** para incluir mais períodos dela. Um arquivo de outro CNPJ é recusado; volte à lista e abra a outra empresa.',

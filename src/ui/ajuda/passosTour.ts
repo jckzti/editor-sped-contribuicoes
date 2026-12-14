@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 121;
+export const VERSAO_TOUR = 122;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -46,7 +46,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'carregar',
     titulo: '1. Carregar os arquivos',
     texto:
-      'Use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ e marque os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Para incluir outro mês, use **Acrescentar arquivos**. A biblioteca também permite excluir meses ou uma empresa, com confirmação.',
+      'Use **Importar arquivos** no painel **Novo arquivo**. No seletor **Empresa**, escolha o CNPJ e marque os períodos que vai trabalhar. Em **Períodos salvos**, use **Filtrar** para restringir a lista sem perder as marcações. Para incluir outro mês, use **Acrescentar arquivos**.',
     textoSemDados:
       'Comece adicionando os .txt, escolhendo uma empresa e marcando os períodos que vai trabalhar. Arquivo já transmitido, com assinatura, também serve. Enquanto isso, o tour segue em modo demonstrativo.',
     tela: null,
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  122: { resumo: 'Períodos salvos pode ser filtrado por ano, mês e ano ou mês, mantendo as marcações.', passos: ['carregar'] },
   121: { resumo: 'O cálculo do 0111 desconsidera as devoluções de compra.', passos: ['rateio'] },
   120: { resumo: 'O botão Recalcular 0111 mostra uma proposta antes de gravar e separa a operação do recálculo do Bloco M.', passos: ['rateio'] },
   119: { resumo: 'Rateio (0111) permite incluir o registro ausente em períodos com rateio proporcional e editar os valores existentes.', passos: ['rateio'] },
