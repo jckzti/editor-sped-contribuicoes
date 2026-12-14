@@ -38,7 +38,7 @@ export interface TelaApuracaoAbaProps {
   /** Houve edição depois do último recálculo. */
   desatualizada: boolean;
   /** Recalcula, ou abre a rotina de critérios se faltar escolha (devolve se recalculou). */
-  aoRecalcular: () => boolean;
+  aoRecalcular: () => Promise<boolean>;
   /** Empresas com critério da apuração sem escolha. */
   pendencias: PendenciaCriterios[];
   aoAbrirCriterios: () => void;
@@ -116,9 +116,9 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
     </div>
   </div>;
 
-  const recalcularAgora = () => {
+  const recalcularAgora = async () => {
     try {
-      aoRecalcular();
+      await aoRecalcular();
       setErro(null);
     } catch (err) {
       setErro((err as Error)?.message ?? String(err));

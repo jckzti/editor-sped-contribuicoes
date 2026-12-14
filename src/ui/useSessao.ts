@@ -12,7 +12,8 @@
  * até o próximo recálculo; o download recalcula antes quando isso acontece.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ConfigApuracao } from '../core/apuracao';
+import { recalcularApuracao as apurar, type ConfigApuracao } from '../core/apuracao';
+import { prepararSaldosSalvos } from './saldosSalvos';
 import type { Escrituracao } from '../core/modelo';
 import { aoMudarHistorico, desfazer, historico, limparHistorico, refazer, usoHistorico, type UsoHistorico } from '../core/operacao';
 import { recalcular, type RelatorioRecalculo } from '../core/recalcular';
@@ -75,7 +76,7 @@ export interface EstadoSessao {
    * seus critérios). `cnpjs` limita as empresas (padrão: todas). Lança erro se faltar
    * critério ou se o motor falhar: quem chama confere `criteriosPendentes` antes.
    */
-  recalcularApuracao: (cnpjs?: Set<string>) => RelatorioRecalculo[];
+  recalcularApuracao: (cnpjs?: Set<string>) => Promise<RelatorioRecalculo[]>;
   /** Grava os critérios confirmados na rotina; se algum mudou, a apuração fica desatualizada. */
   confirmarCriterios: (escolhas: Record<string, EscolhasCriterios>) => void;
   mudarConfig: (m: Partial<ConfigApuracao>) => void;
@@ -102,6 +103,7 @@ export function useSessao(): EstadoSessao {
   const [empresaAtiva, setEmpresaAtiva] = useState<string | null>(null);
   const [erroPersistencia, setErroPersistencia] = useState<string | null>(null);
   const recalculouRef = useRef(false);
+  const recalculoEmCurso = useRef(false);
 
   const mudou = useCallback(() => setVersao((v) => v + 1), []);
 
@@ -310,18 +312,30 @@ export function useSessao(): EstadoSessao {
   }, [mudou]);
 
   const recalcularApuracao = useCallback(
-    (cnpjs?: Set<string>) => {
+    async (cnpjs?: Set<string>) => {
       // O motor aplica os critérios de cada empresa (config.criteriosPorCnpj) e recusa a
       // empresa com critério pendente (aviso CRITERIOS_PENDENTES, recalculada: false).
-      const meses = cnpjs ? sessao.escrituracoes.filter((e) => cnpjs.has(e.cnpj)) : sessao.escrituracoes;
-      const r = recalcular(meses, sessao.config, { todas: true });
-      recalculouRef.current = true;
-      const feitos = new Set(r.map((x) => x.escrituracaoId));
-      setRelatorios((ant) => [...(ant ?? []).filter((x) => !feitos.has(x.escrituracaoId)), ...r]);
-      // outras empresas que não entraram neste recálculo não mudam o estado "desatualizado"
-      if (!cnpjs || sessao.escrituracoes.every((e) => cnpjs.has(e.cnpj) || !e.alterada)) setDesatualizada(false);
-      mudou();
-      return r;
+      const meses = cnpjs ? sessao.escrituracoes.filter((e) => cnpjs.has(e.cnpj)) : [...sessao.escrituracoes];
+      if (recalculoEmCurso.current) throw new Error('Já há um recálculo em andamento.');
+      const config = sessao.config;
+      recalculoEmCurso.current = true;
+      try {
+        const anteriores = await prepararSaldosSalvos(meses, config);
+        const atuais = cnpjs ? sessao.escrituracoes.filter((e) => cnpjs.has(e.cnpj)) : sessao.escrituracoes;
+        if (sessao.config !== config || atuais.length !== meses.length || meses.some((e, i) => e !== atuais[i])) {
+          throw new Error('Os períodos abertos ou os critérios mudaram. Clique em Recalcular apuração novamente.');
+        }
+        const r = recalcular(meses, config, { todas: true, apuracao: (alvos, cfg) => apurar(alvos, cfg, anteriores) });
+        recalculouRef.current = true;
+        const feitos = new Set(r.map((x) => x.escrituracaoId));
+        setRelatorios((ant) => [...(ant ?? []).filter((x) => !feitos.has(x.escrituracaoId)), ...r]);
+        // outras empresas que não entraram neste recálculo não mudam o estado "desatualizado"
+        if (!cnpjs || sessao.escrituracoes.every((e) => cnpjs.has(e.cnpj) || !e.alterada)) setDesatualizada(false);
+        mudou();
+        return r;
+      } finally {
+        recalculoEmCurso.current = false;
+      }
     },
     [sessao, mudou],
   );

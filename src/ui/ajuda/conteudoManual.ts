@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 141;
+export const VERSAO_MANUAL = 142;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -793,7 +793,7 @@ export const SECOES: Secao[] = [
         'Quando o crédito do mês é maior que a contribuição, sobra **saldo credor**, controlado nos registros 1100 (PIS) e 1500 (COFINS). Três [critérios da apuração](#apuracao-criterios) tratam disso:',
       ),
       lista(
-        '**Saldo credor**: levar para os meses seguintes (descontar nos meses seguintes carregados do mesmo CNPJ) ou registrar só no próprio mês.',
+        '**Saldo credor**: levar para os meses seguintes (descontar nos meses seguintes do mesmo CNPJ) ou registrar só no próprio mês.',
         '**Ordem de uso do crédito**: primeiro os créditos de meses anteriores, primeiro os do próprio mês, ou primeiro os do grupo 100 (receita tributada) de todos os meses, preservando os dos grupos 200/300 (ressarcíveis ou compensáveis). O que o arquivo original fez aparece como informação.',
         '**Crédito guardado no original**: quando o original deixou crédito sem descontar havendo contribuição a recolher (reserva para ressarcimento ou compensação), manter a mesma proporção guardada ou descontar o máximo possível. O aviso "Crédito que o arquivo original guardava passou a ser descontado" leva de volta a esse critério.',
       ),
@@ -802,7 +802,7 @@ export const SECOES: Secao[] = [
       ),
       sub('Avisos do saldo'),
       lista(
-        'Com meses faltando no meio (por exemplo, janeiro e março sem fevereiro), o saldo é levado mesmo assim e o editor avisa: carregue o mês que falta.',
+        'Com o encadeamento ativo, o editor consulta o saldo do mês imediatamente anterior da mesma empresa, inclusive se estiver salvo e fechado. Se houver meses faltando no meio, saldo salvo desatualizado ou mais de um arquivo salvo para o mês de origem, o editor avisa antes de aplicar os saldos.',
         'O mesmo período carregado duas vezes para o mesmo CNPJ também gera aviso.',
         'Registrando só no próprio mês, o saldo trazido de meses anteriores (1100/1500) fica como veio. Se ele não bater com o que o mês anterior carregado deixou depois de recalculado, o mês é recalculado mesmo assim, mas sai um **erro** com os valores (o mês estaria usando crédito que não existe, ou deixando de usar crédito que existe) e a orientação de levar o saldo para os meses seguintes e recalcular.',
       ),

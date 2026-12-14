@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 121;
+export const VERSAO_TOUR = 122;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Recálculo Apuração**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, abra a grade filtrada pelos atalhos do aviso. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
+      'Em **Recálculo Apuração**, use **Recalcular apuração**. Com o encadeamento ativo, o editor consulta o mês anterior salvo e avisa se faltar algum período. Em **Mensagens**, avisos de tributação do SPED Fiscal levam à grade. Entrada com CST 98 zerado pode ser recalculada.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  122: { resumo: 'O recálculo com encadeamento consulta o saldo do mês anterior salvo, mesmo fechado.', passos: ['recalcular'] },
   121: { resumo: 'O cálculo do 0111 desconsidera as devoluções de compra.', passos: ['rateio'] },
   120: { resumo: 'O botão Recalcular 0111 mostra uma proposta antes de gravar e separa a operação do recálculo do Bloco M.', passos: ['rateio'] },
   119: { resumo: 'Rateio (0111) permite incluir o registro ausente em períodos com rateio proporcional e editar os valores existentes.', passos: ['rateio'] },

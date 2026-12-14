@@ -786,3 +786,21 @@ describe('achado 19: chave repetida no bloco M', () => {
     expect(r2.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/contas contábeis diferentes/);
   });
 });
+
+it('encadeia os saldos de PIS e Cofins salvos sem modificar a escrituração de origem', () => {
+  const e = escrituracao({});
+  const campos = { PER_APU_CRED: '122024', ORIG_CRED: '01', COD_CRED: '101' };
+  const salvo = escrituracao({ bloco1: [
+    r('1100', { ...campos, VL_CRED_APU: '500', VL_CRED_DESC_EFD: '100', SLD_CRED_FIM: '400' }),
+    r('1500', { ...campos, VL_CRED_APU: '700', VL_CRED_DESC_EFD: '200', SLD_CRED_FIM: '500' }),
+  ] });
+  salvo.periodo = '202412';
+  const original = escreverTexto(salvo);
+  const anteriores = new Map([[e.id, salvo]]);
+  expect(recalcularApuracao([e], cfgP(), anteriores)[0].recalculada).toBe(true);
+  expect(listar(e, '1100')).toHaveLength(0);
+  expect(recalcularApuracao([e], { ...cfgP(), saldoCredor: 'encadear' }, anteriores)[0].recalculada).toBe(true);
+  expect(c(listar(e, '1100')[0], 'SD_CRED_DISP_EFD')).toBe(40000);
+  expect(c(listar(e, '1500')[0], 'SD_CRED_DISP_EFD')).toBe(50000);
+  expect(escreverTexto(salvo)).toBe(original);
+});
