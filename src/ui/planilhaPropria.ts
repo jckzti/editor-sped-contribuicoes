@@ -176,7 +176,7 @@ const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
   if (id === 'C500.CHV_DOCe') valor = valor.replace(/^'\s*/, '');
-  if (['D100.VL_DOC', 'D101.VL_ITEM', 'D105.VL_ITEM', 'C501.VL_ITEM', 'C505.VL_ITEM', 'F120.VL_OPER_DEP'].includes(id) && !valor.startsWith('-')) return paraTextoSped(valor, 2) ?? valor;
+  if (['D100.VL_DOC', 'D101.VL_ITEM', 'D105.VL_ITEM', 'C501.VL_ITEM', 'C505.VL_ITEM', 'F120.VL_OPER_DEP', 'F120.VL_BC_PIS', 'F120.VL_BC_COFINS'].includes(id) && !valor.startsWith('-')) return paraTextoSped(valor, 2) ?? valor;
   const campo = id.split('.')[1];
   const largura = LARGURAS_CODIGO[id];
   if (['0150.CNPJ', '0150.CPF', '0150.COD_MUN', '0150.COD_PAIS'].includes(id)) {

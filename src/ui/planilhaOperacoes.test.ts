@@ -63,7 +63,7 @@ it('importa F120 e F129, valida as bases e preserva os campos omitidos', () => {
   previa.aplicar();
   expect(previa.linhas[0].detalhe).toContain('Incluir como novo F120');
   const [r] = listar(e, 'F120');
-  expect([get(r, 'VL_OPER_DEP'), get(r, 'VL_BC_PIS'), get(r, 'VL_PIS'), get(r, 'VL_COFINS')]).toEqual(['100,01', '80,01', '1,32', '6,08']);
+  expect([get(r, 'VL_OPER_DEP'), get(r, 'VL_BC_PIS'), get(r, 'VL_BC_COFINS'), get(r, 'VL_PIS'), get(r, 'VL_COFINS')]).toEqual(['100,01', '80,01', '80,01', '1,32', '6,08']);
   expect(listar(e, 'F129').map((r) => get(r, 'NUM_PROC'))).toEqual(['P0001', 'P0002']);
   const identificador = idLinha(linhasDe(e, 'imobDepreciacao')[0]);
   const nova = ['cnpj', 'periodo', 'Identificador do editor', 'F120.DESC_BEM_IMOB', 'F120.VL_OPER_DEP'];
@@ -128,4 +128,21 @@ it('importa a aquisição e o processo vinculado, valida a periodicidade e prese
   desfazer();
   expect(listar(e, 'F130')).toHaveLength(0);
   expect(listar(e, 'F139')).toHaveLength(0);
+});
+
+it('arredonda as bases de PIS e Cofins informadas no F120 antes de conferir a depreciação', () => {
+  const e = sessao();
+  const colunas = ['cnpj', 'periodo', 'F120.NAT_BC_CRED', 'F120.IDENT_BEM_IMOB', 'F120.IND_UTIL_BEM_IMOB',
+    'F120.VL_OPER_DEP', 'F120.PARC_OPER_NAO_BC_CRED', 'F120.CST_PIS', 'F120.ALIQ_PIS',
+    'F120.CST_COFINS', 'F120.ALIQ_COFINS', 'F120.VL_BC_PIS', 'F120.VL_BC_COFINS'];
+  const gerar = (cofins: string) => prepararPlanilhaOperacoes([
+    folhaDoRegistro('F120', 'Principal', colunas, [...destino, '09', '01', '1', '100,005', '20',
+      '50', '1,65', '50', '7,6', '80,005', cofins]),
+  ], [e], {}, 'F120');
+  expect(gerar('80,004').linhas[0].detalhe).toMatch(/VL_BC_COFINS/);
+  const previa = gerar('80,014');
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  previa.aplicar();
+  const [r] = listar(e, 'F120');
+  expect([get(r, 'VL_BC_PIS'), get(r, 'VL_BC_COFINS')]).toEqual(['80,01', '80,01']);
 });
