@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 126;
+export const VERSAO_TOUR = 127;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Importar planilha própria** em **Participantes (0150)**, **Produtos e serviços (0200)** ou **Plano de Contas (0500)**. Para contas, informe código, data e referencial quando houver. Confira a prévia e baixe o relatório.',
+      'Use **Importar planilha própria** em **Participantes (0150)**, **Produtos e serviços (0200)** ou **Plano de Contas (0500)**. No plano de contas, use **Análise Contas** para completar cadastros faltantes e baixar o relatório de pendências.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  127: { resumo: 'Análise Contas completa o 0500 com cadastros da mesma empresa e permite baixar as pendências em Excel.', passos: ['cadastros'] },
   126: { resumo: 'A importação de planilha própria do F120 arredonda as bases de PIS e Cofins a duas casas decimais.', passos: ['tipo-linha'] },
   125: { resumo: 'A importação de planilha própria do F120 arredonda o encargo de depreciação a duas casas decimais.', passos: ['tipo-linha'] },
   124: { resumo: 'O botão Gerar SPED abre a seleção na escrituração em trabalho.', passos: ['baixar'] },
