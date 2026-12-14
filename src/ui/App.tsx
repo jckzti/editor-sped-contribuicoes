@@ -18,6 +18,7 @@ import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
 import { Biblioteca } from './Biblioteca';
+import { GerarSpedPeriodos } from './GerarSpedPeriodos';
 import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural, ROTULO_TIPO } from './formato';
 import type { FormFiltro } from './filtros';
 import {
@@ -82,6 +83,7 @@ export function App() {
   const [prefs, setPrefs] = useState<Preferencias>(lerPreferencias);
   const [regras, setRegras] = useState<Regra<TipoLinhaTodos>[]>(lerRegrasSalvas);
   const [rascunho, setRascunho] = useState<RascunhoRegra | null>(null);
+  const [escolherPeriodosSped, setEscolherPeriodosSped] = useState(false);
   const [download, setDownload] = useState<AvisoDownload | null>(null);
   const [ramosDaAba, setRamosDaAba] = useState<HTMLDivElement | null>(null);
   const [estadoDocs, setEstadoDocs] = useState<EstadoDocumentos>(estadoDocumentosInicial);
@@ -290,6 +292,8 @@ export function App() {
   if (!s.empresaAtiva) {
     return (
       <div className="app">
+      {escolherPeriodosSped && <GerarSpedPeriodos escrituracoes={escrituracoes} versao={s.versao}
+        aoFechar={() => setEscolherPeriodosSped(false)} aoGerar={(lista) => { setEscolherPeriodosSped(false); baixar(lista); }} />}
         <header className="barra"><span className="titulo"><span className="marca-editor" aria-hidden="true">EC</span>Editor SPED Contribuições</span></header>
         <Biblioteca
           catalogo={s.catalogo}
@@ -397,9 +401,9 @@ export function App() {
               {a.id === 'manual' && <button
                 className="arvore-gerar"
                 data-tour="baixar-arquivos"
-                onClick={() => baixar(escrituracoes)}
+                onClick={() => setEscolherPeriodosSped(true)}
                 disabled={!escrituracoes.length}
-                title={s.apuracaoDesatualizada ? 'Recalcula a apuração e depois gera os arquivos' : 'Gera os arquivos para importar no PVA'}
+                title="Escolher os períodos para gerar o SPED"
               >
                 Gerar SPED
               </button>}
