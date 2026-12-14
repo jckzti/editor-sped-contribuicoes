@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { idx, percorrer, valorOriginal, type Escrituracao } from '../core/modelo';
 import { Dialogo } from './Dialogo';
 import { cnpjLegivel, inteiro, periodoLegivel } from './formato';
@@ -65,4 +66,16 @@ export function GerarSpedPeriodos({ escrituracoes, versao, aoFechar, aoGerar }: 
     {linhas.some((linha) => linha.original === null) && <p className="fraco">— indica que o total original não está disponível.</p>}
     <p className="fraco">Se houver recálculo na geração, a contagem final do arquivo pode mudar.</p>
   </Dialogo>;
+}
+
+export function BotaoGerarSped({ escrituracoes, versao, aoGerar }: Omit<Props, 'aoFechar'>) {
+  const [aberto, setAberto] = useState(false);
+  return <>
+    <button className="arvore-gerar" data-tour="baixar-arquivos" aria-haspopup="dialog"
+      title="Escolher os períodos para gerar o SPED" disabled={!escrituracoes.length} onClick={() => setAberto(true)}>
+      Gerar SPED
+    </button>
+    {aberto && createPortal(<GerarSpedPeriodos escrituracoes={escrituracoes} versao={versao}
+      aoFechar={() => setAberto(false)} aoGerar={(lista) => { setAberto(false); aoGerar(lista); }} />, document.body)}
+  </>;
 }

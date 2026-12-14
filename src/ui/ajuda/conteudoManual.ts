@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 143;
+export const VERSAO_MANUAL = 144;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -883,7 +883,7 @@ export const SECOES: Secao[] = [
     resumo: 'Gerar SPED recalcula se preciso e gera .txt (um mês) ou .zip; depois importar, validar e transmitir no PVA.',
     blocos: [
       passos(
-        'Clique em **Gerar SPED** na árvore fiscal. Na subtela, confira as **Linhas originais** (total informado no 9999 original) e as **Linhas atuais** (registros antes da geração). Marque os períodos e confirme em **Gerar SPED**. A subtela abre mesmo com um único período. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
+        'Clique em **Gerar SPED** na árvore fiscal. Na subtela, confira as **Linhas originais** (total informado no 9999 original) e as **Linhas atuais** (registros antes da geração). Marque os períodos e confirme em **Gerar SPED**. O botão abre a subtela na escrituração em trabalho, mesmo com um único período. Se houve edição depois do último recálculo, o editor recalcula a apuração antes de gerar os arquivos. Se o recálculo falhar, nada é baixado e a mensagem diz por quê.',
         'Um mês selecionado sai como `EFD_CONTRIB_<CNPJ>_<período>_ajustado.txt`; dois ou mais saem juntos num .zip.',
         'Leia o aviso do topo: quantos arquivos, se a apuração foi recalculada, se algum mês saiu com o bloco M sem recalcular e se algum caractere fora do padrão do arquivo (ISO-8859-1) virou "?" (confira descrições e nomes com acento ou símbolo estranho).',
         'No PVA da EFD-Contribuições, importe cada arquivo.',
