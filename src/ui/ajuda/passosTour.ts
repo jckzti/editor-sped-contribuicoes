@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 124;
+export const VERSAO_TOUR = 125;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. Na prévia, **Salvar e reavaliar** verifica todas as páginas após corrigir um cadastro. Mapeie o F139 na mesma linha do F130. Em Serviços, Fretes e Energia, mapeie um par de colunas para cada processo na linha do documento.',
+      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. **Salvar e reavaliar** atualiza toda a prévia. Mapeie o F139 na mesma linha do F130. Em Serviços, Fretes e Energia, mapeie cada processo na linha do documento. No F120, o encargo é arredondado a duas casas.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  125: { resumo: 'A importação de planilha própria do F120 arredonda o encargo de depreciação a duas casas decimais.', passos: ['tipo-linha'] },
   124: { resumo: 'O botão Gerar SPED abre a seleção na escrituração em trabalho.', passos: ['baixar'] },
   123: { resumo: 'Gerar SPED permite escolher os períodos e conferir as contagens de linhas antes de baixar.', passos: ['baixar'] },
   122: { resumo: 'Períodos salvos pode ser filtrado por ano, mês e ano ou mês, mantendo as marcações.', passos: ['carregar'] },
