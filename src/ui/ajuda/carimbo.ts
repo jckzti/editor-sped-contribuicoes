@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v121, manual v141.
+// Revisão: tour v122, manual v142.
 export const CARIMBO = {
-  versaoTour: 121,
-  versaoManual: 141,
-  roteiro: '9e4b87b3',
+  versaoTour: 122,
+  versaoManual: 142,
+  roteiro: '9014b42d',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -126,6 +126,9 @@ export const CARIMBO = {
     "modoBase:valor-item-menos-desconto=Valor do item menos o desconto",
     "modoBase:valor-item=Valor do item",
     "modoBase:zero=Zero",
+    "opcao:Biblioteca.tsx:ano=Ano",
+    "opcao:Biblioteca.tsx:mes-ano=Mês e ano",
+    "opcao:Biblioteca.tsx:mes=Mês",
     "opcao:FormulariosAcao.tsx:0=0 — operação no mercado interno",
     "opcao:FormulariosAcao.tsx:1=1 — operação de importação",
     "opcao:FormulariosAcao.tsx:nunca=não recalcular",
