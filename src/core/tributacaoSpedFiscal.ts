@@ -31,7 +31,7 @@ export function pendenciaDocumentoSpedFiscal(doc: Registro, tributo: 'PIS' | 'CO
     const cst = get(r, `CST_${tributo}`);
     if (!Object.hasOwn(tabelas.cst, cst) || (frete && !Object.hasOwn(naturezas, get(r, 'IND_NAT_FRT'))) || !get(r, 'VL_ITEM')) return true;
     if (cst === '98') return (frete && get(doc, 'IND_OPER') !== '0') || !cst98Zerado(r, tributo);
-    if (!/^5\d$|^6[0-6]$/.test(cst)) return false;
+    if (!/^5\d$|^6[0-7]$/.test(cst)) return false;
     const naturezaBase = get(r, 'NAT_BC_CRED');
     return !Object.hasOwn(tabelas.natBcCred, naturezaBase) || !get(r, `VL_BC_${tributo}`) || !get(r, `VL_${tributo}`)
       || !(Number(normalizarNumero(get(r, `ALIQ_${tributo}`))) > 0);
@@ -43,7 +43,7 @@ export function pendenciaSpedFiscal(item: Registro, tributo: 'PIS' | 'COFINS'): 
   const cst = get(item, `CST_${tributo}`);
   if (!cst) return true;
   if (cst === '98' && item.pai && get(item.pai, 'IND_OPER') === '0') return !cst98Zerado(item, tributo);
-  if (!/^(01|02|03|05|5[0-9]|6[0-6])$/.test(cst)) return false;
+  if (!/^(01|02|03|05|5[0-9]|6[0-7])$/.test(cst)) return false;
   const quantidade = cst === '03' || !!get(item, `ALIQ_${tributo}_QUANT`);
   const base = get(item, quantidade ? `QUANT_BC_${tributo}` : `VL_BC_${tributo}`);
   const aliquota = get(item, quantidade ? `ALIQ_${tributo}_QUANT` : `ALIQ_${tributo}`);

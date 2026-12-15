@@ -5,7 +5,7 @@
 import type { Escrituracao } from '../modelo';
 import type { PendenciaNaturezaReceita, RegraEstorno, ResumoApuracao } from './contrato';
 import type { MapaNatureza, NaturezaOriginal } from './natureza';
-import type { MapaPresumido } from './presumido';
+import type { VinculosCst67 } from './presumido';
 import type { IdTributo } from './tributos';
 
 export interface EstadoTributo {
@@ -31,10 +31,8 @@ export interface EstadoTributo {
   naturezaOriginal: Record<string, NaturezaOriginal>;
   /** CSTs cuja divisão por natureza tem mais de uma explicação (nenhuma chave aceita). */
   naturezaAmbigua: string[];
-  /** Tipo usado para crédito presumido ("06" agroindústria ou "07" outros) quando o original só ensina um. */
-  tipoPresumido: string;
-  /** O que o original ensina sobre crédito presumido: tipo (06/07) por alíquota e por alíquota+NAT_BC_CRED+CST. */
-  presumido: MapaPresumido;
+  /** Vínculo de receita do CST 67 no Bloco M original. */
+  vinculosCst67?: VinculosCst67;
   /**
    * Créditos que o ORIGINAL deixou de descontar de propósito: M100/M500 com SLD_CRED > 0
    * enquanto ainda sobrava contribuição não cumulativa a recolher no M200/M600 (sinal de

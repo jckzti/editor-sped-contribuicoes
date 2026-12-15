@@ -80,7 +80,7 @@ export function operacoesComErro(f: Fontes, codigo: string): readonly (OpCredito
 }
 
 export const CST_CREDITO = new Set([
-  '50', '51', '52', '53', '54', '55', '56', '60', '61', '62', '63', '64', '65', '66',
+  '50', '51', '52', '53', '54', '55', '56', '60', '61', '62', '63', '64', '65', '66', '67',
 ]);
 export const CST_RECEITA = new Set(['01', '02', '03', '04', '05', '06', '07', '08', '09']);
 

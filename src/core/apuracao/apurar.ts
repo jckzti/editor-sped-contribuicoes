@@ -21,7 +21,7 @@ import {
   type ContextoNatureza,
   type MapaNatureza,
 } from './natureza';
-import { tipoPresumidoDe } from './presumido';
+import { gruposCst67 } from './presumido';
 import { codigoReceitaMista, regimeMisto } from './misto';
 import { gruposDoCst, ratearPorGrupos, tipoCredito, type Receitas0111 } from './rateio';
 import type { Tributo } from './tributos';
@@ -80,31 +80,17 @@ function apurarCreditos(ctx: ContextoMes, t: Tributo, f: Fontes): void {
 
   // 1) base total por (tipo, alíquota, NAT_BC_CRED, CST)
   const totais = new Map<string, number>();
-  let presumidoSuposto = false;
   for (const op of f.creditos) {
-    let presumido = est.tipoPresumido;
-    if (!op.importacao && Number(op.cst) >= 60) {
-      // recusas (tipo indecidível) já foram feitas antes; aqui o tipo é conhecido
-      const p = tipoPresumidoDe(est.presumido, op) ?? { tipo: est.tipoPresumido, suposto: true };
-      presumido = p.tipo;
-      if (p.suposto) presumidoSuposto = true;
-    }
-    const tipo = tipoCredito(op, t.aliqBasica, presumido);
+    const tipo = tipoCredito(op, t.aliqBasica);
     somar(totais, `${tipo}|${op.aliq}|${op.natBc}|${op.cst}`, op.base);
-  }
-  if (presumidoSuposto) {
-    ctx.avisos.push({
-      nivel: 'alerta',
-      codigo: 'PRESUMIDO_TIPO_SUPOSTO',
-      mensagem: `${t.nome}: crédito presumido (CST 60–66) classificado como x07 (outros créditos presumidos): o arquivo original não tinha crédito presumido para ensinar o tipo. Se for presumido da agroindústria, o tipo correto é x06 (106/206/306).`,
-    });
   }
   // 2) rateio por grupo de receita → grupos de M100
   const desejados = new Map<string, GrupoCredito>();
   for (const [k, total] of totais) {
     const [tipo, aliqTxt, nat, cst] = k.split('|');
     const aliq = BigInt(aliqTxt);
-    const parcelas = ratearPorGrupos(total, gruposDoCst(cst), rec);
+    const grupos = cst === '67' ? gruposCst67(est.vinculosCst67, aliq, nat) : gruposDoCst(cst);
+    const parcelas = ratearPorGrupos(total, grupos, rec);
     // sem receita para ratear: com base ≠ 0 o mês já foi recusado (APURACAO_RATEIO_SEM_RECEITA); com base 0 não há o que apropriar
     if (!parcelas) continue;
     for (const [g, parcela] of parcelas) {

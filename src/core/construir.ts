@@ -30,7 +30,7 @@ export function cent(v: Numero | undefined | null, campo: string): number {
 /** CSTs de PIS/COFINS que geram crédito (entradas). */
 export function cstCredito(cst: string): boolean {
   const n = Number(cst);
-  return n >= 50 && n <= 66;
+  return n >= 50 && n <= 67;
 }
 
 /** CSTs de receita/débito (saídas tributadas ou não: 01 a 09). */

@@ -26,7 +26,7 @@ import {
 import { consolidarChaveRepetida, recusasChaveRepetida } from './duplicados';
 import { verificarFontes, verificarPerfil } from './perfil';
 import { aliquotasDiferenciadas, dadosCredito, regimeMisto, temBaseCompartilhada } from './misto';
-import { aprenderPresumido, tipoPresumidoDe } from './presumido';
+import { aprenderVinculosCst67, gruposCst67 } from './presumido';
 import { cstComum, gruposDoCst, type Receitas0111 } from './rateio';
 import { lerResumo } from './resumo';
 import { aplicarSaldo, chave1100Reg, chaves1100, gravarM205, saldosDoArquivo, type Encadeamento, type SaldoLevado } from './saldo';
@@ -80,8 +80,7 @@ export function registrarOriginal(e: Escrituracao): void {
       naturezas: {},
       naturezaOriginal: {},
       naturezaAmbigua: [],
-      tipoPresumido: '07',
-      presumido: aprenderPresumido(e, t),
+      vinculosCst67: aprenderVinculosCst67(e, t),
       retencaoOriginal: {},
     };
     const m200 = listar(e, t.M200)[0];
@@ -107,8 +106,6 @@ export function registrarOriginal(e: Escrituracao): void {
         (aprendido.aprendido[t.id] ??= {})[cst] = m;
       } else if (info.ambigua) est.naturezaAmbigua.push(cst);
     }
-    const tipos = listar(e, t.M100).map((r) => get(r, 'COD_CRED').slice(1));
-    if (tipos.includes('06') && !tipos.includes('07')) est.tipoPresumido = '06';
     tributos[t.id] = est;
   }
   const r0111 = listar(e, '0111')[0];
@@ -435,7 +432,7 @@ function planejar0111(e: Escrituracao, config: ConfigApuracao, estado: EstadoApu
 
 /**
  * Recusas que dependem do mês (com a receita do 0111 que será usada): crédito comum sem
- * receita para ratear e crédito presumido cujo tipo (06/07) o original não permite decidir.
+ * receita para ratear e CST 67 cujo vínculo o original não permite decidir.
  */
 function recusasDoMes(e: Escrituracao, estado: EstadoApuracao, fontes: Record<IdTributo, Fontes>, rec: Receitas0111): Aviso[] {
   const erros: Aviso[] = [];
@@ -447,7 +444,7 @@ function recusasDoMes(e: Escrituracao, estado: EstadoApuracao, fontes: Record<Id
     const presumidoSemTipo = new Map<string, number>();
     for (const op of fontes[t.id].creditos) {
       basePorCst.set(op.cst, (basePorCst.get(op.cst) ?? 0) + op.base);
-      if (!op.importacao && Number(op.cst) >= 60 && !tipoPresumidoDe(est.presumido, op)) {
+      if (op.cst === '67' && op.base !== 0 && !gruposCst67(est.vinculosCst67, op.aliq, op.natBc).length) {
         const k = `alíquota ${fmtAliqTexto(op.aliq)}% / NAT_BC_CRED ${op.natBc} / CST ${op.cst}`;
         presumidoSemTipo.set(k, (presumidoSemTipo.get(k) ?? 0) + op.base);
       }
@@ -470,9 +467,8 @@ function recusasDoMes(e: Escrituracao, estado: EstadoApuracao, fontes: Record<Id
         nivel: 'erro',
         codigo: 'APURACAO_PRESUMIDO_AMBIGUO',
         mensagem:
-          `Apuração não recalculada (${t.nome}): o arquivo original tem crédito presumido da agroindústria (x06) e de outras hipóteses (x07), ` +
-          `e não dá para saber de qual tipo é o crédito presumido de ${[...presumidoSemTipo.keys()].join('; ')}. ` +
-          `O editor não escolhe o tipo sozinho (as regras de ressarcimento e compensação são diferentes).`,
+          `Apuração não recalculada (${t.nome}): o CST 67 não tem vínculo inequívoco com a receita no Bloco M original para ${[...presumidoSemTipo.keys()].join('; ')}. ` +
+          `Confira o vínculo com receita tributada, não tributada ou de exportação antes de escolher 107, 207 ou 307.`,
       });
     }
   }

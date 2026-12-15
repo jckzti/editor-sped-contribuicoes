@@ -66,12 +66,13 @@ export function ratearPorGrupos(total: number, grupos: Grupo[], rec: Receitas011
 
 /**
  * Tipo do crédito (2 últimos dígitos do COD_CRED):
- * 08 importação (CFOP 3xxx ou IND_ORIG_CRED = 1); 06/07 crédito presumido (CST 60–66);
+ * 08 importação (CFOP 3xxx ou IND_ORIG_CRED = 1); 06 crédito presumido (CST 60–66), 07 (CST 67);
  * 01 alíquota básica; 02 alíquotas diferenciadas.
  */
-export function tipoCredito(op: { cst: string; aliq: bigint; importacao: boolean }, aliqBasica: bigint, tipoPresumido: string): string {
+export function tipoCredito(op: { cst: string; aliq: bigint; importacao: boolean }, aliqBasica: bigint): string {
+  if (op.cst === '67') return '07';
+  if (/^6[0-6]$/.test(op.cst)) return '06';
   if (op.importacao) return '08';
-  if (Number(op.cst) >= 60) return tipoPresumido;
   return op.aliq === aliqBasica ? '01' : '02';
 }
 

@@ -89,8 +89,7 @@ export const TITULO_AVISO: Record<string, string> = {
   SALDO_CREDOR_NAO_LEVADO: 'Saldo credor que o mês anterior deixou e este mês não traz',
   '0111_DESATUALIZADO': 'O 0111 não acompanha a receita editada (rateio com proporção antiga)',
   APURACAO_RATEIO_SEM_RECEITA: 'Rateio proporcional sem receita no 0111',
-  APURACAO_PRESUMIDO_AMBIGUO: 'Crédito presumido: não dá para decidir entre 06 e 07',
-  PRESUMIDO_TIPO_SUPOSTO: 'Crédito presumido com tipo suposto',
+  APURACAO_PRESUMIDO_AMBIGUO: 'CST 67 sem vínculo de receita identificado',
   ESTORNO_AMBIGUO: 'Estorno com mais de uma nota possível',
   NATUREZA_RECEITA_AMBIGUA: 'Natureza da receita com mais de uma divisão possível',
   CREDITO_ALIQ_DIFERENCIADA_NOVO: 'Crédito de alíquota diferenciada que o original não tinha',
@@ -114,7 +113,7 @@ export const ORIENTACAO_AVISO: Record<string, string> = {
   SALDO_CREDOR_DIVERGENTE:
     'Com "registrar só no próprio mês", o 1100/1500 do mês seguinte continua como veio e já não bate com o mês de origem recalculado. Para o saldo acompanhar as edições, troque o critério para levar o saldo aos meses seguintes e recalcule.',
   '0111_DESATUALIZADO': 'Use o critério "ajustar o 0111 pela variação da receita editada" ou corrija o 0111 à mão, e recalcule.',
-  APURACAO_PRESUMIDO_AMBIGUO: 'O arquivo não mostra se o crédito presumido é do tipo 06 ou 07: confira o enquadramento e ajuste no PVA.',
+  APURACAO_PRESUMIDO_AMBIGUO: 'Confira o vínculo do CST 67 com receita tributada, não tributada ou de exportação no Bloco M original.',
   ESTORNO_AMBIGUO: 'Mais de uma nota tem o mesmo número e data: confira no PVA se o estorno ficou na nota certa.',
 };
 

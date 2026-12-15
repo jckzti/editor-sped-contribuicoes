@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 149;
+export const VERSAO_MANUAL = 150;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -830,7 +830,7 @@ export const SECOES: Secao[] = [
         'Registros do bloco M com a mesma chave que o motor não sabe separar (por exemplo, receita não tributada do mesmo CST em contas contábeis diferentes). Chave repetida que dá para juntar é consolidada, com aviso.',
         'Tipo de crédito ou de contribuição que o motor não gera a partir dos documentos, ou crédito oriundo de sucessão.',
         'Crédito comum (CST 53 a 56 e 63 a 66) sem receita no 0111 nos tipos a que ele se vincula: o Guia não diz como apropriar e o editor não escolhe sozinho.',
-        'Crédito presumido cujo tipo (agroindústria x06 ou outras hipóteses x07) não dá para saber pelo original.',
+        'Crédito presumido CST 67 sem vínculo inequívoco no Bloco M original. Para CST 60 a 66, o recálculo usa 106, 206 ou 306 conforme a receita. Para CST 67, usa 107, 207 ou 307 somente quando a alíquota e a natureza da base identificam um único vínculo nos registros originais.',
       ),
     ],
   },
@@ -951,7 +951,7 @@ export const SECOES: Secao[] = [
         ['APURACAO_SALDO_EDITADO', 'O recálculo automático do mês foi recusado para preservar uma edição manual do 1100 ou 1500. Confira o bloco M e os saldos seguintes no PVA.'],
         ['APURACAO_CHAVE_REPETIDA', 'Recálculo recusado: o bloco M tem registros que pelo Guia são diferentes, mas que o motor não sabe separar (M410/M810 da mesma natureza com conta ou descrição diferentes; M400/M800 do mesmo CST com contas diferentes; M210/M610 que diferem só na alíquota em reais). O bloco M fica como veio: ajuste no PVA.'],
         ['APURACAO_RATEIO_SEM_RECEITA', 'Crédito comum (CST 53 a 56, 63 a 66) sem receita no 0111 nos tipos a que ele se vincula; o editor não escolhe sozinho e mantém o bloco M. Confira o 0111 ou o CST dos documentos.'],
-        ['APURACAO_PRESUMIDO_AMBIGUO', 'O original tem crédito presumido da agroindústria (x06) e de outras hipóteses (x07) e não dá para saber o tipo de um crédito presumido; bloco M mantido.'],
+        ['APURACAO_PRESUMIDO_AMBIGUO', 'O CST 67 não tem vínculo inequívoco com a receita no Bloco M original.'],
         ['APURACAO_ERRO', 'Erro inesperado no recálculo: o bloco M pode estar inconsistente. Não baixe sem entender.'],
         ['APURACAO_INDISPONIVEL', 'O motor de apuração não estava disponível; bloco M ficou como no original.'],
         ['SPED_FISCAL_TRIBUTACAO_PENDENTE', 'Há itens, fretes ou contas de energia, água e gás importados do SPED Fiscal com PIS ou Cofins incompletos. Preencha a tributação antes de recalcular.'],
@@ -968,7 +968,6 @@ export const SECOES: Secao[] = [
         ['CREDITO_ALIQ_DIFERENCIADA_NOVO', 'Crédito classificado como de alíquota diferenciada (x02), que o original não tinha. Se for aquisição de embalagens para revenda, o tipo certo é x05, que o editor não gera: confira antes de transmitir.'],
         ['CONTRIBUICAO_SO_COM_AJUSTE', 'Contribuição sem receita no mês, mantida por ter ajustes ou diferimentos.'],
         ['CST01_ALIQ_DIFERENTE', 'Operações CST 01 (alíquota básica) com alíquota diferente da básica.'],
-        ['PRESUMIDO_TIPO_SUPOSTO', 'Crédito presumido (CST 60 a 66) classificado como outros créditos presumidos (x07), porque o original não ensinava o tipo. Se for presumido da agroindústria, o certo é x06.'],
         ['RETENCAO_MAIOR_QUE_CONTRIBUICAO', 'Retenções e deduções do M200/M600 maiores que a contribuição do mês.'],
         ['NATUREZA_RECEITA_PENDENTE', 'Receita não tributada sem natureza conhecida. Ver [natureza da receita](#apuracao-natureza).'],
         ['NATUREZA_RECEITA_AMBIGUA', 'A divisão por natureza da receita do original tem mais de uma explicação; o editor não aprendeu regra. Enquanto a receita desses CST não mudar, a divisão original fica; se mudar, a diferença vira pendência.'],
@@ -1169,7 +1168,7 @@ export const COBERTURA: {
       'APURACAO_MISTO_ALIQUOTA', 'APURACAO_MISTO_BASE_COMPARTILHADA', 'APURACAO_MISTO_BASE_PRESERVADA',
       'APURACAO_SALDO_EDITADO',
       'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'SPED_FISCAL_TRIBUTACAO_PENDENTE', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
-      'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'PRESUMIDO_TIPO_SUPOSTO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
+      'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',
       'CONTRIBUICAO_SO_COM_AJUSTE', 'CST01_ALIQ_DIFERENTE', 'RETENCAO_MAIOR_QUE_CONTRIBUICAO',
       'NATUREZA_RECEITA_PENDENTE', '0111_AJUSTADO', 'LACUNA_DE_MESES', 'PERIODO_REPETIDO', 'SALDO_PERIODO_FUTURO',
