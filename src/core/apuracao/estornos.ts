@@ -47,7 +47,7 @@ export function aprenderEstornos(e: Escrituracao, t: Tributo, notas: NotaEstorno
   for (const m100 of listar(e, t.M100)) {
     for (const m110 of filhosDe(m100, t.M110)) {
       const num = get(m110, 'NUM_DOC');
-      if (get(m110, 'IND_AJ') !== '0' || !num) continue;
+      if (m110.origemInclusao === 'manual' || get(m110, 'IND_AJ') !== '0' || !num) continue;
       agrupar(ajustes, chaveNota(num, get(m110, 'DT_REF')), { codCred: get(m100, 'COD_CRED'), m110 });
     }
   }
@@ -183,7 +183,7 @@ export function estornosDesejados(
  */
 export function ajusteDerivado(m110: Registro, est: EstadoTributo, chavesDesejadas: Set<string>): boolean {
   const num = get(m110, 'NUM_DOC');
-  if (get(m110, 'IND_AJ') !== '0' || !num) return false;
+  if (m110.origemInclusao === 'manual' || get(m110, 'IND_AJ') !== '0' || !num) return false;
   const k = chaveNota(num, get(m110, 'DT_REF'));
   if (est.ambiguos.has(k)) return false;
   return est.vinculadosCurto.has(k) || chavesDesejadas.has(k);
