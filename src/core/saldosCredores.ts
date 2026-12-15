@@ -1,11 +1,11 @@
 import { centavos, fmtCentavos } from './dec';
 import { normalizarCampo } from './edicao';
-import { get, listar, type Escrituracao, type Registro } from './modelo';
-import { alterar, registrarAcao } from './mutacao';
+import { get, leiaute, listar, novoRegistro, type Escrituracao, type OrigemInclusao, type Registro } from './modelo';
+import { alterar, inserir, registrarAcao, remover } from './mutacao';
 import { executar } from './operacao';
 import tabelas from './tabelas.json';
+import { cnpjValido, normalizarNumero } from './util';
 
-const editados = new WeakSet<Registro>();
 export const TIPOS_CREDITO: Readonly<Record<string, string>> = tabelas.codCred;
 
 const camposAnteriores = ['VL_CRED_PER_PA_ANT', 'VL_CRED_DCOMP_PA_ANT'];
@@ -16,7 +16,7 @@ const periodoIso = (campo: string) => campo.slice(2) + '-' + campo.slice(0, 2);
 const proprio = (e: Escrituracao, periodo: string) => periodo.replace('-', '') === e.periodo;
 
 export function saldoCredorEditado(e: Escrituracao): boolean {
-  return listar(e, '1100').some((r) => editados.has(r)) || listar(e, '1500').some((r) => editados.has(r));
+  return !!e.saldoCredorManual;
 }
 
 export function lerSaldoCredor(e: Escrituracao, r: Registro) {
@@ -103,7 +103,113 @@ export function editarSaldoCredor(e: Escrituracao, r: Registro, dados: EdicaoSal
   if (!mudancas.length) return false;
   executar('Editar saldo credor ' + r.reg, () => {
     for (const [campo, novo] of mudancas) alterar(e, r, campo, novo);
-    if (!editados.has(r)) registrarAcao(e, () => editados.add(r), () => { editados.delete(r); });
+    marcarSaldoManual(e);
   });
   return true;
+}
+
+export type RegistroSaldo = '1100' | '1500';
+type CamposSaldo = Record<string, string>;
+
+export const SALDOS_CALCULADOS = ['VL_TOT_CRED_APU', 'SD_CRED_DISP_EFD', 'SLD_CRED_FIM'] as const;
+
+export function totaisSaldo(dados: CamposSaldo) {
+  const valor = (campo: string) => centavos(normalizarNumero(dados[campo]));
+  const total = valor('VL_CRED_APU') + valor('VL_CRED_EXT_APU');
+  const disponivel = total - valor('VL_CRED_DESC_PA_ANT') - camposAnteriores.reduce((s, c) => s + valor(c), 0);
+  const saldo = disponivel - valor('VL_CRED_DESC_EFD') - valor('VL_CRED_PER_EFD') - camposOutros.reduce((s, c) => s + valor(c), 0);
+  return { VL_TOT_CRED_APU: total, SD_CRED_DISP_EFD: disponivel, SLD_CRED_FIM: saldo };
+}
+
+const chaveSaldo = (ler: (c: string) => string) =>
+  JSON.stringify(['PER_APU_CRED', 'ORIG_CRED', 'CNPJ_SUC', 'COD_CRED'].map(ler));
+
+export function identificarSaldo(e: Escrituracao, entrada: CamposSaldo) {
+  const dados = { ...entrada };
+  const periodo = (dados.PER_APU_CRED ?? '').trim();
+  dados.PER_APU_CRED = /^\d{4}-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.test(periodo)
+    ? periodo.slice(5, 7) + periodo.slice(0, 4)
+    : periodo.replace('/', '');
+  if (!/^(0[1-9]|1[0-2])[1-9]\d{3}$/.test(dados.PER_APU_CRED) ||
+      periodoIso(dados.PER_APU_CRED).replace('-', '') > e.periodo) {
+    throw new Error('Informe um período de apuração do crédito válido, até o mês da escrituração.');
+  }
+  dados.ORIG_CRED = (dados.ORIG_CRED ?? '').trim().padStart(2, '0');
+  dados.CNPJ_SUC = (dados.CNPJ_SUC ?? '').replace(/[.\/\s-]/g, '');
+  if (dados.ORIG_CRED === '02' && !cnpjValido(dados.CNPJ_SUC)) throw new Error('Informe um CNPJ válido do cedente do crédito.');
+  if (dados.ORIG_CRED === '01' && dados.CNPJ_SUC) throw new Error('Deixe o CNPJ do cedente vazio para crédito de operações próprias.');
+  if (!Object.hasOwn(TIPOS_CREDITO, dados.COD_CRED ?? '')) throw new Error('Escolha um código de crédito da tabela 4.3.6.');
+
+  if (dados.ORIG_CRED !== '01' && dados.ORIG_CRED !== '02') throw new Error('Escolha a origem do crédito.');
+  return dados;
+}
+
+export function prepararCamposSaldo(e: Escrituracao, reg: RegistroSaldo, entrada: CamposSaldo) {
+  const dados = identificarSaldo(e, entrada);
+  const campos: CamposSaldo = {};
+  const calculados = new Set<string>(SALDOS_CALCULADOS);
+  for (const { nome } of leiaute.registros[reg].campos.slice(1)) {
+    if (calculados.has(nome)) continue;
+    const normalizado = normalizarCampo(reg, nome, dados[nome] ?? '');
+    if ('erro' in normalizado) throw new Error(normalizado.erro);
+    if (nome.startsWith('VL_') && !Number.isSafeInteger(centavos(normalizado.valor))) throw new Error('Valor de crédito fora do limite.');
+    campos[nome] = normalizado.valor;
+  }
+  for (const [nome, valor] of Object.entries(totaisSaldo(campos))) {
+    if (!Number.isSafeInteger(valor) || valor < 0) throw new Error('As utilizações ultrapassam o valor do crédito ou o limite de cálculo.');
+    campos[nome] = fmtCentavos(valor);
+    if (dados[nome]?.trim()) {
+      const informado = normalizarCampo(reg, nome, dados[nome]);
+      if ('erro' in informado || centavos(informado.valor) !== valor) throw new Error(nome + ' diverge do valor calculado.');
+    }
+  }
+  return campos;
+}
+
+export function localizarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: CamposSaldo) {
+  const chave = chaveSaldo((c) => campos[c] ?? '');
+  const achados = listar(e, reg).filter((r) => chaveSaldo((c) => get(r, c)) === chave);
+  if (achados.length > 1) throw new Error('Há mais de um registro com a mesma identificação na escrituração.');
+  return achados[0];
+}
+
+function marcarSaldoManual(e: Escrituracao) {
+  if (e.saldoCredorManual) return;
+  registrarAcao(e, () => { e.saldoCredorManual = true; }, () => { delete e.saldoCredorManual; });
+}
+
+export function gravarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: CamposSaldo, registro?: Registro, origem: OrigemInclusao = 'manual') {
+  const existente = localizarSaldo(e, reg, campos);
+  if (existente && existente !== registro) throw new Error('Já existe um crédito com o mesmo período, origem, cedente e tipo.');
+  if (registro && !listar(e, reg).includes(registro)) throw new Error('O registro de saldo não está mais na escrituração.');
+  if (registro && Object.entries(campos).every(([c, v]) => get(registro, c) === v ||
+    ((c.startsWith('VL_') || (SALDOS_CALCULADOS as readonly string[]).includes(c)) && v !== '' && get(registro, c) !== '' && centavos(get(registro, c)) === centavos(v)))) return false;
+  executar((registro ? 'Editar' : 'Incluir') + ' saldo credor ' + reg, () => {
+    if (registro) {
+      for (const [campo, valor] of Object.entries(campos)) alterar(e, registro, campo, valor);
+    } else {
+      let bloco = listar(e, '1001')[0];
+      if (!bloco) {
+        bloco = novoRegistro('1001', { IND_MOV: '0' });
+        inserir(e, e.raiz, bloco);
+      }
+      if (!listar(e, '1990').length) inserir(e, e.raiz, novoRegistro('1990'));
+      const novo = novoRegistro(reg, campos);
+      novo.origemInclusao = origem;
+      inserir(e, bloco, novo);
+      alterar(e, bloco, 'IND_MOV', '0');
+    }
+    marcarSaldoManual(e);
+  });
+  return true;
+}
+
+export function excluirSaldo(e: Escrituracao, reg: RegistroSaldo, r: Registro) {
+  if (!listar(e, reg).includes(r) || !r.pai) throw new Error('O registro de saldo não está mais na escrituração.');
+  const bloco = r.pai;
+  executar('Excluir saldo credor ' + reg, () => {
+    remover(e, r);
+    alterar(e, bloco, 'IND_MOV', bloco.filhos.length ? '0' : '1');
+    marcarSaldoManual(e);
+  });
 }

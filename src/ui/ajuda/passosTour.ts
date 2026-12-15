@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 133;
+export const VERSAO_TOUR = 134;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -172,7 +172,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'saldos-credores',
     titulo: 'Consultar e editar saldos credores',
-    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Editar** para conferir os saldos antes de aplicar. Meses com edição manual devem ser conferidos no PVA.',
+    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Incluir**, **Editar** ou **Importar planilha própria** e revise os dados antes de confirmar. **Excluir registro** fica dentro de Editar.',
     tela: 'saldos-credores',
     ancoras: ['saldos-credores', 'aba-saldos-credores'],
     secaoManual: 'apuracao-saldo',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  134: { resumo: 'Inclua, edite, exclua ou importe do Excel os registros 1100 e 1500 no Controle Saldo Credor.', passos: ['saldos-credores'] },
   133: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
   132: { resumo: 'O botão Ajustes permite incluir, editar e excluir lançamentos manuais de crédito e débito.', passos: ['antes-depois'] },
   131: { resumo: 'Lançar ajuste permite selecionar o código vigente da Tabela 4.3.8.', passos: ['antes-depois'] },

@@ -107,6 +107,8 @@ export interface Aviso {
 }
 
 export interface Escrituracao {
+  /** Protege os saldos confirmados pelo usuário de substituição no recálculo. */
+  saldoCredorManual?: boolean;
   /** Identificador interno: CNPJ + período + sequência de carga. */
   id: string;
   nomeArquivo: string;
