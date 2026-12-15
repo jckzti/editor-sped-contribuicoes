@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 128;
+export const VERSAO_TOUR = 129;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  129: { resumo: 'O menu Colunas permite selecionar todas de uma vez.', passos: ['filtrar'] },
   128: { resumo: 'A seleção de colunas funciona também nas grades filtradas para revisar pendências.', passos: ['filtrar'] },
   127: { resumo: 'Análise Contas completa o 0500 com cadastros da mesma empresa e permite baixar as pendências em Excel.', passos: ['cadastros'] },
   126: { resumo: 'A importação de planilha própria do F120 arredonda as bases de PIS e Cofins a duas casas decimais.', passos: ['tipo-linha'] },
