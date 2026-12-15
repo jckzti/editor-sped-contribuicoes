@@ -349,3 +349,26 @@ it('importa apenas o 0190 avulso, descarta duplicatas no lote e preserva unidade
   expect(linhasDe(e, 'unidade')).toHaveLength(1);
   desfazer();
 });
+
+it('grava apenas os zeros por quantidade do C170 em branco no SPED Fiscal', () => {
+  const e = destino();
+  const campos = ['QUANT_BC_PIS', 'ALIQ_PIS_QUANT', 'QUANT_BC_COFINS', 'ALIQ_COFINS_QUANT'];
+  const itemComTributos = (num: string, valores: string[]) => registro('C170', {
+    NUM_ITEM: num, COD_ITEM: 'I1', QTD: '1', UNID: 'UN', VL_ITEM: '50', CFOP: '1102',
+    CST_PIS: '70', CST_COFINS: '70', VL_PIS: '0', VL_COFINS: '0',
+    ...Object.fromEntries(campos.map((campo, i) => [campo, valores[i]])),
+  });
+  const txt = utf8([
+    `|0000|020|0|01012025|31012025|EMPRESA TESTE|${cnpj}||SC|12345678|4202404|||A|1|`,
+    '|0001|0|', pessoa, produto, '|0990|4|', '|C001|0|', nota('11'),
+    itemComTributos('1', ['0', '0,00', '0.000', '00,0']),
+    itemComTributos('2', ['2', '0,005', '3', '0,006']),
+    '|C990|5|', '|9001|0|', '|9990|2|', '|9999|13|',
+  ]);
+  const [incluida] = prepararSpedFiscal(txt, [e]).aplicar();
+  expect(incluida.nota.filhos.map((r) => campos.map((c) => get(r, c)))).toEqual([
+    ['', '', '', ''], ['2', '0,005', '3', '0,006'],
+  ]);
+  expect(get(incluida.nota.filhos[0], 'VL_PIS')).toBe('0');
+  desfazer();
+});

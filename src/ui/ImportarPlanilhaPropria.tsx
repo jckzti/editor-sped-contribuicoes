@@ -515,7 +515,7 @@ export function ImportarPlanilhaPropria({ escrituracoes, versao, aoImportar, aoF
                   {titulo || 'Coluna ' + (j + 1)}
                 </option>)}
               </select></td>
-              <td>{valor && convertido !== valor ? valor + ' → ' + convertido : valor || '—'}</td>
+              <td>{valor && convertido !== valor ? valor + ' → ' + (convertido || '(vazio)') : valor || '—'}</td>
             </tr>;
           })}</tbody>
         </table></div>

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 135;
+export const VERSAO_TOUR = 136;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Em **Documentos**, escolha o registro na **Árvore fiscal** e use **Importar planilha própria**. **Salvar e reavaliar** atualiza toda a prévia. Mapeie o F139 na mesma linha do F130. Em Serviços, Fretes e Energia, mapeie cada processo na linha do documento. No F120, encargo e bases são arredondados a duas casas.',
+      'Na **Árvore fiscal**, escolha o registro e use **Importar planilha própria**. **Salvar e reavaliar** atualiza a prévia. Mapeie os processos na linha do documento. O F120 arredonda encargo e bases. No C170, o Excel e o SPED Fiscal deixam em branco as bases e alíquotas por quantidade zeradas.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  136: { resumo: 'As importações de C170 deixam em branco bases e alíquotas por quantidade zeradas.', passos: ['tipo-linha'] },
   135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma dos itens C170.', passos: ['filtrar'] },
   134: { resumo: 'Inclua, edite, exclua ou importe do Excel os registros 1100 e 1500 no Controle Saldo Credor.', passos: ['saldos-credores'] },
   133: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
