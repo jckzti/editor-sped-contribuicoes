@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 127;
+export const VERSAO_TOUR = 128;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -131,7 +131,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'recalcular',
     titulo: '9. Recalcular a apuração',
     texto:
-      'Em **Recálculo Apuração**, use **Recalcular apuração** para atualizar os valores de PIS/Pasep e Cofins. Se houver tributação pendente do SPED Fiscal, abra a grade filtrada pelos atalhos do aviso. CST 98 zerado permite recalcular a entrada. Em **Mensagens**, os erros ligados a documentos oferecem atalho para a grade.',
+      'Em **Recálculo Apuração**, use **Recalcular apuração** para atualizar PIS e Cofins. Se houver tributação pendente do SPED Fiscal, abra a grade filtrada pelos atalhos do aviso. CST 98 zerado permite recalcular a entrada. No C170, alíquota por quantidade zerada preserva o cálculo percentual quando o CST o permite.',
     tela: 'apuracao',
     ancoras: ['recalcular-apuracao'],
     secaoManual: 'apuracao',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  128: { resumo: 'No C170 importado do SPED Fiscal, alíquota por quantidade zerada não impede o cálculo percentual.', passos: ['recalcular'] },
   127: { resumo: 'Análise Contas completa o 0500 com cadastros da mesma empresa e permite baixar as pendências em Excel.', passos: ['cadastros'] },
   126: { resumo: 'A importação de planilha própria do F120 arredonda as bases de PIS e Cofins a duas casas decimais.', passos: ['tipo-linha'] },
   125: { resumo: 'A importação de planilha própria do F120 arredonda o encargo de depreciação a duas casas decimais.', passos: ['tipo-linha'] },

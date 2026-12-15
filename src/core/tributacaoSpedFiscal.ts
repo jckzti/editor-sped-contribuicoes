@@ -44,7 +44,9 @@ export function pendenciaSpedFiscal(item: Registro, tributo: 'PIS' | 'COFINS'): 
   if (!cst) return true;
   if (cst === '98' && item.pai && get(item.pai, 'IND_OPER') === '0') return !cst98Zerado(item, tributo);
   if (!/^(01|02|03|05|5[0-9]|6[0-6])$/.test(cst)) return false;
-  const quantidade = cst === '03' || !!get(item, `ALIQ_${tributo}_QUANT`);
+  const aliquotaQuantidade = get(item, `ALIQ_${tributo}_QUANT`).trim();
+  const zeroQuantidade = /^-?0+(?:\.0+)?$/.test(normalizarNumero(aliquotaQuantidade) ?? '');
+  const quantidade = cst === '03' || (!!aliquotaQuantidade && !zeroQuantidade);
   const base = get(item, quantidade ? `QUANT_BC_${tributo}` : `VL_BC_${tributo}`);
   const aliquota = get(item, quantidade ? `ALIQ_${tributo}_QUANT` : `ALIQ_${tributo}`);
   const valor = get(item, `VL_${tributo}`);
