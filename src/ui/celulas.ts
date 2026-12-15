@@ -87,6 +87,16 @@ export const COLUNAS_CALCULADAS: Partial<Record<TipoLinhaTodos, Record<string, s
 };
 
 /** Ids das colunas iniciais do tipo (só as que existem de fato no catálogo). */
+export function colunasVisiveis(tipo: TipoLinhaTodos, todas: Coluna[], escolhidas?: string[]): Coluna[] {
+  const existentes = new Map(todas.map((c) => [c.id, c]));
+  const ids = escolhidas?.filter((id) => existentes.has(id));
+  if (ids?.length && existentes.has('origemInclusao') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
+  return (ids?.length ? ids : colunasPadrao(tipo)).flatMap((id) => {
+    const coluna = existentes.get(id);
+    return coluna ? [coluna] : [];
+  });
+}
+
 export function colunasPadrao(tipo: TipoLinhaTodos): string[] {
   const existentes = new Set(colunas(tipo).map((c) => c.id));
   const ids = (PADRAO[tipo] ?? []).filter((id) => existentes.has(id));

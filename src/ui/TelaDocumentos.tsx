@@ -17,7 +17,7 @@ import type { Escrituracao } from '../core/modelo';
 import { avisosUltimaOperacao } from '../core/operacao';
 import type { Acao, ResultadoRegra } from '../core/regras';
 import { resumirAcoes } from './acoes';
-import { alvosDasColunas, chaveDeEdicao, COLUNAS_CALCULADAS, colunasPadrao, dicaDaCelula, estadoDaCelula, estadoDaLinha, textoDaCelula } from './celulas';
+import { alvosDasColunas, chaveDeEdicao, COLUNAS_CALCULADAS, colunasPadrao, colunasVisiveis, dicaDaCelula, estadoDaCelula, estadoDaLinha, textoDaCelula } from './celulas';
 import { ConstrutorFiltros } from './ConstrutorFiltros';
 import { explicacaoTipoVazio, inteiro, ROTULO_TIPO, totalDaColuna } from './formato';
 import { montarFiltros, type FormFiltro } from './filtros';
@@ -171,15 +171,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   }, [linhas, selecao, selecaoSalva]);
 
   const todasColunas = useMemo(() => colunas(tipo), [tipo]);
-  const visiveis = useMemo(() => {
-    const escolhidas = prefs.colunas[tipo];
-    const existentes = new Map(todasColunas.map((c) => [c.id, c]));
-    const ids = escolhidas?.filter((id) => existentes.has(id));
-    if (ids?.length && existentes.has('origemInclusao') && !ids.includes('origemInclusao')) ids.splice(1, 0, 'origemInclusao');
-    const padrao = colunasPadrao(tipo);
-    const lista = (revisandoFiscal || revisaoErro || !ids?.length ? padrao : ids).map((id) => existentes.get(id)!);
-    return lista;
-  }, [tipo, prefs.colunas, todasColunas, revisandoFiscal, revisaoErro]);
+  const visiveis = useMemo(
+    () => colunasVisiveis(tipo, todasColunas, prefs.colunas[tipo]),
+    [tipo, todasColunas, prefs.colunas],
+  );
 
   const colunasGrade = useMemo<ColunaGrade[]>(
     () =>
