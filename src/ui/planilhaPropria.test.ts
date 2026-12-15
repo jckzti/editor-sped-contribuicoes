@@ -1,4 +1,6 @@
 import * as XLSX from 'xlsx';
+import { aplicarTotaisNotas, prepararTotaisNotas } from '../core/atualizarTotaisNotas';
+import { filtrar, linhasDe } from '../core/linhas';
 import { prepararInclusao } from './inclusaoManual';
 import { expect, it } from 'vitest';
 import { escreverTexto } from '../core/escritor';
@@ -338,4 +340,41 @@ it.each(['02', '03', '05'])('converte uma nota existente para situação %s sem 
   expect(get(original, 'COD_SIT')).toBe('00');
   expect(get(original, 'VL_DOC')).toBe('100');
   expect(original.filhos).toHaveLength(1);
+});
+
+it('atualiza somente PIS e Cofins do C100 filtrado depois de importar os itens', () => {
+  const e = destino();
+  const nota = listar(e, 'C100')[0];
+  const outra = novoRegistro('C100', { NUM_DOC: '2', VL_PIS: '9', VL_COFINS: '11' });
+  inserirFilho(nota.pai!, outra);
+  inserirFilho(outra, novoRegistro('C170', { VL_PIS: '1', VL_COFINS: '2' }));
+  const titulos = [...cabecalhos, 'C170.VL_PIS', 'C170.VL_COFINS'];
+  preparar(e, [[...linha('1', '1', 'Alterar', '100'), '4', '8'],
+    [...linha('1', '2', 'Incluir', '10'), '0,25', '0,5']], {}, titulos).aplicar();
+  const antes = escreverTexto(e);
+  const filtradas = filtrar(linhasDe(e, 'nota'), [{ coluna: 'C100.NUM_DOC', op: 'igual', valor: '1' }]);
+  const previa = prepararTotaisNotas(filtradas);
+  expect(previa.notas).toHaveLength(1);
+  expect(previa.notas[0].tributos.map(({ depois }) => depois)).toEqual([425, 850]);
+  expect(escreverTexto(e)).toBe(antes);
+  const valorNota = get(nota, 'VL_DOC');
+  expect(aplicarTotaisNotas(previa)).toBe(2);
+  expect([get(nota, 'VL_PIS'), get(nota, 'VL_COFINS'), get(nota, 'VL_DOC')]).toEqual(['4,25', '8,5', valorNota]);
+  expect([get(outra, 'VL_PIS'), get(outra, 'VL_COFINS')]).toEqual(['9', '11']);
+  expect(prepararTotaisNotas(filtradas).notas).toHaveLength(0);
+  desfazer();
+  expect(escreverTexto(e)).toBe(antes);
+  desfazer();
+});
+
+it('preserva notas sem C170 e notas com valor de tributo inválido nos itens', () => {
+  const e = destino();
+  const nota = listar(e, 'C100')[0];
+  const semItens = novoRegistro('C100', { NUM_DOC: '2', VL_PIS: '3' });
+  inserirFilho(nota.pai!, semItens);
+  set(nota.filhos[0], 'VL_COFINS', 'inválido');
+  const previa = prepararTotaisNotas(linhasDe(e, 'nota'));
+  expect(previa).toEqual({ notas: [], semItens: 1, invalidas: 1, total: 2 });
+  expect(aplicarTotaisNotas(previa)).toBe(0);
+  expect(get(semItens, 'VL_PIS')).toBe('3');
 });

@@ -11,6 +11,8 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoErroApuracao } from './apuracaoUi';
 import { temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
+import { prepararTotaisNotas } from '../core/atualizarTotaisNotas';
+import { AtualizarTotaisNotas } from './AtualizarTotaisNotas';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
 import type { Escrituracao } from '../core/modelo';
@@ -146,11 +148,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
 
   const filtrosMotor = useMemo(() => montarFiltros(filtros), [filtros]);
 
-  const filtradas = useMemo(() => {
+  const { filtradas, filtroValido } = useMemo(() => {
     try {
-      return filtrar(linhasBase, filtrosMotor, busca);
+      return { filtradas: filtrar(linhasBase, filtrosMotor, busca), filtroValido: true };
     } catch {
-      return linhasBase;
+      return { filtradas: linhasBase, filtroValido: false };
     }
   }, [linhasBase, filtrosMotor, busca]);
 
@@ -200,6 +202,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
   const quantidadeSelecionada = tamanhoSelecao(selecao, linhas.length);
   const entradaExcel = useRef<HTMLInputElement>(null);
   const [incluir, setIncluir] = useState(false);
+  const [atualizacaoNotas, setAtualizacaoNotas] = useState<{
+    previa: ReturnType<typeof prepararTotaisNotas>; linhas: typeof filtradas; versao: number;
+  }>();
+  const [notasAtualizadas, setNotasAtualizadas] = useState(0);
   const [importarPropria, setImportarPropria] = useState(false);
   const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
@@ -299,6 +305,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
           </div>
         </details>
         <button disabled={!escrituracoes.length} onClick={() => setIncluir(true)}>Incluir</button>
+        {tipo === 'nota' && <button type="button" className="primario" disabled={!filtradas.length || !filtroValido}
+          onClick={() => {
+            setNotasAtualizadas(0);
+            setAtualizacaoNotas({ previa: prepararTotaisNotas(filtradas), linhas: filtradas, versao });
+          }}>Atualizar</button>}
         <button onClick={aoExportarExcel}>
           Exportar Excel ({inteiro(linhas.length)})
         </button>
@@ -316,6 +327,11 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         aoImportar={mudou} aoFechar={() => setImportarPropria(false)} />}
       {importarFiscal && <ImportarSpedFiscal tipo={cadastro ? (tipo === 'conta' ? 'contas' : tipo === 'unidade' ? 'unidades' : 'cadastros') : tipo === 'frete' || tipo === 'energia' ? tipo : 'nota'} escrituracoes={escrituracoes} versao={versao}
         aoIncluir={mudou} aoFechar={() => setImportarFiscal(false)} />}
+      {tipo === 'nota' && atualizacaoNotas && <AtualizarTotaisNotas previa={atualizacaoNotas.previa}
+        vigente={atualizacaoNotas.versao === versao && atualizacaoNotas.linhas === filtradas}
+        aoFechar={() => setAtualizacaoNotas(undefined)}
+        aoAplicar={(n) => { setAtualizacaoNotas(undefined); setNotasAtualizadas(n); mudou(); }} />}
+      {tipo === 'nota' && notasAtualizadas > 0 && <p className="aviso info" role="status">{notasAtualizadas} nota(s) com PIS e Cofins atualizados.</p>}
       {incluir && tipo === 'nfce' && <IncluirNfce escrituracoes={escrituracoes}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}

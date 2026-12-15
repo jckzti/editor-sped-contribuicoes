@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 134;
+export const VERSAO_TOUR = 135;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas.',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas. Em **Notas (C100)**, use **Atualizar** para revisar os totais de PIS e Cofins das notas do filtro pela soma dos itens C170.',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma dos itens C170.', passos: ['filtrar'] },
   134: { resumo: 'Inclua, edite, exclua ou importe do Excel os registros 1100 e 1500 no Controle Saldo Credor.', passos: ['saldos-credores'] },
   133: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
   132: { resumo: 'O botão Ajustes permite incluir, editar e excluir lançamentos manuais de crédito e débito.', passos: ['antes-depois'] },
