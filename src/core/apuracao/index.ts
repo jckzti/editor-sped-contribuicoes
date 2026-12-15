@@ -224,20 +224,23 @@ interface ResultadoInterno {
  * (1100/1500) encadeando o saldo credor entre meses do mesmo CNPJ, em ordem de período.
  * Altera as árvores recebidas. Não mexe em contadores (x990/9900): isso é do orquestrador.
  */
-export function recalcularApuracao(escrituracoes: Escrituracao[], config: ConfigApuracao): ResultadoApuracao[] {
+export function recalcularApuracao(
+  escrituracoes: Escrituracao[], config: ConfigApuracao, somenteLeitura: ReadonlySet<Escrituracao> = new Set(),
+): ResultadoApuracao[] {
   const resultados = new Map<Escrituracao, ResultadoApuracao>();
   const porCnpj = new Map<string, Escrituracao[]>();
   for (const e of escrituracoes) agrupar(porCnpj, e.cnpj, e);
   for (const [cnpj, lista] of porCnpj) {
     const ordenada = [...lista].sort((a, b) => (a.periodo < b.periodo ? -1 : a.periodo > b.periodo ? 1 : 0));
-    const semOriginal = new Set(ordenada.filter((e) => !estadoDe(e) && !originalIndisponivel(e)));
+    const alvos = ordenada.filter((e) => !somenteLeitura.has(e));
+    const semOriginal = new Set(alvos.filter((e) => !estadoDe(e) && !originalIndisponivel(e)));
     for (const e of semOriginal) registrarOriginal(e);
     // critérios (sem padrão): os da sessão sobrepostos pelos da empresa; pendente = não recalcula
     const escolhas = criteriosDe(config, cnpj);
-    const faltam = criteriosExigidos(ordenada).filter((id) => escolhas[id] === undefined);
+    const faltam = criteriosExigidos(alvos).filter((id) => escolhas[id] === undefined);
     if (faltam.length) {
       const nomes = faltam.map((id) => CRITERIOS.find((c) => c.id === id)!.pergunta);
-      for (const e of ordenada) {
+      for (const e of alvos) {
         resultados.set(e, {
           escrituracaoId: e.id,
           recalculada: false,
@@ -261,6 +264,22 @@ export function recalcularApuracao(escrituracoes: Escrituracao[], config: Config
     const feitos = new Map<string, { e: Escrituracao; levar: Record<IdTributo, Map<string, SaldoLevado>> }>();
     let anterior: Escrituracao | null = null;
     for (const e of ordenada) {
+      if (somenteLeitura.has(e)) {
+        const levar = { pis: saldosDoArquivo(e, PIS), cofins: saldosDoArquivo(e, COFINS) };
+        feitos.set(e.periodo, { e, levar });
+        if (cfgEmpresa.saldoCredor === 'encadear') {
+          for (const t of TRIBUTOS) {
+            const c = cadeias[t.id];
+            cadeias[t.id] = {
+              saldos: levar[t.id],
+              vistas: new Set([...(c?.vistas ?? []), ...chaves1100(e, t)]),
+              primeiro: c?.primeiro ?? e.periodo,
+            };
+          }
+        }
+        anterior = e;
+        continue;
+      }
       const avisosCadeia: Aviso[] = [];
       const encadear = cfgEmpresa.saldoCredor === 'encadear' && anterior !== null;
       if (encadear && anterior) {
@@ -302,7 +321,7 @@ export function recalcularApuracao(escrituracoes: Escrituracao[], config: Config
       anterior = e;
     }
   }
-  return escrituracoes.map((e) => resultados.get(e)!);
+  return escrituracoes.filter((e) => !somenteLeitura.has(e)).map((e) => resultados.get(e)!);
 }
 
 /** Saldo disponível descrito por um 1100 (campos 08 − 09 − 10 − 11). */

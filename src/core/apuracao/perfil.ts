@@ -12,7 +12,6 @@ import { aliqEsc, fmtAliq, SITUACOES_FORA } from './util';
 import { codigoReceitaMista, regimeMisto } from './misto';
 import type { EstadoTributo } from './estado';
 import { temPendenciaSpedFiscal } from '../tributacaoSpedFiscal';
-import { saldoCredorEditado } from '../saldosCredores';
 
 /** Registros cuja presença impede o recálculo (o motor não sabe apurá-los). */
 const IMPEDITIVOS: Record<string, string> = {
@@ -50,11 +49,6 @@ const COD_CONT_SUPORTADOS = new Set(['01', '02']);
 
 /** Verificação estrutural (independe do tributo). Erros = recusa. */
 export function verificarPerfil(e: Escrituracao): Aviso[] {
-  if (saldoCredorEditado(e)) return [{
-    nivel: 'erro',
-    codigo: 'APURACAO_SALDO_EDITADO',
-    mensagem: 'Apuração não recalculada para preservar a edição manual do 1100 ou 1500. No PVA, confira a consistência do bloco M e dos saldos dos meses seguintes.',
-  }];
   const avisos: Aviso[] = [];
   const faltam = listar(e, 'C170').filter(temPendenciaSpedFiscal).length;
   const fretesPendentes = listar(e, 'D100').filter(temPendenciaSpedFiscal).length;

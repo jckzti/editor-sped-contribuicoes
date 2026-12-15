@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v136, manual v156.
+// Revisão: tour v137, manual v157.
 export const CARIMBO = {
-  versaoTour: 136,
-  versaoManual: 156,
-  roteiro: '878b8e4a',
+  versaoTour: 137,
+  versaoManual: 157,
+  roteiro: '1f2683ad',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -37,7 +37,6 @@ export const CARIMBO = {
     "aviso:APURACAO_RATEIO_SEM_RECEITA",
     "aviso:APURACAO_REGIME_NAO_SUPORTADO",
     "aviso:APURACAO_REGISTRO_NAO_SUPORTADO",
-    "aviso:APURACAO_SALDO_EDITADO",
     "aviso:APURACAO_SEM_0110",
     "aviso:APURACAO_SEM_0111",
     "aviso:APURACAO_SEM_NAT_BC",

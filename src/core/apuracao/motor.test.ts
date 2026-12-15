@@ -2,6 +2,8 @@
  * Testes unitários do motor de apuração com árvores mínimas (sem arquivo de amostra).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { recalcular } from '../recalcular';
+import { gravarSaldo, prepararCamposSaldo } from '../saldosCredores';
 import { centavos } from '../dec';
 import { escreverTexto } from '../escritor';
 import { filhosDe, get, inserirFilho, listar, novoRegistro, set, type Escrituracao, type Registro } from '../modelo';
@@ -814,3 +816,41 @@ it('recalcula o crédito e o débito com ajustes manuais de ambos os tributos', 
     expect(listar(e, t.M110)[0].origemInclusao).toBe('manual');
   }
 });
+
+describe('recálculo depois de editar o controle de saldo', () => {
+  it('preserva os meses anteriores e usa os valores manuais do crédito de origem anterior', () => {
+    const jan = escrituracao({ bloco1: [r1100('012025', '101', '500', '100')] });
+    const fev = noMes(escrituracao({
+      notas: [nota('1', '3', item('01', '10000', '5102'))],
+      bloco1: [r1100('012025', '101', '500', '100'),
+        r('1500', { ...camposSaldoTeste('012025', '101', '1200', '100') })],
+    }), '202502');
+    for (const [tipo, credito, desconto] of [['1100', '550', '100'], ['1500', '1250', '100']] as const) {
+      const saldo = listar(fev, tipo)[0];
+      gravarSaldo(fev, tipo, prepararCamposSaldo(fev, tipo, camposSaldoTeste('012025', '101', credito, desconto)), saldo);
+    }
+    const marco = noMes(escrituracao({ notas: [nota('1', '4', item('01', '1000', '5102'))] }), '202503');
+    const janeiroAntes = escreverTexto(jan);
+    const relatorios = recalcular([jan, fev, marco], { ...cfgP(), saldoCredor: 'encadear' }, { todas: true });
+    expect(relatorios.map((r) => [r.periodo, r.apuracao?.recalculada])).toEqual([['2025-02', true], ['2025-03', true]]);
+    expect(escreverTexto(jan)).toBe(janeiroAntes);
+    for (const [tipo, esperado] of [['1100', ['550', '100', '450', '165', '285']], ['1500', ['1250', '100', '1150', '760', '390']]] as const) {
+      const registro = listar(fev, tipo)[0];
+      expect(['VL_CRED_APU', 'VL_CRED_DESC_PA_ANT', 'SD_CRED_DISP_EFD', 'VL_CRED_DESC_EFD', 'SLD_CRED_FIM']
+        .map((c) => get(registro, c))).toEqual(esperado);
+      expect(get(listar(marco, tipo)[0], 'VL_CRED_APU')).toBe(esperado[0]);
+    }
+  });
+
+  it('refaz o saldo do próprio mês mesmo após uma edição manual', () => {
+    const e = escrituracao({ notas: [nota('0', '1', item('50', '10000', '1102'))],
+      bloco1: [r1100('012025', '101', '500', '0')] });
+    gravarSaldo(e, '1100', prepararCamposSaldo(e, '1100', camposSaldoTeste('012025', '101', '550', '0')), listar(e, '1100')[0]);
+    expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+    expect(get(listar(e, '1100')[0], 'VL_CRED_APU')).toBe('165');
+  });
+});
+
+function camposSaldoTeste(per: string, codigo: string, credito: string, desconto: string) {
+  return { PER_APU_CRED: per, ORIG_CRED: '01', COD_CRED: codigo, VL_CRED_APU: credito, VL_CRED_DESC_PA_ANT: desconto };
+}

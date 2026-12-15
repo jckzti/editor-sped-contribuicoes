@@ -125,7 +125,7 @@ export function TelaSaldosCredores({ escrituracoes, mudou }: { escrituracoes: Es
       <button type="button" className="primario" onClick={() => setAcao('incluir')}>Incluir</button>
       <button type="button" onClick={() => setAcao('importar')}>Importar planilha própria</button>
     </div>
-    {saldoCredorEditado(e) && <div className="aviso alerta" role="status">Este mês tem edição manual de saldo. Confira a apuração, os saldos seguintes e a consistência do arquivo no PVA.</div>}
+    {saldoCredorEditado(e) && <div className="aviso alerta" role="status">Este mês tem edição manual de saldo. O recálculo pode refazer créditos do próprio período e preserva os valores manuais de origem anterior, atualizando o desconto e o saldo final.</div>}
     {linhas.length ? <div className="tabela-rolagem" role="region" aria-label="Saldos credores do mês" tabIndex={0}>
       <table className="tabela compacta">
         <thead><tr>
