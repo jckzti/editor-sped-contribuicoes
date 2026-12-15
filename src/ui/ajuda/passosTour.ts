@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 131;
+export const VERSAO_TOUR = 132;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  132: { resumo: 'O botão Ajustes permite incluir, editar e excluir lançamentos manuais de crédito e débito.', passos: ['antes-depois'] },
   131: { resumo: 'Lançar ajuste permite selecionar o código vigente da Tabela 4.3.8.', passos: ['antes-depois'] },
   130: { resumo: 'O detalhamento mensal mostra totais de créditos e débitos e permite lançar ajustes por tipo.', passos: ['antes-depois'] },
   129: { resumo: 'O menu Colunas permite selecionar todas de uma vez.', passos: ['filtrar'] },

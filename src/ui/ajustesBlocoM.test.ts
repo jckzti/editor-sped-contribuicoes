@@ -23,6 +23,14 @@ it.each([
     [pai, '31012026', 'manual'], [pai, '31012026', 'manual'],
   ]);
   expect(detalharAjustes(pai)).toMatchObject({ reducao: 1025, acrescimo: 2000, ajustado: 10975 });
+  const primeiro = listar(e, filho)[0];
+  gravarAjuste(e, pai, { ...campos, IND_AJ: '1', VL_AJ: '15' }, primeiro);
+  expect(detalharAjustes(pai)).toMatchObject({ reducao: 0, acrescimo: 3500, ajustado: 13500 });
+  gravarAjuste(e, pai, null, primeiro);
+  expect(listar(e, filho)).toHaveLength(1);
+  expect(detalharAjustes(pai)).toMatchObject({ reducao: 0, acrescimo: 2000, ajustado: 12000 });
+  desfazer();
+  desfazer();
   desfazer();
   desfazer();
   expect(listar(e, filho)).toHaveLength(0);
