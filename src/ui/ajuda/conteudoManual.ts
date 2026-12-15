@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 156;
+export const VERSAO_MANUAL = 157;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -795,7 +795,7 @@ export const SECOES: Secao[] = [
       p('Na aba **Controle Saldo Credor**, escolha o mês da escrituração e o tributo **PIS/Pasep (1100)** ou **Cofins (1500)**. **Saldo Anterior** é o valor do crédito menos o utilizado em meses anteriores. Quando o crédito é do próprio mês, o desconto no período de origem aparece em **Utilizado no mês**.'),
       p('Use **Incluir** ou **Editar** para abrir os campos do 1100 ou 1500 na ordem do leiaute. O total do crédito, o saldo disponível e o saldo para períodos futuros são calculados automaticamente. Use **Excluir registro** dentro da edição e confirme a exclusão.'),
       p('Em **Importar planilha própria**, selecione o mês e o tributo no Editor, escolha a folha do Excel e mapeie uma linha por crédito. O período de apuração, a origem, o CNPJ do cedente quando aplicável e o tipo do crédito identificam o registro existente. Em registros existentes, campos vazios preservam os valores gravados. Os totais são calculados automaticamente. Revise as inclusões, alterações e pendências antes de confirmar as linhas aptas.'),
-      p('As mudanças confirmadas podem ser desfeitas e ficam salvas com a escrituração. O editor protege esses saldos do recálculo automático do mês. Confira o bloco M e os saldos seguintes no PVA.'),
+      p('As mudanças confirmadas podem ser desfeitas e ficam salvas com a escrituração. Ao recalcular uma empresa com edição manual de saldo, o editor começa pelo primeiro mês aberto com essa edição. Os meses anteriores servem de referência para o encadeamento. Nos meses recalculados, os créditos do próprio mês podem ser refeitos pelo Bloco M. Para um crédito manual de origem anterior, o editor preserva os valores de origem e ajusta o desconto deste mês e o saldo final.'),
       p(
         'Quando o crédito do mês é maior que a contribuição, sobra **saldo credor**, controlado nos registros 1100 (PIS) e 1500 (COFINS). Três [critérios da apuração](#apuracao-criterios) tratam disso:',
       ),
@@ -954,7 +954,6 @@ export const SECOES: Secao[] = [
         ['APURACAO_MISTO_ALIQUOTA', 'Regime misto com receita tributada sem enquadramento seguro. O aviso informa o registro, o CST e a alíquota que precisam ser conferidos.'],
         ['APURACAO_MISTO_BASE_COMPARTILHADA', 'A divisão original da base no M105/M505 não pode ser reaproveitada após a mudança dos dados de crédito, estorno ou rateio. Confira a divisão no PVA.'],
         ['APURACAO_MISTO_BASE_PRESERVADA', 'A divisão original da base entre regimes foi mantida. O uso do crédito acompanha a contribuição não cumulativa recalculada.'],
-        ['APURACAO_SALDO_EDITADO', 'O recálculo automático do mês foi recusado para preservar uma edição manual do 1100 ou 1500. Confira o bloco M e os saldos seguintes no PVA.'],
         ['APURACAO_CHAVE_REPETIDA', 'Recálculo recusado: o bloco M tem registros que pelo Guia são diferentes, mas que o motor não sabe separar (M410/M810 da mesma natureza com conta ou descrição diferentes; M400/M800 do mesmo CST com contas diferentes; M210/M610 que diferem só na alíquota em reais). O bloco M fica como veio: ajuste no PVA.'],
         ['APURACAO_RATEIO_SEM_RECEITA', 'Crédito comum (CST 53 a 56, 63 a 66) sem receita no 0111 nos tipos a que ele se vincula; o editor não escolhe sozinho e mantém o bloco M. Confira o 0111 ou o CST dos documentos.'],
         ['APURACAO_PRESUMIDO_AMBIGUO', 'O CST 67 não tem vínculo inequívoco com a receita no Bloco M original.'],
@@ -1172,7 +1171,6 @@ export const COBERTURA: {
       'APURACAO_CFOP_SEM_NAT_BC', 'APURACAO_SEM_NAT_BC', 'APURACAO_QUANTIDADE', 'APURACAO_CST_03', 'APURACAO_CST_05',
       'APURACAO_APROPRIACAO_DIRETA', 'APURACAO_CREDITO_SUCESSAO', 'APURACAO_TIPO_CREDITO', 'APURACAO_COD_CONT', 'APURACAO_RATEIO_SEM_RECEITA', 'APURACAO_PRESUMIDO_AMBIGUO', 'APURACAO_CHAVE_REPETIDA', 'CHAVE_REPETIDA_CONSOLIDADA',
       'APURACAO_MISTO_ALIQUOTA', 'APURACAO_MISTO_BASE_COMPARTILHADA', 'APURACAO_MISTO_BASE_PRESERVADA',
-      'APURACAO_SALDO_EDITADO',
       'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'SPED_FISCAL_TRIBUTACAO_PENDENTE', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',

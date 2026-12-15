@@ -19,7 +19,7 @@ function fixture(tipo: '1100' | '1500', periodo: string) {
   return { e, r };
 }
 
-it('edita o 1100, atualiza os saldos e restaura a edição e o bloqueio ao desfazer', () => {
+it('edita o 1100, atualiza os saldos e restaura a edição ao desfazer', () => {
   limparHistorico();
   const { e, r } = fixture('1100', '092026');
   const antes = lerSaldoCredor(e, r);
@@ -29,7 +29,7 @@ it('edita o 1100, atualiza os saldos e restaura a edição e o bloqueio ao desfa
   })).toBe(true);
   expect(lerSaldoCredor(e, r)).toMatchObject({ saldoAnterior: 88000, outrasUtilizacoes: 2000, saldo: 81000 });
   expect(get(r, 'VL_CRED_EXT_APU')).toBe('50');
-  expect(verificarPerfil(e).map((a) => a.codigo)).toContain('APURACAO_SALDO_EDITADO');
+  expect(verificarPerfil(e).map((a) => a.codigo)).not.toContain('APURACAO_SALDO_EDITADO');
   expect(desfazer()).not.toBeNull();
   expect(saldoCredorEditado(e)).toBe(false);
   expect(lerSaldoCredor(e, r)).toEqual(antes);

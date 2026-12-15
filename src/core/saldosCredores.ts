@@ -16,7 +16,7 @@ const periodoIso = (campo: string) => campo.slice(2) + '-' + campo.slice(0, 2);
 const proprio = (e: Escrituracao, periodo: string) => periodo.replace('-', '') === e.periodo;
 
 export function saldoCredorEditado(e: Escrituracao): boolean {
-  return !!e.saldoCredorManual;
+  return !!e.saldoCredorManual || !!e.saldosCredoresManuais?.length;
 }
 
 export function lerSaldoCredor(e: Escrituracao, r: Registro) {
@@ -102,8 +102,9 @@ export function editarSaldoCredor(e: Escrituracao, r: Registro, dados: EdicaoSal
     : get(r, campo) !== novo);
   if (!mudancas.length) return false;
   executar('Editar saldo credor ' + r.reg, () => {
+    marcarSaldoManual(e, r);
     for (const [campo, novo] of mudancas) alterar(e, r, campo, novo);
-    marcarSaldoManual(e);
+    marcarSaldoManual(e, r);
   });
   return true;
 }
@@ -173,9 +174,21 @@ export function localizarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: Camp
   return achados[0];
 }
 
-function marcarSaldoManual(e: Escrituracao) {
-  if (e.saldoCredorManual) return;
-  registrarAcao(e, () => { e.saldoCredorManual = true; }, () => { delete e.saldoCredorManual; });
+const chaveManual = (reg: string, ler: (c: string) => string) => reg + ':' + chaveSaldo(ler);
+
+export function saldoManualIdentificado(e: Escrituracao, reg: string, ler: (c: string) => string): boolean {
+  return e.saldosCredoresManuais?.includes(chaveManual(reg, ler)) ?? false;
+}
+
+function marcarSaldoManual(e: Escrituracao, r: Registro) {
+  const ler = (c: string) => get(r, c);
+  if (saldoManualIdentificado(e, r.reg, ler)) return;
+  const antes = e.saldosCredoresManuais;
+  const depois = [...(antes ?? []), chaveManual(r.reg, ler)];
+  registrarAcao(e, () => { e.saldosCredoresManuais = depois; }, () => {
+    if (antes) e.saldosCredoresManuais = antes;
+    else delete e.saldosCredoresManuais;
+  });
 }
 
 export function gravarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: CamposSaldo, registro?: Registro, origem: OrigemInclusao = 'manual') {
@@ -186,7 +199,9 @@ export function gravarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: CamposS
     ((c.startsWith('VL_') || (SALDOS_CALCULADOS as readonly string[]).includes(c)) && v !== '' && get(registro, c) !== '' && centavos(get(registro, c)) === centavos(v)))) return false;
   executar((registro ? 'Editar' : 'Incluir') + ' saldo credor ' + reg, () => {
     if (registro) {
+      marcarSaldoManual(e, registro);
       for (const [campo, valor] of Object.entries(campos)) alterar(e, registro, campo, valor);
+      marcarSaldoManual(e, registro);
     } else {
       let bloco = listar(e, '1001')[0];
       if (!bloco) {
@@ -197,9 +212,9 @@ export function gravarSaldo(e: Escrituracao, reg: RegistroSaldo, campos: CamposS
       const novo = novoRegistro(reg, campos);
       novo.origemInclusao = origem;
       inserir(e, bloco, novo);
+      marcarSaldoManual(e, novo);
       alterar(e, bloco, 'IND_MOV', '0');
     }
-    marcarSaldoManual(e);
   });
   return true;
 }
@@ -210,6 +225,6 @@ export function excluirSaldo(e: Escrituracao, reg: RegistroSaldo, r: Registro) {
   executar('Excluir saldo credor ' + reg, () => {
     remover(e, r);
     alterar(e, bloco, 'IND_MOV', bloco.filhos.length ? '0' : '1');
-    marcarSaldoManual(e);
+    marcarSaldoManual(e, r);
   });
 }

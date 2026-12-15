@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 136;
+export const VERSAO_TOUR = 137;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -172,7 +172,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'saldos-credores',
     titulo: 'Consultar e editar saldos credores',
-    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Incluir**, **Editar** ou **Importar planilha própria** e revise os dados antes de confirmar. **Excluir registro** fica dentro de Editar.',
+    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Incluir**, **Editar** ou **Importar planilha própria** e revise os dados antes de confirmar. **Excluir registro** fica dentro de Editar. O recálculo preserva os valores manuais de créditos de origem anterior.',
     tela: 'saldos-credores',
     ancoras: ['saldos-credores', 'aba-saldos-credores'],
     secaoManual: 'apuracao-saldo',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  137: { resumo: 'O recálculo do Bloco M preserva os valores manuais de créditos de origem anterior.', passos: ['saldos-credores', 'recalcular'] },
   136: { resumo: 'As importações de C170 deixam em branco bases e alíquotas por quantidade zeradas.', passos: ['tipo-linha'] },
   135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma dos itens C170.', passos: ['filtrar'] },
   134: { resumo: 'Inclua, edite, exclua ou importe do Excel os registros 1100 e 1500 no Controle Saldo Credor.', passos: ['saldos-credores'] },

@@ -13,6 +13,7 @@
 import { filhosDe, get, listar, removerRegistro, type Aviso, type Escrituracao, type Registro } from '../modelo';
 import type { ConfigApuracao } from './contrato';
 import type { Tributo } from './tributos';
+import { saldoManualIdentificado } from '../saldosCredores';
 import { ratear } from '../dec';
 import { aliqEsc, cent, criar, inserirOrdenado, perApu, perOrd, reais, setCent, setTexto } from './util';
 
@@ -50,6 +51,7 @@ interface Fonte {
   disponivel: number;
   usado: number;
   reg: Registro;
+  preservarAnterior?: boolean;
 }
 
 /**
@@ -88,7 +90,10 @@ export function aplicarSaldo(
       continue;
     }
     const k = chaveReg(r);
-    if (cadeia) {
+    const preservarAnterior = !!e.saldoCredorManual || saldoManualIdentificado(e, r.reg, (c) => get(r, c));
+    if (preservarAnterior) {
+      usadasDaCadeia.add(k);
+    } else if (cadeia) {
       const s = cadeia.saldos.get(k);
       if (s) {
         aplicarLevado(r, s);
@@ -99,11 +104,13 @@ export function aplicarSaldo(
         continue;
       }
     }
-    anteriores.push({ tipo: 'anterior', ordem: ordem1100(r), disponivel: 0, usado: 0, reg: r });
+    anteriores.push({ tipo: 'anterior', ordem: ordem1100(r), disponivel: 0, usado: 0, reg: r, preservarAnterior });
   }
   if (cadeia) {
     for (const [k, s] of cadeia.saldos) {
-      if (usadasDaCadeia.has(k)) continue;
+      if (usadasDaCadeia.has(k) || perOrd(s.per) >= ordAtual) continue;
+      const identidade: Record<string, string> = { PER_APU_CRED: s.per, ORIG_CRED: s.orig, CNPJ_SUC: s.cnpjSuc, COD_CRED: s.codCred };
+      if (saldoManualIdentificado(e, t.R1100, (c) => identidade[c])) continue;
       const r = criar(t.R1100, { PER_APU_CRED: s.per, ORIG_CRED: s.orig, CNPJ_SUC: s.cnpjSuc, COD_CRED: s.codCred });
       for (const c of ['VL_CRED_PER_EFD', 'VL_CRED_DCOMP_EFD', 'VL_CRED_TRANS', 'VL_CRED_OUT']) setCent(r, c, 0);
       aplicarLevado(r, s);
@@ -113,8 +120,7 @@ export function aplicarSaldo(
   }
   for (const a of anteriores) {
     const r = a.reg;
-    const tot = cent(r, 'VL_CRED_APU') + cent(r, 'VL_CRED_EXT_APU');
-    const sd = tot - cent(r, 'VL_CRED_DESC_PA_ANT') - cent(r, 'VL_CRED_PER_PA_ANT') - cent(r, 'VL_CRED_DCOMP_PA_ANT');
+    const sd = disponivelAnterior(r, a.preservarAnterior);
     const outros = cent(r, 'VL_CRED_PER_EFD') + cent(r, 'VL_CRED_DCOMP_EFD') + cent(r, 'VL_CRED_TRANS') + cent(r, 'VL_CRED_OUT');
     a.disponivel = Math.max(0, sd - outros);
   }
@@ -201,9 +207,11 @@ export function aplicarSaldo(
   for (const a of anteriores) {
     const r = a.reg;
     const tot = cent(r, 'VL_CRED_APU') + cent(r, 'VL_CRED_EXT_APU');
-    setCent(r, 'VL_TOT_CRED_APU', tot);
-    const sd = tot - cent(r, 'VL_CRED_DESC_PA_ANT') - cent(r, 'VL_CRED_PER_PA_ANT') - cent(r, 'VL_CRED_DCOMP_PA_ANT');
-    setCent(r, 'SD_CRED_DISP_EFD', sd);
+    const sd = disponivelAnterior(r, a.preservarAnterior);
+    if (!a.preservarAnterior) {
+      setCent(r, 'VL_TOT_CRED_APU', tot);
+      setCent(r, 'SD_CRED_DISP_EFD', sd);
+    }
     setCent(r, 'VL_CRED_DESC_EFD', a.usado);
     setCent(r, 'SLD_CRED_FIM', sd - a.usado - outrasUtilizacoes(r));
     descAnt += a.usado;
@@ -296,6 +304,12 @@ function filaDeUso(ordem: ConfigApuracao['ordemUsoCredito'], anteriores: Fonte[]
     return [...anteriores.filter(grupo1), ...doMes.filter(grupo1), ...anteriores.filter((f) => !grupo1(f)), ...doMes.filter((f) => !grupo1(f))];
   }
   return [...anteriores, ...doMes];
+}
+
+function disponivelAnterior(r: Registro, preservar = false): number {
+  if (preservar && get(r, 'SD_CRED_DISP_EFD') !== '') return cent(r, 'SD_CRED_DISP_EFD');
+  return cent(r, 'VL_CRED_APU') + cent(r, 'VL_CRED_EXT_APU')
+    - cent(r, 'VL_CRED_DESC_PA_ANT') - cent(r, 'VL_CRED_PER_PA_ANT') - cent(r, 'VL_CRED_DCOMP_PA_ANT');
 }
 
 function outrasUtilizacoes(r: Registro): number {

@@ -12,6 +12,7 @@ import { sincronizarCadastros } from './cadastros';
 import { recontar } from './contadores';
 import type { Aviso, Escrituracao } from './modelo';
 import { transacaoAtual } from './mutacao';
+import { saldoCredorEditado } from './saldosCredores';
 import { atualizarTotais } from './totais';
 import { periodoIso } from './util';
 
@@ -59,7 +60,17 @@ function ehNaoImplementado(err: unknown): boolean {
  */
 export function recalcular(escrituracoes: Escrituracao[], config: ConfigApuracao, opcoes: OpcoesRecalculo = {}): RelatorioRecalculo[] {
   if (transacaoAtual()) throw new Error('recalcular não pode ser chamado dentro de uma operação.');
-  const alvo = opcoes.todas ? escrituracoes : escrituracoes.filter((e) => e.alterada);
+  const inicioPorEmpresa = new Map<string, string>();
+  if (!opcoes.apuracao) {
+    for (const e of escrituracoes) {
+      if (!saldoCredorEditado(e)) continue;
+      const inicio = inicioPorEmpresa.get(e.cnpj);
+      if (!inicio || e.periodo < inicio) inicioPorEmpresa.set(e.cnpj, e.periodo);
+    }
+  }
+  const anteriores = new Set(escrituracoes.filter((e) => e.periodo < (inicioPorEmpresa.get(e.cnpj) ?? e.periodo)));
+  const meses = escrituracoes.filter((e) => !anteriores.has(e));
+  const alvo = opcoes.todas ? meses : meses.filter((e) => e.alterada);
   const rel = new Map<Escrituracao, RelatorioRecalculo>();
   const relDe = (e: Escrituracao): RelatorioRecalculo => {
     let r = rel.get(e);
@@ -82,12 +93,13 @@ export function recalcular(escrituracoes: Escrituracao[], config: ConfigApuracao
   let apuradas: Escrituracao[] = [];
   let apuracaoDisponivel = false;
   if (alvo.length) {
-    const fn = opcoes.apuracao ?? recalcularApuracao;
     try {
-      const resultados = fn(escrituracoes, config);
+      const resultados = opcoes.apuracao
+        ? opcoes.apuracao(escrituracoes, config)
+        : recalcularApuracao(escrituracoes, config, anteriores);
       if (resultados) {
         apuracaoDisponivel = true;
-        apuradas = escrituracoes;
+        apuradas = meses;
         for (const ra of resultados) {
           const e = escrituracoes.find((x) => x.id === ra.escrituracaoId);
           if (!e) continue;
