@@ -32,9 +32,12 @@ function grupos(regs: Registro[], chave: (r: Registro) => string): Registro[][] 
 }
 
 export function cstsReceitaManual(e: Escrituracao, t: Tributo): Set<string> {
-  return new Set(listar(e, t.M400)
+  const legados = listar(e, t.M400)
     .filter((pai) => filhosDe(pai, t.M410).some((filho) => filho.origemInclusao === 'manual'))
-    .map((pai) => get(pai, `CST_${t.sfx}`)));
+    .map((pai) => get(pai, `CST_${t.sfx}`));
+  const prefixo = t.M400 + ':';
+  const manuais = (e.receitasNtManuais ?? []).filter((chave) => chave.startsWith(prefixo));
+  return new Set([...legados, ...manuais.map((chave) => chave.slice(prefixo.length))]);
 }
 
 /** Casos legítimos (ou que o motor não sabe consolidar): erros que recusam o recálculo. */

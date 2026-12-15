@@ -1,139 +1,156 @@
-import { useMemo, useState } from 'react';
-import { get, type Escrituracao, type Registro } from '../core/modelo';
+import { useState } from 'react';
 import { centavos } from '../core/dec';
-import { gravarDetalheReceita, prepararDetalheReceita } from './editarReceitaNaoTributada';
+import { filhosDe, get, listar, type Escrituracao, type Registro } from '../core/modelo';
+import { Dialogo } from './Dialogo';
+import { cstReceita, excluirReceita, gravarDetalheReceita, gravarPrincipal, prepararDetalheReceita,
+  prepararPrincipal, totalAposExclusao } from './editarReceitaNaoTributada';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
-import { receitasNaoTributadas, type ReceitaTributo } from './receitasNaoTributadas';
 import catalogo from './naturezasReceita.json';
 
-const DESCRICOES_CST: Readonly<Record<string, string>> = {
+const CSTS: Readonly<Record<string, string>> = {
   '04': 'Revenda monofásica', '05': 'Substituição tributária', '06': 'Alíquota zero',
   '07': 'Isenção', '08': 'Sem incidência', '09': 'Suspensão',
 };
 const naturezas: Readonly<Record<string, Readonly<Record<string, string>>>> = catalogo.descricoes;
+const moeda = (v: string) => brl(centavos(v));
+type Principal = 'M400' | 'M800';
+type Alvo = { pai?: Registro; detalhe?: Registro; filho?: boolean; excluir?: boolean };
 
-type Edicao = { titulo: string; cst: string; pais: Registro[]; detalhe?: Registro };
-
-function Detalhes({ titulo, cst, dados, editar }: { titulo: string; cst: string; dados?: ReceitaTributo; editar: (alvo: Edicao) => void }) {
-  const detalhes = dados?.detalhes ?? [];
-  const pais = dados?.pais ?? [];
-  const podeEditar = pais.length > 0 && !!naturezas[cst];
-  return <section className="receita-nt-painel">
-    <div className="barra-secao envolve">
-      <h3>CST {cst || '—'} · {DESCRICOES_CST[cst] ?? 'CST escriturado'}</h3>
-      {podeEditar && <button className="primario" onClick={() => editar({ titulo, cst, pais })}>Incluir natureza</button>}
-    </div>
-    {detalhes.length ? <table className="tabela compacta" aria-label={titulo + ' · CST ' + cst}>
-      <thead><tr><th scope="col">Natureza da receita</th><th scope="col" className="num">Receita (R$)</th><th scope="col">Ação</th></tr></thead>
-      <tbody>{detalhes.map(({ natureza, complemento, valor, registro }, i) => {
-        const descricao = naturezas[cst]?.[natureza];
-        return <tr key={i}>
-          <td>{natureza || 'Sem código'} · {descricao ?? (complemento || 'Descrição indisponível')}
-            {descricao && complemento && complemento !== descricao && <div className="fraco">{complemento}</div>}
-          </td>
-          <td className="num">{brl(valor)}</td>
-          <td>{podeEditar && registro?.pai && <button
-            onClick={() => editar({ titulo, cst, pais: [registro.pai!], detalhe: registro })}>Editar</button>}</td>
-        </tr>;
-      })}</tbody>
-      <tfoot><tr><th scope="row">Total do CST {cst} · {pais[0]?.reg}</th><td className="num">{brl(dados?.total ?? 0)}</td><td /></tr></tfoot>
-    </table> : <p className="fraco">Nenhum detalhamento para este CST no mês.</p>}
-  </section>;
-}
-
-function EditarNatureza({ e, alvo, fechar, confirmar }: { e: Escrituracao; alvo: Edicao; fechar: () => void; confirmar: () => void }) {
-  const [indice, setIndice] = useState(0);
-  const [natureza, setNatureza] = useState(alvo.detalhe ? get(alvo.detalhe, 'NAT_REC').trim() : Object.keys(naturezas[alvo.cst] ?? {})[0] ?? '');
-  const [valor, setValor] = useState(alvo.detalhe ? brl(centavos(get(alvo.detalhe, 'VL_REC'))) : '');
-  const [revisao, setRevisao] = useState<ReturnType<typeof prepararDetalheReceita>>();
+function EditarReceita({ e, reg, alvo, fechar, confirmou }: {
+  e: Escrituracao; reg: Principal; alvo: Alvo; fechar: () => void; confirmou: (registro?: Registro) => void;
+}) {
+  const { pai, detalhe, filho, excluir } = alvo;
+  const registro = filho ? detalhe : pai;
+  const campoCodigo = filho ? 'NAT_REC' : cstReceita(reg);
+  const campoValor = filho ? 'VL_REC' : 'VL_TOT_REC';
+  const nomeCodigo = filho ? 'Natureza da receita' : 'CST';
+  const nomeValor = filho ? 'Receita (R$)' : 'Receita bruta (R$)';
+  const opcoes = filho && pai ? naturezas[get(pai, cstReceita(reg))] ?? {} : CSTS;
+  const valorAtual = (campo: string) => registro ? get(registro, campo) : '';
+  const [codigo, setCodigo] = useState(valorAtual(campoCodigo));
+  const [valor, setValor] = useState(registro ? moeda(valorAtual(campoValor)) : '');
+  const [conta, setConta] = useState(valorAtual('COD_CTA'));
+  const [descricao, setDescricao] = useState(valorAtual('DESC_COMPL'));
+  const [revisao, setRevisao] = useState<string[][]>();
   const [erro, setErro] = useState('');
-  const pai = alvo.pais[indice];
-  const titulo = alvo.detalhe ? 'Editar natureza' : 'Incluir natureza';
-  const processar = (gravar: boolean) => {
+  const tipoFilho = reg === 'M400' ? 'M410' : 'M810';
+  const qtd = pai && !filho ? filhosDe(pai, tipoFilho).length : 0;
+  const titulo = (excluir ? 'Excluir' : registro ? 'Editar' : 'Incluir') + ' · ' + (filho ? tipoFilho : reg);
+
+  const processar = () => {
+    setErro('');
     try {
-      setErro('');
-      if (gravar) {
-        gravarDetalheReceita(e, pai, alvo.detalhe, natureza, valor);
-        confirmar();
-      } else setRevisao(prepararDetalheReceita(e, pai, alvo.detalhe, natureza, valor));
-    } catch (motivo) { setErro((motivo as Error).message); }
+      if (excluir && pai) {
+        excluirReceita(e, pai, detalhe);
+        confirmou(filho ? pai : undefined);
+      } else if (revisao) {
+        if (filho && pai) gravarDetalheReceita(e, pai, detalhe, codigo, valor, conta, descricao);
+        else gravarPrincipal(e, reg, pai, codigo, valor, conta, descricao);
+        confirmou(pai ?? listar(e, reg).find((r) => get(r, cstReceita(reg)) === codigo && get(r, 'COD_CTA') === conta.trim()));
+      } else {
+        const detalheRev = filho && pai ? prepararDetalheReceita(e, pai, detalhe, codigo, valor, conta, descricao) : undefined;
+        const principal = !detalheRev ? prepararPrincipal(e, reg, pai, codigo, valor, conta, descricao) : undefined;
+        const linhas = [
+          [nomeCodigo, valorAtual(campoCodigo), codigo],
+          [nomeValor, registro ? moeda(valorAtual(campoValor)) : '', moeda(detalheRev?.valor ?? principal!.VL_TOT_REC)],
+          ['Conta contábil', valorAtual('COD_CTA'), detalheRev?.conta ?? principal!.COD_CTA],
+          ['Descrição complementar', valorAtual('DESC_COMPL'), detalheRev?.complemento ?? principal!.DESC_COMPL],
+        ];
+        if (detalheRev && pai) linhas.push(['Total do ' + reg, moeda(get(pai, 'VL_TOT_REC')), moeda(detalheRev.total)]);
+        setRevisao(linhas);
+      }
+    } catch (ex) { setErro((ex as Error).message); }
   };
-  return <section className="receita-nt-painel" aria-labelledby="receita-nt-edicao">
-    <h3 id="receita-nt-edicao">{revisao ? 'Revisão da gravação · ' + periodoLegivel(e.periodo) : titulo}</h3>
-    {revisao ? <table className="tabela compacta">
+
+  return <Dialogo titulo={titulo} aoFechar={fechar} rodape={<>
+    <button type="button" onClick={revisao ? () => setRevisao(undefined) : fechar}>{revisao ? 'Voltar' : 'Cancelar'}</button>
+    <button type="button" className="primario" onClick={processar}>
+      {excluir ? 'Confirmar exclusão' : revisao ? 'Confirmar gravação' : 'Revisar'}
+    </button>
+  </>}>
+    <p>Período {periodoLegivel(e.periodo)} · {cnpjLegivel(e.cnpj)}</p>
+    {excluir ? <p>Excluir {filho ? 'a natureza' : 'o CST'} {valorAtual(campoCodigo)}?
+      {qtd > 0 && <> A exclusão inclui {qtd} natureza(s) vinculada(s).</>}
+      {pai && detalhe && <> Novo total do {reg} após a exclusão: {moeda(totalAposExclusao(pai, detalhe))}.</>}
+    </p> : revisao ? <table className="tabela compacta">
       <thead><tr><th>Campo</th><th>Anterior</th><th>Novo</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Natureza da receita</th><td>{alvo.detalhe ? get(alvo.detalhe, 'NAT_REC') : '—'}</td><td>{natureza}</td></tr>
-        <tr><th scope="row">Receita</th><td>{alvo.detalhe ? brl(centavos(get(alvo.detalhe, 'VL_REC'))) : '—'}</td><td>{brl(centavos(revisao.valor))}</td></tr>
-        <tr><th scope="row">Total do {pai.reg} selecionado</th><td>{brl(centavos(get(pai, 'VL_TOT_REC')))}</td><td>{brl(centavos(revisao.total))}</td></tr>
-      </tbody>
+      <tbody>{revisao.map(([nome, antes, depois]) => <tr key={nome}><th scope="row">{nome}</th><td>{antes || '—'}</td><td>{depois || '—'}</td></tr>)}</tbody>
     </table> : <div className="receita-nt-campos">
-      {alvo.pais.length > 1 && <label>Registro principal
-        <select value={indice} onChange={(ev) => setIndice(Number(ev.currentTarget.value))}>
-          {alvo.pais.map((r, i) => <option key={i} value={i}>{r.reg} {i + 1} · {brl(centavos(get(r, 'VL_TOT_REC')))}{get(r, 'COD_CTA') && ' · Conta ' + get(r, 'COD_CTA')}</option>)}
-        </select>
-      </label>}
-      <label>Natureza da receita
-        <select value={natureza} onChange={(ev) => setNatureza(ev.currentTarget.value)}>
-          <option value="">Selecione</option>
-          {Object.entries(naturezas[alvo.cst] ?? {}).map(([id, descricao]) => <option key={id} value={id}>{id} · {descricao}</option>)}
-        </select>
-      </label>
-      <label>Receita (R$)<input autoFocus value={valor} inputMode="decimal" onChange={(ev) => setValor(ev.currentTarget.value)} /></label>
+      <label>{nomeCodigo}<select value={codigo} onChange={(ev) => setCodigo(ev.currentTarget.value)}>
+        <option value="">Selecione</option>
+        {codigo && !Object.hasOwn(opcoes, codigo) && <option value={codigo}>{codigo}</option>}
+        {Object.entries(opcoes).map(([id, nome]) => <option key={id} value={id}>{id} · {nome}</option>)}
+      </select></label>
+      <label>{nomeValor}<input inputMode="decimal" value={valor} onChange={(ev) => setValor(ev.currentTarget.value)} /></label>
+      <label>Conta contábil<input value={conta} onChange={(ev) => setConta(ev.currentTarget.value)} /></label>
+      <label>Descrição complementar<input value={descricao} onChange={(ev) => setDescricao(ev.currentTarget.value)} /></label>
     </div>}
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
-    <div className="receita-nt-acoes">
-      <button onClick={revisao ? () => setRevisao(undefined) : fechar}>{revisao ? 'Voltar' : 'Cancelar'}</button>
-      <button className="primario" onClick={() => processar(!!revisao)}>{revisao ? 'Confirmar gravação' : 'Revisar'}</button>
-    </div>
-  </section>;
+  </Dialogo>;
 }
 
 export function TelaReceitasNaoTributadas({ escrituracoes, versao, mudou }: { escrituracoes: Escrituracao[]; versao: number; mudou: () => void }) {
   const [escolha, setEscolha] = useState('');
-  const [alvo, setAlvo] = useState<Edicao>();
-  const [tributo, setTributo] = useState<'pis' | 'cofins'>('pis');
-  const [cst, setCst] = useState('');
+  const [reg, setReg] = useState<Principal>('M400');
+  const [selecionado, setSelecionado] = useState<Registro>();
+  const [alvo, setAlvo] = useState<Alvo>();
   const [status, setStatus] = useState('');
-  const ordenadas = useMemo(() => [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo)
-    || a.cnpj.localeCompare(b.cnpj)), [escrituracoes]);
+  const ordenadas = [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo) || a.cnpj.localeCompare(b.cnpj));
   const e = ordenadas.find((m) => m.id === escolha) ?? ordenadas.at(-1);
-  const linhas = useMemo(() => e ? receitasNaoTributadas(e, true) : [], [e, versao]);
-  const multiempresa = ordenadas.some((m) => m.cnpj !== e?.cnpj);
-  const periodosRepetidos = new Set(ordenadas.map((m) => m.periodo)).size !== ordenadas.length;
-  const disponiveis = linhas.filter((linha) => linha[tributo]);
-  const ativa = disponiveis.find((linha) => linha.cst === cst) ?? disponiveis[0];
-  const titulo = tributo === 'pis' ? 'PIS/Pasep · M410' : 'Cofins · M810';
-  const limparEdicao = () => { setAlvo(undefined); setStatus(''); };
-
   if (!e) return <p className="fraco">Nenhum mês aberto.</p>;
+
+  const pais = listar(e, reg);
+  const pai = selecionado && pais.includes(selecionado) ? selecionado : pais[0];
+  const tipoFilho = reg === 'M400' ? 'M410' : 'M810';
+  const cst = pai ? get(pai, cstReceita(reg)) : '';
+  const detalhes = pai ? filhosDe(pai, tipoFilho) : [];
+  const total = detalhes.reduce((soma, f) => soma + centavos(get(f, 'VL_REC')), 0);
+  const diferenca = pai ? centavos(get(pai, 'VL_TOT_REC')) - total : 0;
+  const limpar = () => { setSelecionado(undefined); setAlvo(undefined); setStatus(''); };
   return <div className="apuracao receita-nt">
     <div className="barra-secao envolve">
-      <label>Período
-        <select value={e.id} onChange={(ev) => { setEscolha(ev.currentTarget.value); setCst(''); limparEdicao(); }}>
-          {ordenadas.map((m) => <option key={m.id} value={m.id}>
-            {periodoLegivel(m.periodo)}
-            {multiempresa && ' · ' + cnpjLegivel(m.cnpj)}
-            {periodosRepetidos && ' · ' + m.nomeArquivo}
-          </option>)}
-        </select>
-      </label>
-      <label>Contribuição
-        <select value={tributo} onChange={(ev) => { setTributo(ev.currentTarget.value === 'pis' ? 'pis' : 'cofins'); limparEdicao(); }}>
-          <option value="pis">PIS/Pasep · M410</option>
-          <option value="cofins">Cofins · M810</option>
-        </select>
-      </label>
-      {disponiveis.length > 1 && <label>CST
-        <select value={ativa?.cst} onChange={(ev) => { setCst(ev.currentTarget.value); limparEdicao(); }}>
-          {disponiveis.map((linha) => <option key={linha.cst} value={linha.cst}>{linha.cst || '—'} · {DESCRICOES_CST[linha.cst] ?? 'CST escriturado'}</option>)}
-        </select>
-      </label>}
+      <label>Período <select value={e.id} onChange={(ev) => { setEscolha(ev.currentTarget.value); limpar(); }}>
+        {ordenadas.map((m) => <option key={m.id} value={m.id}>{periodoLegivel(m.periodo)} · {cnpjLegivel(m.cnpj)}
+          {ordenadas.some((outro) => outro !== m && outro.periodo === m.periodo && outro.cnpj === m.cnpj) && ' · ' + m.nomeArquivo}
+        </option>)}
+      </select></label>
+      <label>Contribuição <select value={reg} onChange={(ev) => { setReg(ev.currentTarget.value === 'M400' ? 'M400' : 'M800'); limpar(); }}>
+        <option value="M400">PIS/Pasep · M400 e M410</option><option value="M800">Cofins · M800 e M810</option>
+      </select></label>
     </div>
-    {ativa ? <Detalhes titulo={titulo} cst={ativa.cst} dados={ativa[tributo]} editar={(edicao) => { setAlvo(edicao); setStatus(''); }} />
-      : <p className="fraco">Nenhuma receita não tributada para esta contribuição no período.</p>}
-    {alvo && <EditarNatureza key={ativa?.[tributo]?.detalhes.findIndex((linha) => linha.registro === alvo.detalhe)} e={e} alvo={alvo} fechar={limparEdicao}
-      confirmar={() => { setAlvo(undefined); setStatus('Alteração gravada.'); mudou(); }} />}
+    <section className="receita-nt-painel">
+      <div className="barra-secao envolve"><h3>Receitas por CST · {reg}</h3>
+        <button type="button" className="primario" onClick={() => setAlvo({})}>Incluir registro</button></div>
+      {pais.length ? <div className="tabela-rolagem"><table className="tabela compacta">
+        <thead><tr><th>CST</th><th className="num">Receita bruta (R$)</th><th>Conta contábil</th><th>Descrição complementar</th><th>Ações</th></tr></thead>
+        <tbody>{pais.map((r, i) => {
+          const codigo = get(r, cstReceita(reg));
+          return <tr key={i}><th scope="row"><button type="button" className="ligacao" aria-pressed={pai === r}
+            onClick={() => setSelecionado(r)}>{codigo || '—'} · {CSTS[codigo] ?? 'CST escriturado'}</button></th>
+            <td className="num">{moeda(get(r, 'VL_TOT_REC'))}</td><td>{get(r, 'COD_CTA') || '—'}</td><td>{get(r, 'DESC_COMPL') || '—'}</td>
+            <td><button type="button" onClick={() => setAlvo({ pai: r })}>Editar</button>{' '}
+              <button type="button" onClick={() => setAlvo({ pai: r, excluir: true })}>Excluir</button></td></tr>;
+        })}</tbody>
+      </table></div> : <p className="fraco">Nenhuma receita não tributada no período.</p>}
+    </section>
+    {pai && <section className="receita-nt-painel">
+      <div className="barra-secao envolve"><h3>Naturezas da receita · {tipoFilho} · CST {cst || '—'}</h3>
+        <button type="button" className="primario" disabled={!naturezas[cst]} onClick={() => setAlvo({ pai, filho: true })}>Incluir natureza</button></div>
+      <div className="tabela-rolagem"><table className="tabela compacta">
+        <thead><tr><th>Natureza da receita</th><th className="num">Receita (R$)</th><th>Conta contábil</th><th>Descrição complementar</th><th>Ações</th></tr></thead>
+        <tbody>{detalhes.map((detalhe, i) => {
+          const codigo = get(detalhe, 'NAT_REC');
+          return <tr key={i}><td>{codigo} {naturezas[cst]?.[codigo] ?? ''}</td><td className="num">{moeda(get(detalhe, 'VL_REC'))}</td>
+            <td>{get(detalhe, 'COD_CTA') || '—'}</td><td>{get(detalhe, 'DESC_COMPL') || '—'}</td>
+            <td><button type="button" onClick={() => setAlvo({ pai, detalhe, filho: true })}>Editar</button>{' '}
+              <button type="button" onClick={() => setAlvo({ pai, detalhe, filho: true, excluir: true })}>Excluir</button></td></tr>;
+        })}</tbody>
+        <tfoot><tr><th scope="row">Total das naturezas</th><td className="num">{brl(total)}</td><td colSpan={3} /></tr></tfoot>
+      </table></div>
+      {diferenca !== 0 && <p className="fraco">Diferença entre a receita bruta e a soma das naturezas: {brl(diferenca)}.</p>}
+    </section>}
+    {alvo && <EditarReceita key={e.id + ':' + versao} e={e} reg={reg} alvo={alvo} fechar={() => setAlvo(undefined)}
+      confirmou={(r) => { setAlvo(undefined); setSelecionado(r); setStatus('Alteração gravada.'); mudou(); }} />}
     <p role="status">{status}</p>
   </div>;
 }

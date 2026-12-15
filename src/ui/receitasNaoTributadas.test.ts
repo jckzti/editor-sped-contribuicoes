@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { escreverTexto } from '../core/escritor';
 import { filhosDe, get, listar } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { gravarDetalheReceita, prepararDetalheReceita } from './editarReceitaNaoTributada';
+import { excluirReceita, gravarDetalheReceita, gravarPrincipal, prepararDetalheReceita } from './editarReceitaNaoTributada';
 import { lerSped } from '../core/leitor';
 import { receitasNaoTributadas } from './receitasNaoTributadas';
 import catalogo from './naturezasReceita.json';
@@ -67,4 +67,29 @@ it('revisa, grava e desfaz o detalhe no registro principal e tributo selecionado
   desfazer();
   expect(filhosDe(primeiro, 'M410')).toEqual([detalhe]);
   expect(get(primeiro, 'VL_TOT_REC')).toBe('90,05');
+});
+
+it.each([['M400', 'M410'], ['M800', 'M810']] as const)('inclui, edita e exclui %s e %s no TXT', (reg, filho) => {
+  const e = lerSped(new TextEncoder().encode([
+    '|0000|006|0|||01082026|31082026|EMPRESA TESTE|12345678000195|SC|4202404||00|9|',
+    '|0001|1|', '|0990|2|', '|M001|1|', '|M990|2|', '|9999|6|',
+  ].join('\n')), 'receitas-teste.txt');
+  gravarPrincipal(e, reg, undefined, '06', '100', '3.01', 'Receita inicial');
+  const [pai] = listar(e, reg);
+  gravarPrincipal(e, reg, pai, '06', '105', '3.02', 'Receita editada');
+  expect(escreverTexto(e)).toContain('|' + reg + '|06|105|3.02|Receita editada|');
+  gravarDetalheReceita(e, pai, undefined, '101', '50', '3.03', 'Natureza inicial');
+  const [detalhe] = filhosDe(pai, filho);
+  gravarDetalheReceita(e, pai, detalhe, '101', '75', '3.04', 'Natureza editada');
+  expect(escreverTexto(e)).toContain('|' + filho + '|101|75|3.04|Natureza editada|');
+  expect(get(pai, 'VL_TOT_REC')).toBe('75');
+  excluirReceita(e, pai, filhosDe(pai, filho)[0]);
+  expect(get(pai, 'VL_TOT_REC')).toBe('0');
+  desfazer();
+  excluirReceita(e, pai);
+  expect(listar(e, filho)).toHaveLength(0);
+  expect(listar(e, reg)).toHaveLength(0);
+  expect(structuredClone(e).receitasNtManuais).toContain(reg + ':06');
+  desfazer();
+  expect(escreverTexto(e)).toContain('|' + reg + '|06|75|3.02|Receita editada|');
 });
