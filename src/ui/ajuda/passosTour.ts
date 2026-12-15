@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 137;
+export const VERSAO_TOUR = 138;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -164,7 +164,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'receitas-nao-tributadas',
     titulo: 'Consultar receitas não tributadas',
-    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Clique no código do CST para ver a natureza e o valor de cada registro M410 e M810.',
+    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Abra o CST e use **Editar** ou **Incluir natureza** no M410 ou M810. Revise o total do M400 ou M800 antes de confirmar.',
     tela: 'apuracao',
     ancoras: ['receitas-nao-tributadas'],
     secaoManual: 'apuracao-natureza',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  138: { resumo: 'Edite ou inclua naturezas nos registros M410 e M810 com revisão do total.', passos: ['receitas-nao-tributadas'] },
   137: { resumo: 'O recálculo do Bloco M preserva os valores manuais de créditos de origem anterior.', passos: ['saldos-credores', 'recalcular'] },
   136: { resumo: 'As importações de C170 deixam em branco bases e alíquotas por quantidade zeradas.', passos: ['tipo-linha'] },
   135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma dos itens C170.', passos: ['filtrar'] },
