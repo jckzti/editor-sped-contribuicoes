@@ -23,3 +23,16 @@ it('aceita alíquotas por quantidade zeradas em item C170 com tributação perce
   set(item, 'QUANT_BC_PIS', '10');
   expect(temPendenciaSpedFiscal(item)).toBe(true);
 });
+
+it.each(['0', '0,00', ''])('aceita alíquota por quantidade %j com CST 53 percentual', (aliquota) => {
+  const nota = novoRegistro('C100', { IND_OPER: '0', COD_SIT: '00' });
+  const item = novoRegistro('C170', {
+    CST_PIS: '53', VL_BC_PIS: '103,64', ALIQ_PIS: '1,65', VL_PIS: '1,71',
+    CST_COFINS: '53', VL_BC_COFINS: '103,64', ALIQ_COFINS: '7,60', VL_COFINS: '7,88',
+    ALIQ_PIS_QUANT: aliquota, ALIQ_COFINS_QUANT: aliquota,
+  });
+  inserirFilho(nota, item);
+  expect(temPendenciaSpedFiscal(item)).toBe(false);
+  item.origemInclusao = 'sped-fiscal';
+  expect(temPendenciaSpedFiscal(item)).toBe(false);
+});
