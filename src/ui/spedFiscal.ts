@@ -1,5 +1,6 @@
 import { garantirUnidade, indices, type CadastrosEstab } from '../core/cadastros';
 import { normalizarCampo } from '../core/edicao';
+import { zeroPorQuantidadeC170 } from './camposQuantidadeC170';
 import { chaveConta0500 } from './inclusaoManual';
 import { centavos, fmtCentavos } from '../core/dec';
 import { importarPacote, validarDocumento } from '../core/importar';
@@ -190,7 +191,10 @@ function montarNota(arquivo: ArquivoFiscal, nota: Registro, destino: Escrituraca
 
 const TRIBUTOS = ['PIS', 'COFINS'] as const;
 function copiarCampos(origem: Registro, destino: Registro, campos: string[]) {
-  for (const c of campos) destino.campos[idx(destino.reg, c)] = get(origem, c);
+  for (const c of campos) {
+    const valor = get(origem, c);
+    destino.campos[idx(destino.reg, c)] = zeroPorQuantidadeC170(destino.reg + '.' + c, valor) ? '' : valor;
+  }
 }
 function preservarDados(e: Escrituracao, origem: Registro, nota: Registro) {
   const itens = nota.filhos.filter((r) => r.reg === 'C170');

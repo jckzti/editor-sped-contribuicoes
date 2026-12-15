@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { zeroPorQuantidadeC170 } from './camposQuantidadeC170';
 import { indices } from '../core/cadastros';
 import { aplicarPlano, normalizarCampo, type PassoEdicao } from '../core/edicao';
 import { coluna } from '../core/linhas';
@@ -175,6 +176,7 @@ const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
 export function formatoPlanilha(id: string, valor: string): string {
   valor = semPrefixo(valor);
+  if (zeroPorQuantidadeC170(id, valor)) return '';
   if (id === 'C500.CHV_DOCe') valor = valor.replace(/^'\s*/, '');
   if (['D100.VL_DOC', 'D101.VL_ITEM', 'D105.VL_ITEM', 'C501.VL_ITEM', 'C505.VL_ITEM', 'F120.VL_OPER_DEP', 'F120.VL_BC_PIS', 'F120.VL_BC_COFINS'].includes(id) && !valor.startsWith('-')) return paraTextoSped(valor, 2) ?? valor;
   const campo = id.split('.')[1];
@@ -230,7 +232,10 @@ export function lerCampos(folha: Folha['linhas'][number], mapa: string[], reg: s
     if (permitidos && !permitidos.has(campo)) return;
     const origem = (campo.startsWith('DT_') || campo === 'MES_OPER_AQUIS') ? folha.datas.get(i) ?? folha.campos[i] : folha.campos[i];
     const valor = formatoPlanilha(id, origem);
-    if (!valor) return;
+    if (!valor) {
+      if (zeroPorQuantidadeC170(id, semPrefixo(origem))) campos[campo] = '';
+      return;
+    }
     const n = normalizarCampo(reg, campo, valor);
     if ('erro' in n) throw new Error(n.erro);
     campos[campo] = n.valor;

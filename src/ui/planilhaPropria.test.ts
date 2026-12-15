@@ -378,3 +378,22 @@ it('preserva notas sem C170 e notas com valor de tributo inválido nos itens', (
   expect(aplicarTotaisNotas(previa)).toBe(0);
   expect(get(semItens, 'VL_PIS')).toBe('3');
 });
+
+it('grava zeros por quantidade do C170 em branco na inclusão e na edição', () => {
+  const e = destino();
+  const original = listar(e, 'C170')[0];
+  const campos = ['QUANT_BC_PIS', 'ALIQ_PIS_QUANT', 'QUANT_BC_COFINS', 'ALIQ_COFINS_QUANT'];
+  for (const campo of campos) set(original, campo, '1');
+  const titulos = [...cabecalhos, ...campos.map((c) => 'C170.' + c)];
+  const previa = preparar(e, [
+    [...linha('1', '1', 'Alterar', '100'), 0, '0,00', '0.000', ':0'],
+    [...linha('1', '2', 'Incluir', '10'), '0', '0,005', '', 0],
+  ], {}, titulos);
+  previa.aplicar();
+  const [, novo] = listar(e, 'C170');
+  expect(campos.map((c) => get(original, c))).toEqual(['', '', '', '']);
+  expect(campos.map((c) => get(novo, c))).toEqual(['', '0,005', '', '']);
+  expect(get(original, 'VL_PIS')).toBe('1,65');
+  desfazer();
+  expect(campos.map((c) => get(original, c))).toEqual(['1', '1', '1', '1']);
+});

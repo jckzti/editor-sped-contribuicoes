@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 155;
+export const VERSAO_MANUAL = 156;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -548,6 +548,7 @@ export const SECOES: Secao[] = [
       p('Na inclusão de nota fiscal (C100), os controles de operação, emissão, participante e situação ficam separados. Em telas estreitas, passam para as linhas seguintes.'),
       p('Na grade **Serviços (A100)**, **Incluir** abre o formulário da nota (A100) e dos itens (A170). Tipo de operação, emitente, situação, pagamento, natureza da base de cálculo e origem do crédito usam listas com código e descrição, como o CST. Participante, código do item e conta contábil abrem suas subtelas de cadastro. A nota cancelada é incluída sem itens. As bases e os valores de PIS e Cofins da nota são somados a partir dos itens.'),
       p('Em **Cadastros**, selecione Participantes ou Produtos e serviços e clique em **Incluir**. Para um produto, escolha a unidade de inventário ou cadastre uma nova no formulário.'),
+      p('Na importação do C170 por **Importar planilha própria** ou **Importar do SPED Fiscal**, bases em quantidade e alíquotas por unidade de PIS e Cofins informadas como zero são gravadas em branco. Na planilha própria, uma célula vazia mantém o valor existente e um zero nessas quatro colunas limpa o campo.'),
       p('Em **Itens de Nota (C170)** ou **Notas (C100)**, use **Importar do SPED Fiscal** e selecione um ou mais TXT da EFD ICMS/IPI. Em todas as telas com esse botão, a prévia confere o período e o estabelecimento de cada arquivo contra as escriturações abertas. Arquivos sem correspondência ficam de fora com um aviso. Os compatíveis podem ser confirmados juntos, com conferência de duplicatas também entre os arquivos selecionados. A prévia separa notas aptas, duplicadas e com identificação ou dados do documento insuficientes. Uma nota já lançada é ignorada junto com seus itens.'),
       p('A importação verifica o código do participante (0150) e do item (0200, quando houver) no mesmo estabelecimento e período. O editor copia do TXT os cadastros que faltam e reutiliza os já existentes. Após a importação, clique em **Baixar relatório Excel** junto ao arquivo desejado. A aba **Não incluídos** do Excel mostra a linha, o registro e o motivo de cada recusa. Duplicatas ficam na contagem da prévia. As linhas com PIS ou Cofins pendentes ficam vermelhas até o preenchimento. Em entradas do SPED Fiscal, CST 98 com base, alíquota e valor preenchidos com zero fica sem pendência e sem crédito para a contribuição correspondente.'),
       p('Em **Energia (C500)**, **Importar do SPED Fiscal** traz contas de entrada (C500), conferindo duplicidade pela chave ou pelos dados da conta e do fornecedor. A grade mostra a origem. Preencha PIS (C501) e Cofins (C505) para liberar o recálculo. O Excel lista as contas incluídas e os complementos pendentes.'),
