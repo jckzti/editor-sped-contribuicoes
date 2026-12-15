@@ -17,7 +17,7 @@ function mes(periodo: string, valor: number): MesApuracao {
 }
 
 it('abre o resumo do mês mais recente, com o valor daquele mês e a seleção marcada na tabela', () => {
-  const html = renderToStaticMarkup(createElement(TelaApuracao, { meses: [mes('202610', 30000), mes('202608', 10000)], desatualizada: false }));
+  const html = renderToStaticMarkup(createElement(TelaApuracao, { meses: [mes('202610', 30000), mes('202608', 10000)], desatualizada: false, mudou: () => {} }));
   const cartoes = html.split('data-tour="apuracao-quadro"')[1].split('Apuração por mês')[0];
   expect(cartoes).toContain('Resumo de 10/2026');
   expect(cartoes).toContain('300,00');
@@ -26,7 +26,7 @@ it('abre o resumo do mês mais recente, com o valor daquele mês e a seleção m
 });
 
 it('mostra o resumo sem botão de seleção quando só há um mês', () => {
-  const html = renderToStaticMarkup(createElement(TelaApuracao, { meses: [mes('202608', 10000)], desatualizada: false }));
+  const html = renderToStaticMarkup(createElement(TelaApuracao, { meses: [mes('202608', 10000)], desatualizada: false, mudou: () => {} }));
   expect(html).toContain('Resumo de 08/2026');
   expect(html).not.toContain('aria-pressed=');
 });

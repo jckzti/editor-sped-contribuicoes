@@ -806,9 +806,14 @@ button:focus-visible {
 
 .detalhe-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+
+.detalhe-grade tfoot { font-weight: 700; background: var(--painel); }
+.ajuste-m-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.ajuste-m-campos label { display: grid; gap: 4px; min-width: 0; }
+.ajuste-m-campos input, .ajuste-m-campos select { width: 100%; min-width: 0; }
 
 .detalhe-grade h4 {
   margin: 0 0 6px;
