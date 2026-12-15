@@ -324,7 +324,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
       </section>
       <section role="tabpanel" id="apuracao-painel-receitas-nao-tributadas" aria-labelledby="apuracao-aba-receitas-nao-tributadas"
         hidden={subaba !== 'receitas-nao-tributadas'} data-tour="receitas-nao-tributadas">
-        <TelaReceitasNaoTributadas escrituracoes={escrituracoes} versao={versao} />
+        <TelaReceitasNaoTributadas escrituracoes={escrituracoes} versao={versao} mudou={mudou} />
       </section>
     </div>
   );

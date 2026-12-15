@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 157;
+export const VERSAO_MANUAL = 158;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -699,6 +699,7 @@ export const SECOES: Secao[] = [
       p(
         'Em **Receitas Não Tributadas**, escolha o mês para ver os totais de PIS/Pasep (M400) e Cofins (M800), lado a lado e separados por CST. Clique no CST para abrir os registros M410 e M810 com código de natureza, descrição curta e valor. O total vem do registro pai e o detalhe mostra os valores de cada registro filho. Quando a descrição do código não estiver disponível, o editor exibe a descrição complementar informada no arquivo, se houver.',
       ),
+      p('No detalhe do CST, escolha **PIS/Pasep · M410** ou **Cofins · M810**. Use **Editar** para ajustar a natureza ou seu valor, ou **Incluir natureza** para adicionar um M410 ou M810. Revise a alteração e o novo total do M400 ou M800 antes de confirmar. O recálculo preserva o detalhamento manual do CST e tributo editados.'),
       p(
         'Receitas não tributadas (CST 04 a 09) vão para o M400/M410 (PIS) e M800/M810 (COFINS), com a natureza da receita das tabelas 4.3.10 a 4.3.16 da EFD-Contribuições. O editor aprende a natureza de cada receita com o arquivo original.',
       ),
@@ -978,6 +979,7 @@ export const SECOES: Secao[] = [
         ['NATUREZA_RECEITA_AMBIGUA', 'A divisão por natureza da receita do original tem mais de uma explicação; o editor não aprendeu regra. Enquanto a receita desses CST não mudar, a divisão original fica; se mudar, a diferença vira pendência.'],
         ['0111_AJUSTADO', 'Receita bruta do 0111 ajustada pela variação da receita editada, com os valores de antes e depois. Ver [0111](#apuracao-0111).'],
         ['0111_DESATUALIZADO', 'Com a opção de manter o 0111, a receita dos documentos mudou e o 0111 não acompanhou: o rateio dos créditos comuns está usando a proporção antiga.'],
+        ['RECEITA_NT_MANUAL', 'O recálculo preservou o detalhamento manual de um CST. Confira os valores se os documentos de origem mudaram.'],
         ['CHAVE_REPETIDA_CONSOLIDADA', 'O bloco M do arquivo trazia registros com a mesma chave, o que o leiaute não admite (M210/M610 do mesmo tipo de contribuição e alíquota; M100/M500 do mesmo tipo de crédito e alíquota; M105/M505 repetido; M400/M800 do mesmo CST e conta; M410/M810 com a chave inteira repetida). O recálculo juntou cada grupo num registro só. Confira.'],
         ['LACUNA_DE_MESES', 'Saldo credor encadeado com meses faltando no meio.'],
         ['PERIODO_REPETIDO', 'O mesmo período do mesmo CNPJ carregado mais de uma vez.'],
@@ -1169,7 +1171,7 @@ export const COBERTURA: {
       'CADASTRO_AUSENTE', 'CONTA_SEM_0500',
       'CRITERIOS_PENDENTES', 'APURACAO_REGISTRO_NAO_SUPORTADO', 'APURACAO_REGIME_NAO_SUPORTADO', 'APURACAO_SEM_0110', 'APURACAO_SEM_0111',
       'APURACAO_CFOP_SEM_NAT_BC', 'APURACAO_SEM_NAT_BC', 'APURACAO_QUANTIDADE', 'APURACAO_CST_03', 'APURACAO_CST_05',
-      'APURACAO_APROPRIACAO_DIRETA', 'APURACAO_CREDITO_SUCESSAO', 'APURACAO_TIPO_CREDITO', 'APURACAO_COD_CONT', 'APURACAO_RATEIO_SEM_RECEITA', 'APURACAO_PRESUMIDO_AMBIGUO', 'APURACAO_CHAVE_REPETIDA', 'CHAVE_REPETIDA_CONSOLIDADA',
+      'APURACAO_APROPRIACAO_DIRETA', 'APURACAO_CREDITO_SUCESSAO', 'APURACAO_TIPO_CREDITO', 'APURACAO_COD_CONT', 'APURACAO_RATEIO_SEM_RECEITA', 'APURACAO_PRESUMIDO_AMBIGUO', 'APURACAO_CHAVE_REPETIDA', 'CHAVE_REPETIDA_CONSOLIDADA', 'RECEITA_NT_MANUAL',
       'APURACAO_MISTO_ALIQUOTA', 'APURACAO_MISTO_BASE_COMPARTILHADA', 'APURACAO_MISTO_BASE_PRESERVADA',
       'APURACAO_ERRO', 'APURACAO_INDISPONIVEL', 'APURACAO_SEM_ORIGINAL', 'APURACAO_ORIGINAL_INDISPONIVEL', 'SPED_FISCAL_TRIBUTACAO_PENDENTE', 'APURACAO_CREDITO_NAO_CONCILIADO', 'APURACAO_NAO_CONFERIDA',
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
