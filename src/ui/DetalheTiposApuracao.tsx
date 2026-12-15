@@ -5,6 +5,7 @@ import { COFINS, PIS } from '../core/apuracao/tributos';
 import { get, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { detalharAjustes, gravarAjuste, prepararAjuste, registroDoAjuste } from './ajustesBlocoM';
 import { Dialogo } from './Dialogo';
+import { codigosAjusteBlocoM } from './codigosAjusteBlocoM';
 import { periodoLegivel } from './formato';
 import { brl } from './variacaoApuracao';
 
@@ -49,7 +50,10 @@ function LancarAjuste({ e, pai, contexto, fechar, confirmar }: {
       {rotulos.map(([campo, rotulo]) => <label key={campo}>{rotulo}
         {campo === 'IND_AJ' ? <select value={campos[campo]} onChange={(ev) => setCampos({ ...campos, [campo]: ev.currentTarget.value })}>
           <option value="0">Redução</option><option value="1">Acréscimo</option>
-        </select> : <input type={campo === 'DT_REF' ? 'date' : 'text'} inputMode={campo === 'VL_AJ' ? 'decimal' : campo === 'COD_AJ' ? 'numeric' : undefined}
+        </select> : campo === 'COD_AJ' ? <select value={campos[campo] ?? ''} onChange={(ev) => setCampos({ ...campos, [campo]: ev.currentTarget.value })}>
+          <option value="">Selecione o código</option>
+          {codigosAjusteBlocoM(e.periodo).map(({ codigo, descricao }) => <option key={codigo} value={codigo}>{codigo} · {descricao}</option>)}
+        </select> : <input type={campo === 'DT_REF' ? 'date' : 'text'} inputMode={campo === 'VL_AJ' ? 'decimal' : undefined}
           value={campos[campo] ?? ''} onChange={(ev) => setCampos({ ...campos, [campo]: ev.currentTarget.value })} />}
       </label>)}
     </div>}

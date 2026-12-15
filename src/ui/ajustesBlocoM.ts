@@ -3,6 +3,7 @@ import { normalizarCampo } from '../core/edicao';
 import { filhosDe, get, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { alterar, inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
+import { codigosAjusteBlocoM } from './codigosAjusteBlocoM';
 
 const ajustesPorPai: Readonly<Record<string, string>> = { M100: 'M110', M500: 'M510', M210: 'M220', M610: 'M620' };
 export const registroDoAjuste = (pai: Registro) => ajustesPorPai[pai.reg];
@@ -25,7 +26,9 @@ export function prepararAjuste(e: Escrituracao, pai: Registro, campos: Record<st
     if ('erro' in resultado) throw new Error(resultado.erro);
     dados[campo] = resultado.valor;
   }
-  if (!/^\d{2}$/.test(dados.COD_AJ)) throw new Error('Informe o código de dois dígitos da Tabela 4.3.8.');
+  if (!codigosAjusteBlocoM(e.periodo).some(({ codigo }) => codigo === dados.COD_AJ)) {
+    throw new Error('Selecione um código da Tabela 4.3.8 válido para o período.');
+  }
   const valor = centavos(dados.VL_AJ);
   if (!Number.isSafeInteger(valor) || valor <= 0) throw new Error('Informe um valor positivo com até duas casas decimais.');
   const anterior = detalharAjustes(pai);
