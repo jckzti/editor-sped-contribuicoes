@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 147;
+export const VERSAO_MANUAL = 148;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -221,7 +221,7 @@ export const SECOES: Secao[] = [
       p('Trocar o tipo de linha limpa os filtros, a busca e a ordenação.'),
       sub('Colunas e ordenação'),
       lista(
-        'O botão **Colunas (x de y)** escolhe as colunas visíveis; "voltar ao padrão" restaura as de fábrica. A escolha fica guardada para cada tipo de linha.',
+        'O botão **Colunas (x de y)** escolhe as colunas visíveis; "voltar ao padrão" restaura as de fábrica. A escolha fica guardada para cada tipo de linha e continua valendo com filtros, inclusive na revisão de pendências da apuração e do SPED Fiscal.',
         'Clique no cabeçalho para ordenar: crescente, decrescente e de volta sem ordem.',
         'Arraste a borda direita do cabeçalho para alargar a coluna. Passe o mouse no cabeçalho para ver a descrição do campo.',
       ),
