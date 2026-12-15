@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { fmtCentavos } from '../core/dec';
-import { listar, type Escrituracao, type Registro } from '../core/modelo';
-import { editarSaldoCredor, lerSaldoCredor, planejarSaldoCredor, saldoCredorEditado, TIPOS_CREDITO, type EdicaoSaldoCredor } from '../core/saldosCredores';
+import { get, leiaute, listar, type Escrituracao, type Registro } from '../core/modelo';
+import { excluirSaldo, gravarSaldo, lerSaldoCredor, prepararCamposSaldo, SALDOS_CALCULADOS, saldoCredorEditado, TIPOS_CREDITO, totaisSaldo, type RegistroSaldo } from '../core/saldosCredores';
 import { Dialogo } from './Dialogo';
+import { ImportarPlanilhaSaldo } from './ImportarPlanilhaSaldo';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
 
 const COLUNAS = [
@@ -13,57 +13,97 @@ const COLUNAS = [
   ['ressarcimento', 'Pedido de ressarcimento no mês'],
   ['saldo', 'Saldo a utilizar'],
 ] as const;
-const CAMPOS_EDITAVEIS = COLUNAS.filter(
-  (coluna): coluna is Exclude<typeof COLUNAS[number], readonly ['saldoAnterior' | 'saldo', string]> =>
-    coluna[0] !== 'saldoAnterior' && coluna[0] !== 'saldo',
-);
+const ROTULOS: Record<string, string> = {
+  PER_APU_CRED: 'Período de apuração do crédito',
+  ORIG_CRED: 'Origem do crédito',
+  CNPJ_SUC: 'CNPJ do cedente do crédito',
+  COD_CRED: 'Tipo do crédito',
+  VL_CRED_APU: 'Crédito apurado no período',
+  VL_CRED_EXT_APU: 'Crédito extemporâneo',
+  VL_TOT_CRED_APU: 'Total do crédito apurado',
+  VL_CRED_DESC_PA_ANT: 'Desconto no período de apuração do crédito',
+  VL_CRED_PER_PA_ANT: 'Ressarcimento em períodos anteriores',
+  VL_CRED_DCOMP_PA_ANT: 'Compensação intermediária em períodos anteriores',
+  SD_CRED_DISP_EFD: 'Saldo disponível neste período',
+  VL_CRED_DESC_EFD: 'Desconto neste período',
+  VL_CRED_PER_EFD: 'Ressarcimento neste período',
+  VL_CRED_DCOMP_EFD: 'Compensação intermediária neste período',
+  VL_CRED_TRANS: 'Crédito transferido por sucessão',
+  VL_CRED_OUT: 'Crédito utilizado por outras formas',
+  SLD_CRED_FIM: 'Saldo para períodos futuros',
+};
 
-function EdicaoSaldo({ e, registro, aoFechar, mudou }: { e: Escrituracao; registro: Registro; aoFechar: () => void; mudou: () => void }) {
-  const atual = lerSaldoCredor(e, registro);
-  const [dados, setDados] = useState<EdicaoSaldoCredor>(() => ({
-    periodo: atual.periodo, codigo: atual.codigo, credito: fmtCentavos(atual.credito),
-    utilizadoAnterior: fmtCentavos(atual.utilizadoAnterior), utilizadoMes: fmtCentavos(atual.utilizadoMes),
-    ressarcimento: fmtCentavos(atual.ressarcimento),
-  }));
-  const [falha, setFalha] = useState<string | null>(null);
-  let previa: ReturnType<typeof planejarSaldoCredor> | null = null;
-  let erro: string | null = null;
-  try { previa = planejarSaldoCredor(e, registro, dados); }
-  catch (ex) { erro = (ex as Error).message; }
-  const mudar = (campo: keyof EdicaoSaldoCredor, valor: string) => {
-    setDados((v) => ({ ...v, [campo]: valor }));
-    setFalha(null);
+function FormularioSaldo({ e, tributo, registro, aoFechar, mudou }: {
+  e: Escrituracao; tributo: RegistroSaldo; registro?: Registro; aoFechar: () => void; mudou: () => void;
+}) {
+  const campos = leiaute.registros[tributo].campos.slice(1);
+  const [dados, setDados] = useState<Record<string, string>>(() => Object.fromEntries(
+    campos.filter(({ nome }) => !(SALDOS_CALCULADOS as readonly string[]).includes(nome)).map(({ nome }) => {
+      if (!registro) return [nome, nome === 'ORIG_CRED' ? '01' : nome === 'VL_CRED_DESC_PA_ANT' ? '0,00' : ''];
+      const valor = get(registro, nome);
+      return [nome, nome === 'PER_APU_CRED' ? valor.slice(0, 2) + '/' + valor.slice(2) : valor];
+    }),
+  ));
+  const [erro, setErro] = useState('');
+  const [revisao, setRevisao] = useState<'gravar' | 'excluir'>();
+  const titulo = (registro ? 'Editar' : 'Incluir') + ' · ' + (tributo === '1100' ? 'PIS/Pasep (1100)' : 'Cofins (1500)');
+  const calculados: Record<string, number> = totaisSaldo(dados);
+  const mudar = (c: string, v: string) => {
+    setErro('');
+    setDados((d) => ({ ...d, [c]: v, ...(c === 'ORIG_CRED' && v === '01' ? { CNPJ_SUC: '' } : {}) }));
   };
   const aplicar = () => {
     try {
-      if (editarSaldoCredor(e, registro, dados)) mudou();
+      if (revisao === 'excluir' && registro) {
+        excluirSaldo(e, tributo, registro);
+        mudou();
+      } else {
+        const valores = prepararCamposSaldo(e, tributo, dados);
+        if (!revisao) { setRevisao('gravar'); return; }
+        if (gravarSaldo(e, tributo, valores, registro)) mudou();
+      }
       aoFechar();
-    } catch (ex) { setFalha((ex as Error).message); }
+    } catch (ex) { setErro((ex as Error).message); }
   };
-  return <Dialogo titulo={'Editar crédito · ' + registro.reg} aoFechar={aoFechar} rodape={<>
-    <button type="button" className="primario" disabled={!previa} onClick={aplicar}>Aplicar edição</button>
-    <button type="button" onClick={aoFechar}>Cancelar</button>
+  return <Dialogo titulo={titulo} tamanho="largo" aoFechar={aoFechar} rodape={<>
+    {registro && !revisao && <button type="button" onClick={() => { setErro(''); setRevisao('excluir'); }}>Excluir registro</button>}
+    <button type="button" onClick={() => revisao ? setRevisao(undefined) : aoFechar()}>{revisao ? 'Voltar' : 'Cancelar'}</button>
+    <button type="button" className="primario" onClick={aplicar}>
+      {revisao === 'excluir' ? 'Confirmar exclusão' : revisao ? 'Confirmar gravação' : 'Revisar'}
+    </button>
   </>}>
-    <div className="saldo-credor-campos">
-      <label>Período do crédito<input type="month" value={dados.periodo} onChange={(ev) => mudar('periodo', ev.currentTarget.value)} /></label>
-      <label>Tipo do crédito<select value={dados.codigo} onChange={(ev) => mudar('codigo', ev.currentTarget.value)}>
-        {!Object.hasOwn(TIPOS_CREDITO, dados.codigo) && <option value={dados.codigo}>{dados.codigo || 'Escolha um tipo'}</option>}
-        {Object.entries(TIPOS_CREDITO).map(([codigo, nome]) => <option key={codigo} value={codigo}>{codigo} · {nome}</option>)}
-      </select></label>
-      {CAMPOS_EDITAVEIS.map(([campo, rotulo]) => <label key={campo}>{rotulo}
-        <input type="text" inputMode="decimal" value={dados[campo]} onChange={(ev) => mudar(campo, ev.currentTarget.value)} />
-      </label>)}
-    </div>
-    <p className="fraco">Outras utilizações no mês: {brl(atual.outrasUtilizacoes)}</p>
-    <p aria-live="polite"><strong>Saldo Anterior: {previa ? brl(previa.saldoAnterior) : '—'} · Saldo a utilizar: {previa ? brl(previa.saldo) : '—'}</strong></p>
-    {(erro || falha) && <p className="aviso erro" role="alert">{falha ?? erro}</p>}
-    <p className="fraco">O editor preserva a edição manual e deixa o recálculo do mês para o PVA. Confira o bloco M e os saldos dos meses seguintes.</p>
+    <p><strong>Mês da escrituração</strong> · {periodoLegivel(e.periodo)} · {cnpjLegivel(e.cnpj)}</p>
+    {revisao === 'excluir' ? <p>Excluir o crédito {dados.COD_CRED} de {dados.PER_APU_CRED} desta escrituração?{registro?.filhos.length ? " Os registros detalhados vinculados também serão excluídos." : ""}</p>
+      : <div className="saldo-credor-campos">
+        {campos.map(({ nome, valores, obrig }) => {
+          const opcoes = nome === 'COD_CRED' ? TIPOS_CREDITO : valores;
+          const id = 'saldo-' + nome;
+          const calculado = Object.hasOwn(calculados, nome);
+          return <div className="saldo-credor-campo" key={nome}>
+            <label htmlFor={id}>{ROTULOS[nome]}{obrig === 'S' && !calculado ? ' *' : ''}</label>
+            {calculado ? <output id={id}>{brl(calculados[nome])}</output> : revisao
+              ? <span id={id}>{dados[nome] || '—'}</span> : opcoes
+                ? <select id={id} value={dados[nome]} onChange={(ev) => mudar(nome, ev.currentTarget.value)}>
+                  <option value="">Selecione</option>
+                  {dados[nome] && !Object.hasOwn(opcoes, dados[nome]) && <option value={dados[nome]}>{dados[nome]}</option>}
+                  {Object.entries(opcoes).map(([c, v]) => <option key={c} value={c}>{c} · {v}</option>)}
+                </select>
+                : <input id={id} type="text" inputMode={nome.startsWith('VL_') ? 'decimal' : 'numeric'}
+                  placeholder={nome === 'PER_APU_CRED' ? 'MM/AAAA' : nome.startsWith('VL_') ? '0,00' : undefined}
+                  disabled={nome === 'CNPJ_SUC' && dados.ORIG_CRED !== '02'}
+                  value={dados[nome]} onChange={(ev) => mudar(nome, ev.currentTarget.value)} />}
+          </div>;
+        })}
+      </div>}
+    {erro && <p className="aviso erro" role="alert">{erro}</p>}
   </Dialogo>;
 }
+
 
 export function TelaSaldosCredores({ escrituracoes, mudou }: { escrituracoes: Escrituracao[]; mudou: () => void }) {
   const [mes, setMes] = useState('');
   const [tributo, setTributo] = useState<'1100' | '1500'>('1100');
+  const [acao, setAcao] = useState<'incluir' | 'importar'>();
   const [editar, setEditar] = useState<Registro | null>(null);
   const ordenadas = [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo) || a.cnpj.localeCompare(b.cnpj));
   const e = ordenadas.find((x) => x.id === mes) ?? ordenadas[ordenadas.length - 1];
@@ -82,6 +122,8 @@ export function TelaSaldosCredores({ escrituracoes, mudou }: { escrituracoes: Es
       <label>Tributo{' '}<select value={tributo} onChange={(ev) => { setTributo(ev.currentTarget.value === '1500' ? '1500' : '1100'); setEditar(null); }}>
         <option value="1100">PIS/Pasep (1100)</option><option value="1500">Cofins (1500)</option>
       </select></label>
+      <button type="button" className="primario" onClick={() => setAcao('incluir')}>Incluir</button>
+      <button type="button" onClick={() => setAcao('importar')}>Importar planilha própria</button>
     </div>
     {saldoCredorEditado(e) && <div className="aviso alerta" role="status">Este mês tem edição manual de saldo. Confira a apuração, os saldos seguintes e a consistência do arquivo no PVA.</div>}
     {linhas.length ? <div className="tabela-rolagem" role="region" aria-label="Saldos credores do mês" tabIndex={0}>
@@ -103,6 +145,8 @@ export function TelaSaldosCredores({ escrituracoes, mudou }: { escrituracoes: Es
         </tr></tfoot>
       </table>
     </div> : <p className="fraco">Nenhum registro {tributo} no mês selecionado.</p>}
-    {editar && linhas.some((l) => l.r === editar) && <EdicaoSaldo e={e} registro={editar} aoFechar={() => setEditar(null)} mudou={mudou} />}
+    {editar && linhas.some((l) => l.r === editar) && <FormularioSaldo e={e} tributo={tributo} registro={editar} aoFechar={() => setEditar(null)} mudou={mudou} />}
+    {acao === 'incluir' && <FormularioSaldo e={e} tributo={tributo} aoFechar={() => setAcao(undefined)} mudou={mudou} />}
+    {acao === 'importar' && <ImportarPlanilhaSaldo e={e} reg={tributo} fechar={() => setAcao(undefined)} mudou={mudou} />}
   </div>;
 }

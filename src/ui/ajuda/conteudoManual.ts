@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 153;
+export const VERSAO_MANUAL = 154;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -789,9 +789,11 @@ export const SECOES: Secao[] = [
     grupo: 'apuracao',
     resumo: 'Levar o saldo credor adiante ou não, que crédito usar primeiro e o crédito que o original guardava: critérios da apuração.',
     blocos: [
-      sub('Consultar e editar em Controle Saldo Credor'),
+      sub('Consultar e manter registros no Controle Saldo Credor'),
       p('Na aba **Controle Saldo Credor**, escolha o mês da escrituração e o tributo **PIS/Pasep (1100)** ou **Cofins (1500)**. **Saldo Anterior** é o valor do crédito menos o utilizado em meses anteriores. Quando o crédito é do próprio mês, o desconto no período de origem aparece em **Utilizado no mês**.'),
-      p('Use **Editar** para mudar o período, o tipo, o valor do crédito, os valores utilizados e o pedido de ressarcimento. O formulário mostra os saldos antes de aplicar, preserva outras utilizações escrituradas e impede um saldo negativo. A edição pode ser desfeita. Durante a sessão, o editor preserva a edição manual ao recusar o recálculo automático desse mês. Confira o bloco M e os saldos seguintes no PVA.'),
+      p('Use **Incluir** ou **Editar** para abrir os campos do 1100 ou 1500 na ordem do leiaute. O total do crédito, o saldo disponível e o saldo para períodos futuros são calculados automaticamente. Use **Excluir registro** dentro da edição e confirme a exclusão.'),
+      p('Em **Importar planilha própria**, selecione o mês e o tributo no Editor, escolha a folha do Excel e mapeie uma linha por crédito. O período de apuração, a origem, o CNPJ do cedente quando aplicável e o tipo do crédito identificam o registro existente. Em registros existentes, campos vazios preservam os valores gravados. Os totais são calculados automaticamente. Revise as inclusões, alterações e pendências antes de confirmar as linhas aptas.'),
+      p('As mudanças confirmadas podem ser desfeitas e ficam salvas com a escrituração. O editor protege esses saldos do recálculo automático do mês. Confira o bloco M e os saldos seguintes no PVA.'),
       p(
         'Quando o crédito do mês é maior que a contribuição, sobra **saldo credor**, controlado nos registros 1100 (PIS) e 1500 (COFINS). Três [critérios da apuração](#apuracao-criterios) tratam disso:',
       ),

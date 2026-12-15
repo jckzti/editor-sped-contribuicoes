@@ -534,25 +534,25 @@ button:focus-visible {
   gap: 8px;
 }
 
-.saldo-credor-campos {
+.saldo-credor-campos { display: grid; gap: 6px; }
+.saldo-credor-campo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: center;
 }
-
-.saldo-credor-campos label {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
+.saldo-credor-campo :is(input, select, output) { min-width: 0; width: 100%; }
+.saldo-credor-campo output {
+  padding: 8px 10px;
+  background: var(--fundo, #e8eef5);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
 }
-
-.saldo-credor-campos input,
-.saldo-credor-campos select,
-[data-tour="saldos-credores"] .barra-secao select {
-  max-width: 100%;
-  min-width: 0;
+@media (max-width: 560px) {
+  .saldo-credor-campo { grid-template-columns: minmax(0, 1fr); }
 }
-
 [data-tour="saldos-credores"] .barra-secao label {
   max-width: 100%;
 }
