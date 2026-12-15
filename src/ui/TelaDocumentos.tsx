@@ -283,6 +283,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         <details className="menu-colunas">
           <summary>Colunas ({visiveis.length} de {todasColunas.length})</summary>
           <div className="menu-colunas-lista">
+            <button type="button" disabled={visiveis.length === todasColunas.length}
+              onClick={() => aoMudarPrefs({ colunas: { ...prefs.colunas, [tipo]: todasColunas.map((c) => c.id) } })}>
+              Selecionar todas
+            </button>
             {todasColunas.map((c: Coluna) => (
               <label key={c.id}>
                 <input type="checkbox" checked={visiveis.some((v) => v.id === c.id)} disabled={c.id === 'origemInclusao'} onChange={() => alternarColuna(c.id)} />
