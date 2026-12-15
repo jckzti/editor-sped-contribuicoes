@@ -1,13 +1,15 @@
 import { deEscala, paraEscala } from '../core/dec';
 import { filhosDe, get, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
-import { alterar, inserir, remover } from '../core/mutacao';
+import { normalizarCampo } from '../core/edicao';
+import { alterar, inserir, registrarAcao, remover } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { normalizarNumero } from '../core/util';
 import catalogo from './naturezasReceita.json';
 
 const naturezas: Readonly<Record<string, Readonly<Record<string, string>>>> = catalogo.descricoes;
 
-export function prepararDetalheReceita(e: Escrituracao, pai: Registro, detalhe: Registro | undefined, natureza: string, entrada: string) {
+export function prepararDetalheReceita(e: Escrituracao, pai: Registro, detalhe: Registro | undefined, natureza: string, entrada: string,
+  conta = detalhe ? get(detalhe, 'COD_CTA') : '', complemento = detalhe ? get(detalhe, 'DESC_COMPL') : '') {
   if (pai.reg !== 'M400' && pai.reg !== 'M800' || !listar(e, pai.reg).includes(pai)) throw new Error('O registro principal não está mais no período selecionado.');
   const tipoFilho = pai.reg === 'M400' ? 'M410' : 'M810';
   const cst = get(pai, pai.reg === 'M400' ? 'CST_PIS' : 'CST_COFINS').trim();
@@ -20,17 +22,18 @@ export function prepararDetalheReceita(e: Escrituracao, pai: Registro, detalhe: 
   if (valor <= 0n) throw new Error('Informe um valor maior que zero.');
   const total = filhos.reduce((soma, filho) => filho === detalhe ? soma : soma + paraEscala(get(filho, 'VL_REC'), 2), valor);
   if (total > BigInt(Number.MAX_SAFE_INTEGER) || total < 0n) throw new Error('Confira o total do CST antes de gravar.');
-  const conta = detalhe ? get(detalhe, 'COD_CTA') : '';
-  const complemento = detalhe ? get(detalhe, 'DESC_COMPL') : '';
-  if ((!detalhe || natureza !== get(detalhe, 'NAT_REC').trim()) && filhos.some((f) => f !== detalhe &&
+  conta = normalizar(tipoFilho, 'COD_CTA', conta);
+  complemento = normalizar(tipoFilho, 'DESC_COMPL', complemento);
+  if ((!detalhe || natureza !== get(detalhe, 'NAT_REC').trim() || conta !== get(detalhe, 'COD_CTA') || complemento !== get(detalhe, 'DESC_COMPL')) && filhos.some((f) => f !== detalhe &&
       get(f, 'NAT_REC').trim() === natureza && get(f, 'COD_CTA') === conta && get(f, 'DESC_COMPL') === complemento)) {
     throw new Error('Já existe um detalhamento com essa natureza, conta e descrição. Edite a linha existente.');
   }
   return { tipoFilho, conta, complemento, valor: deEscala(valor, 2), total: deEscala(total, 2) };
 }
 
-export function gravarDetalheReceita(e: Escrituracao, pai: Registro, detalhe: Registro | undefined, natureza: string, entrada: string) {
-  const proposta = prepararDetalheReceita(e, pai, detalhe, natureza, entrada);
+export function gravarDetalheReceita(e: Escrituracao, pai: Registro, detalhe: Registro | undefined, natureza: string, entrada: string,
+  conta = detalhe ? get(detalhe, 'COD_CTA') : '', complemento = detalhe ? get(detalhe, 'DESC_COMPL') : '') {
+  const proposta = prepararDetalheReceita(e, pai, detalhe, natureza, entrada, conta, complemento);
   executar(detalhe ? 'Editar natureza da receita' : 'Incluir natureza da receita', () => {
     const novo = novoRegistro(proposta.tipoFilho, {
       NAT_REC: natureza, VL_REC: proposta.valor, COD_CTA: proposta.conta, DESC_COMPL: proposta.complemento,
@@ -40,5 +43,85 @@ export function gravarDetalheReceita(e: Escrituracao, pai: Registro, detalhe: Re
     if (detalhe) remover(e, detalhe);
     inserir(e, pai, novo, posicao);
     alterar(e, pai, 'VL_TOT_REC', proposta.total);
+    marcarCst(e, pai.reg, get(pai, cstReceita(pai.reg)));
+  });
+}
+
+export const cstReceita = (reg: string) => reg === 'M400' ? 'CST_PIS' : 'CST_COFINS';
+const filhoReceita = (reg: string) => reg === 'M400' ? 'M410' : 'M810';
+
+function marcarCst(e: Escrituracao, reg: string, cst: string) {
+  const chave = reg + ':' + cst;
+  const antes = e.receitasNtManuais;
+  if (antes?.includes(chave)) return;
+  const depois = [...(antes ?? []), chave];
+  registrarAcao(e, () => { e.receitasNtManuais = depois; }, () => { e.receitasNtManuais = antes; });
+}
+
+function normalizar(reg: string, campo: string, entrada: string) {
+  const n = normalizarCampo(reg, campo, entrada);
+  if ('erro' in n) throw new Error(n.erro);
+  return n.valor;
+}
+
+export function prepararPrincipal(e: Escrituracao, reg: 'M400' | 'M800', pai: Registro | undefined,
+  cst: string, valor: string, conta: string, descricao: string) {
+  if (pai && !listar(e, reg).includes(pai)) throw new Error('O registro principal mudou.');
+  const campo = cstReceita(reg);
+  const anterior = pai ? get(pai, campo) : '';
+  if (!['04', '05', '06', '07', '08', '09'].includes(cst) && (!pai || cst !== anterior)) {
+    throw new Error('Escolha um CST de receita não tributada.');
+  }
+  if (pai && anterior !== cst && filhosDe(pai, filhoReceita(reg)).some((f) => !Object.hasOwn(naturezas[cst] ?? {}, get(f, 'NAT_REC')))) {
+    throw new Error('O novo CST é incompatível com uma natureza vinculada.');
+  }
+  const campos = {
+    [campo]: cst, VL_TOT_REC: normalizar(reg, 'VL_TOT_REC', valor),
+    COD_CTA: normalizar(reg, 'COD_CTA', conta), DESC_COMPL: normalizar(reg, 'DESC_COMPL', descricao),
+  };
+  const centavos = paraEscala(campos.VL_TOT_REC, 2);
+  if (centavos <= 0n || centavos > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Informe um valor de receita válido e maior que zero.');
+  if ((!pai || cst !== anterior || campos.COD_CTA !== get(pai, 'COD_CTA')) && listar(e, reg).some((r) =>
+    r !== pai && get(r, campo) === cst && get(r, 'COD_CTA') === campos.COD_CTA)) {
+    throw new Error('Já existe um registro principal com esse CST e conta.');
+  }
+  return campos;
+}
+
+export function gravarPrincipal(e: Escrituracao, reg: 'M400' | 'M800', pai: Registro | undefined,
+  cst: string, valor: string, conta: string, descricao: string) {
+  const campos = prepararPrincipal(e, reg, pai, cst, valor, conta, descricao);
+  executar(pai ? 'Editar receita bruta' : 'Incluir receita bruta', () => {
+    if (pai) {
+      marcarCst(e, reg, get(pai, cstReceita(reg)));
+      for (const [campo, v] of Object.entries(campos)) alterar(e, pai, campo, v);
+    } else {
+      let bloco = listar(e, 'M001')[0];
+      if (!bloco) {
+        bloco = novoRegistro('M001', { IND_MOV: '0' });
+        inserir(e, e.raiz, bloco);
+      }
+      if (!listar(e, 'M990').length) inserir(e, e.raiz, novoRegistro('M990'));
+      inserir(e, bloco, novoRegistro(reg, campos));
+    }
+    marcarCst(e, reg, cst);
+  });
+}
+
+export function totalAposExclusao(pai: Registro, detalhe: Registro) {
+  const total = filhosDe(pai, filhoReceita(pai.reg)).reduce((s, f) => f === detalhe ? s : s + paraEscala(get(f, 'VL_REC'), 2), 0n);
+  if (total < 0n || total > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Confira o total do CST antes de gravar.');
+  return deEscala(total, 2);
+}
+
+export function excluirReceita(e: Escrituracao, pai: Registro, detalhe?: Registro) {
+  if (!listar(e, pai.reg).includes(pai) || (detalhe && !filhosDe(pai, filhoReceita(pai.reg)).includes(detalhe))) {
+    throw new Error('O registro mudou. Abra novamente a exclusão.');
+  }
+  const total = detalhe ? totalAposExclusao(pai, detalhe) : '';
+  executar(detalhe ? 'Excluir natureza da receita' : 'Excluir receita bruta', () => {
+    marcarCst(e, pai.reg, get(pai, cstReceita(pai.reg)));
+    if (detalhe) alterar(e, pai, 'VL_TOT_REC', total);
+    remover(e, detalhe ?? pai);
   });
 }

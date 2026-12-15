@@ -111,6 +111,8 @@ export interface Escrituracao {
   saldoCredorManual?: boolean;
   /** Identificação de saldos incluídos, editados ou excluídos manualmente. */
   saldosCredoresManuais?: string[];
+  /** CSTs editados manualmente, por registro principal. */
+  receitasNtManuais?: string[];
   /** Identificador interno: CNPJ + período + sequência de carga. */
   id: string;
   nomeArquivo: string;

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 138;
+export const VERSAO_TOUR = 139;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -164,7 +164,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'receitas-nao-tributadas',
     titulo: 'Consultar receitas não tributadas',
-    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Abra o CST e use **Editar** ou **Incluir natureza** no M410 ou M810. Revise o total do M400 ou M800 antes de confirmar.',
+    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Use **Incluir registro**, **Editar** ou **Excluir** no M400 ou M800. Abra o CST para manter as naturezas do M410 ou M810. Os valores aparecem na tela após o recálculo.',
     tela: 'apuracao',
     ancoras: ['receitas-nao-tributadas'],
     secaoManual: 'apuracao-natureza',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  139: { resumo: 'Inclua, edite e exclua receitas por CST e suas naturezas no Bloco M.', passos: ['receitas-nao-tributadas'] },
   138: { resumo: 'Edite ou inclua naturezas nos registros M410 e M810 com revisão do total.', passos: ['receitas-nao-tributadas'] },
   137: { resumo: 'O recálculo do Bloco M preserva os valores manuais de créditos de origem anterior.', passos: ['saldos-credores', 'recalcular'] },
   136: { resumo: 'As importações de C170 deixam em branco bases e alíquotas por quantidade zeradas.', passos: ['tipo-linha'] },
