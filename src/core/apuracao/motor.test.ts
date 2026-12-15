@@ -789,3 +789,28 @@ describe('achado 19: chave repetida no bloco M', () => {
     expect(r2.avisos.find((x) => x.codigo === 'APURACAO_CHAVE_REPETIDA')?.mensagem).toMatch(/contas contábeis diferentes/);
   });
 });
+
+it('recalcula o crédito e o débito com ajustes manuais de ambos os tributos', () => {
+  const e = escrituracao({ notas: [
+    nota('0', '1', item('50', '10000', '1102')),
+    nota('1', '2', item('01', '10000', '5102')),
+  ] });
+  expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+  for (const t of [PIS, COFINS]) {
+    const credito = listar(e, t.M100)[0];
+    const debito = listar(e, t.M210)[0];
+    const reducao = r(t.M110, { IND_AJ: '0', VL_AJ: '10', COD_AJ: '03', NUM_DOC: '2', DT_REF: '01012025' });
+    reducao.origemInclusao = 'manual';
+    inserirFilho(credito, reducao);
+    inserirFilho(debito, r(t.M220, { IND_AJ: '1', VL_AJ: '15', COD_AJ: '03' }));
+  }
+  const [resultado] = recalcularApuracao([e], cfgP());
+  expect(resultado.recalculada, JSON.stringify(resultado.avisos)).toBe(true);
+  for (const t of [PIS, COFINS]) {
+    const credito = listar(e, t.M100)[0];
+    const debito = listar(e, t.M210)[0];
+    expect(c(credito, 'VL_CRED_DISP')).toBe(c(credito, 'VL_CRED') - 1000);
+    expect(c(debito, 'VL_CONT_PER')).toBe(c(debito, 'VL_CONT_APUR') + 1500);
+    expect(listar(e, t.M110)[0].origemInclusao).toBe('manual');
+  }
+});

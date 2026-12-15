@@ -6,6 +6,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ResumoApuracao } from '../core/apuracao/contrato';
 import type { Escrituracao } from '../core/modelo';
+import { DetalheTiposApuracao } from './DetalheTiposApuracao';
 import { DetalheVariacaoApuracao } from './DetalheVariacaoApuracao';
 import { brl, creditoTotal, INDICADORES_VARIACAO, valorIndicador, type IndicadorVariacao } from './variacaoApuracao';
 import { exportarExcel } from './exportarExcel';
@@ -23,6 +24,7 @@ export interface MesApuracao {
 export interface TelaApuracaoProps {
   meses: MesApuracao[];
   desatualizada: boolean;
+  mudou: () => void;
 }
 
 const mesLegivel = (periodo: string) => `${periodo.slice(4)}/${periodo.slice(0, 4)}`;
@@ -40,7 +42,7 @@ function Delta({ de, para, bomQuando, rotulo, aoAbrir }: { de: number; para: num
   );
 }
 
-export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
+export function TelaApuracao({ meses, desatualizada, mudou }: TelaApuracaoProps) {
   const [tributo, setTributo] = useState<'pis' | 'cofins'>('pis');
   const [aberto, setAberto] = useState<string | null>(null);
   const [variacaoAberta, setVariacaoAberta] = useState<{ id: string; indicador: IndicadorVariacao } | null>(null);
@@ -252,92 +254,7 @@ export function TelaApuracao({ meses, desatualizada }: TelaApuracaoProps) {
                   {exp && (
                     <tr className="detalhe">
                       <td colSpan={11}>
-                        <div className="detalhe-grade">
-                          <div>
-                            <h4>Créditos por tipo</h4>
-                            <table className="tabela compacta">
-                              <thead>
-                                <tr>
-                                  <th>Tipo</th>
-                                  <th className="num">Alíq.</th>
-                                  <th className="num">Base</th>
-                                  <th className="num">Crédito</th>
-                                  <th className="num">Ajustes</th>
-                                  <th className="num">Disponível</th>
-                                  <th className="num">Descontado</th>
-                                  <th className="num">Saldo</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {t.creditos.map((c) => (
-                                  <tr key={c.codCred + c.aliquota}>
-                                    <td>{c.codCred}</td>
-                                    <td className="num">{c.aliquota}</td>
-                                    <td className="num">{brl(c.base)}</td>
-                                    <td className="num">{brl(c.credito)}</td>
-                                    <td className="num">
-                                      {c.ajustesAcrescimo || c.ajustesReducao ? (
-                                        <>
-                                          {c.ajustesAcrescimo ? '+' + brl(c.ajustesAcrescimo) : ''}
-                                          {c.ajustesReducao ? ' −' + brl(c.ajustesReducao) : ''}
-                                        </>
-                                      ) : (
-                                        <span className="fraco">—</span>
-                                      )}
-                                    </td>
-                                    <td className="num">{brl(c.disponivel)}</td>
-                                    <td className="num">{brl(c.descontado)}</td>
-                                    <td className="num">{c.saldo ? brl(c.saldo) : <span className="fraco">—</span>}</td>
-                                  </tr>
-                                ))}
-                                {!t.creditos.length && (
-                                  <tr>
-                                    <td colSpan={8} className="fraco">
-                                      Sem crédito apurado.
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
-                          <div>
-                            <h4>Débito por tipo</h4>
-                            <table className="tabela compacta">
-                              <thead>
-                                <tr>
-                                  <th>Tipo</th>
-                                  <th className="num">Alíq.</th>
-                                  <th className="num">Receita</th>
-                                  <th className="num">Base</th>
-                                  <th className="num">Débito</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {t.contribuicoes.map((c) => (
-                                  <tr key={c.codCont + c.aliquota}>
-                                    <td>{c.codCont}</td>
-                                    <td className="num">{c.aliquota}</td>
-                                    <td className="num">{brl(c.receitaBruta)}</td>
-                                    <td className="num">{brl(c.base)}</td>
-                                    <td className="num">{brl(c.contribuicao)}</td>
-                                  </tr>
-                                ))}
-                                {!t.contribuicoes.length && (
-                                  <tr>
-                                    <td colSpan={5} className="fraco">
-                                      Sem débito apurado.
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
-                            {t.creditoDescontadoAnteriores > 0 && (
-                              <p className="fraco">
-                                Crédito de meses anteriores usado: {brl(t.creditoDescontadoAnteriores)}
-                              </p>
-                            )}
-                          </div>
-                        </div>
+                        <DetalheTiposApuracao e={m.escrituracao} tributo={tributo} creditoAnterior={t.creditoDescontadoAnteriores} mudou={mudou} />
                       </td>
                     </tr>
                   )}

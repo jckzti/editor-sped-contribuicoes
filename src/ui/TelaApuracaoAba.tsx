@@ -39,6 +39,7 @@ export interface TelaApuracaoAbaProps {
   desatualizada: boolean;
   /** Recalcula, ou abre a rotina de critérios se faltar escolha (devolve se recalculou). */
   aoRecalcular: () => boolean;
+  mudou: () => void;
   /** Empresas com critério da apuração sem escolha. */
   pendencias: PendenciaCriterios[];
   aoAbrirCriterios: () => void;
@@ -50,7 +51,7 @@ export interface TelaApuracaoAbaProps {
   erroExterno?: string | null;
 }
 
-export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, erroExterno }: TelaApuracaoAbaProps) {
+export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, desatualizada, aoRecalcular, mudou, pendencias: pendCriterios, aoAbrirCriterios, aoRevisarErroApuracao, aoRevisarSpedFiscal, subaba, ramosDaAba, aoTrocarSubaba, erroExterno }: TelaApuracaoAbaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const abas = useRef<HTMLDivElement>(null);
   const [natDigitada, setNatDigitada] = useState<Record<string, string>>({});
@@ -175,7 +176,7 @@ export function TelaApuracaoAba({ sessao, escrituracoes, versao, relatorios, des
           </span>
         </div>
         {avisoFiscal}
-        <TelaApuracao meses={meses} desatualizada={desatualizada} />
+        <TelaApuracao meses={meses} desatualizada={desatualizada} mudou={mudou} />
       </section>
 
       <section className="apuracao" role="tabpanel" id="apuracao-painel-mensagens" aria-labelledby="apuracao-aba-mensagens" hidden={subaba !== 'mensagens'}>

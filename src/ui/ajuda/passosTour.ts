@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 130;
+export const VERSAO_TOUR = 133;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -211,7 +211,10 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
-  130: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
+  133: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
+  132: { resumo: 'O botão Ajustes permite incluir, editar e excluir lançamentos manuais de crédito e débito.', passos: ['antes-depois'] },
+  131: { resumo: 'Lançar ajuste permite selecionar o código vigente da Tabela 4.3.8.', passos: ['antes-depois'] },
+  130: { resumo: 'O detalhamento mensal mostra totais de créditos e débitos e permite lançar ajustes por tipo.', passos: ['antes-depois'] },
   129: { resumo: 'O menu Colunas permite selecionar todas de uma vez.', passos: ['filtrar'] },
   128: { resumo: 'A seleção de colunas funciona também nas grades filtradas para revisar pendências.', passos: ['filtrar'] },
   127: { resumo: 'Análise Contas completa o 0500 com cadastros da mesma empresa e permite baixar as pendências em Excel.', passos: ['cadastros'] },
