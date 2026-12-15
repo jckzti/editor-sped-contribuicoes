@@ -610,30 +610,33 @@ describe('revisão fiscal — apuração (testes sintéticos)', () => {
     expect(rf.avisos.find((a) => a.codigo === 'SALDO_CREDOR_NAO_LEVADO')?.nivel).toBe('alerta');
   });
 
-  it('achado 5: tipo do crédito presumido (106 × 107) vem do original; indecidível = recusa', () => {
-    const agro = (base: string) => item('60', base, '1101', { ALIQ_PIS: '0,5775', ALIQ_COFINS: '2,66' });
-    const outros = (base: string) => item('60', base, '1101', { ALIQ_PIS: '0,825', ALIQ_COFINS: '3,8' });
-    const e = escrituracao({ notas: [nota('0', '1', agro('10000'), outros('20000')), nota('1', '2', item('01', '1000', '5102'))] });
-    recalcularApuracao([e], cfgP());
-    // o "original" do ERP: agroindústria em 106, o resto em 107
-    for (const [reg, al] of [['M100', 'ALIQ_PIS'], ['M500', 'ALIQ_COFINS']] as const) {
-      for (const m of listar(e, reg)) if (['0,5775', '2,66'].includes(get(m, al))) set(m, 'COD_CRED', '106');
+  it('classifica CST 60 a 66 como x06 pelo vínculo do CST', () => {
+    const compras = ['60', '61', '62', '63', '64', '65', '66'].map((cst, i) =>
+      item(cst, '1000', '1101', { NUM_ITEM: String(i + 1), ALIQ_PIS: '0,99', ALIQ_COFINS: '3,8' }));
+    const e = escrituracao({ notas: [nota('0', '1', ...compras)] });
+    expect(recalcularApuracao([e], cfgP())[0].recalculada).toBe(true);
+    for (const reg of ['M100', 'M500']) {
+      expect(listar(e, reg).map((m) => get(m, 'COD_CRED')).sort()).toEqual(['106', '206', '306']);
+    }
+  });
+
+  it.each(['107', '207', '307'])('usa o vínculo original do CST 67 para %s', (codigo) => {
+    const compra = item('67', '1000', '1101', { ALIQ_PIS: '0,99', ALIQ_COFINS: '3,8' });
+    const e = escrituracao({ notas: [nota('0', '1', compra)] });
+    const antes = escreverTexto(e);
+    expect(recalcularApuracao([e], cfgP())[0]).toMatchObject({
+      recalculada: false, avisos: expect.arrayContaining([expect.objectContaining({ codigo: 'APURACAO_PRESUMIDO_AMBIGUO' })]),
+    });
+    expect(escreverTexto(e)).toBe(antes);
+    for (const t of [PIS, COFINS]) {
+      const aliq = get(compra, `ALIQ_${t.sfx}`);
+      inserirFilho(listar(e, 'M001')[0], r(t.M100, { COD_CRED: codigo, [`ALIQ_${t.sfx}`]: aliq },
+        r(t.M105, { [`CST_${t.sfx}`]: '67', NAT_BC_CRED: '02' })));
     }
     registrarOriginal(e);
-    const tipos = () => listar(e, 'M100').map((m) => `${get(m, 'COD_CRED')}@${get(m, 'ALIQ_PIS')}`).sort();
-    const antes = tipos();
-    expect(antes).toEqual(['106@0,5775', '107@0,825']);
     const [res] = recalcularApuracao([e], cfgP());
-    expect(res.recalculada).toBe(true);
-    expect(tipos()).toEqual(antes);
-    expect(listar(e, 'M500').map((m) => get(m, 'COD_CRED')).sort()).toEqual(['106', '107']);
-    // presumido numa alíquota que o original não ensina: recusa, sem mexer no bloco M
-    inserirFilho(listar(e, 'C100')[0], item('60', '5000', '1101', { NUM_ITEM: '9', ALIQ_PIS: '1', ALIQ_COFINS: '4' }));
-    const texto = escreverTexto(e);
-    const [rec] = recalcularApuracao([e], cfgP());
-    expect(rec.recalculada).toBe(false);
-    expect(rec.avisos.map((a) => a.codigo)).toContain('APURACAO_PRESUMIDO_AMBIGUO');
-    expect(escreverTexto(e)).toBe(texto);
+    expect(res.recalculada, JSON.stringify(res.avisos)).toBe(true);
+    for (const reg of ['M100', 'M500']) expect(listar(e, reg).map((m) => get(m, 'COD_CRED'))).toEqual([codigo]);
   });
 
   it('achado 6: crédito comum (CST 53) sem receita no 0111 para ratear = recusa, não descarte', () => {
