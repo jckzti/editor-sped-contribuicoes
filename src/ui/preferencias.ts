@@ -16,7 +16,7 @@ export interface Preferencias {
   /** Tipo de linha da aba Documentos. */
   tipoLinha: TipoLinhaTodos;
   /** Tipo de linha da aba Cadastros. */
-  tipoCadastro: TipoLinhaTodos | 'registro-0000';
+  tipoCadastro: TipoLinhaTodos | 'registro-0000' | 'registro-0100';
   /** Colunas visíveis por tipo de linha. */
   colunas: Partial<Record<TipoLinhaTodos, string[]>>;
 }
