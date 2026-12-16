@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { centavos } from '../core/dec';
+import { COD_CONT_CUM, COD_CONT_NC } from '../core/apuracao/apurar';
 import { COFINS, PIS } from '../core/apuracao/tributos';
 import { filhosDe, get, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { detalharAjustes, gravarAjuste, prepararAjuste, registroDoAjuste } from './ajustesBlocoM';
@@ -64,8 +65,8 @@ function LancarAjuste({ e, pai, contexto, existente, excluir, fechar, confirmar 
   </Dialogo>;
 }
 
-export function DetalheTiposApuracao({ e, tributo, creditoAnterior, mudou }: {
-  e: Escrituracao; tributo: 'pis' | 'cofins'; creditoAnterior: number; mudou: () => void;
+export function DetalheTiposApuracao({ e, tributo, mudou }: {
+  e: Escrituracao; tributo: 'pis' | 'cofins'; mudou: () => void;
 }) {
   const t = tributo === 'pis' ? PIS : COFINS;
   const [alvo, setAlvo] = useState<Registro>();
@@ -74,36 +75,54 @@ export function DetalheTiposApuracao({ e, tributo, creditoAnterior, mudou }: {
   const codigo = (r: Registro) => get(r, r.reg === t.M100 ? 'COD_CRED' : 'COD_CONT');
   const aliquota = (r: Registro) => get(r, `ALIQ_${t.sfx}`) || get(r, `ALIQ_${t.sfx}_QUANT`);
   const contexto = (r: Registro) => [t.nome, periodoLegivel(e.periodo), 'Tipo ' + codigo(r), 'Alíquota ' + aliquota(r)].join(' · ');
+  const debitos = listar(e, t.M210);
+  const consolidado = listar(e, t.M200)[0];
+  const total = (campo: string) => consolidado && get(consolidado, campo) !== '' ? valor(consolidado, campo) : null;
+  const descontos = [total('VL_TOT_CRED_DESC'), total('VL_TOT_CRED_DESC_ANT')] as const;
+  const naoCumulativos = debitos.filter((r) => COD_CONT_NC.has(codigo(r))).length;
+  const cumulativos = debitos.filter((r) => COD_CONT_CUM.has(codigo(r))).length;
+  const formatar = (n: number | null) => n === null ? '—' : brl(n);
+  const valoresDoDebito = (r: Registro) => {
+    if (COD_CONT_NC.has(codigo(r))) {
+      return [
+        ...descontos.map((n) => naoCumulativos === 1 || n === 0 ? n : null),
+        naoCumulativos === 1 ? total('VL_CONT_NC_REC') : null,
+      ];
+    }
+    if (COD_CONT_CUM.has(codigo(r))) return [0, 0, cumulativos === 1 ? total('VL_CONT_CUM_REC') : null];
+    return [null, null, null];
+  };
   const quadro = (credito: boolean) => {
     const titulos = credito
       ? ['Base', 'Crédito', 'Ajustes de Redução', 'Ajustes de Acréscimo', 'Disponível', 'Descontado', 'Saldo']
-      : ['Receita', 'Base', 'Débito', 'Ajustes de Redução', 'Ajustes de Acréscimo', 'Valor Ajustado'];
+      : ['Receita', 'Base', 'Débito', 'Ajustes de|redução', 'Ajustes de|acréscimo', 'Valor|ajustado', 'Crédito descontado|no próprio mês', 'Crédito descontado|de meses anteriores', 'Saldo a|recolher'];
     const totais = titulos.map(() => 0);
-    const linhas = listar(e, credito ? t.M100 : t.M210).map((r) => {
+    const linhas = (credito ? listar(e, t.M100) : debitos).map((r) => {
       const { bruto, reducao, acrescimo, ajustado } = detalharAjustes(r);
       const numeros = credito ? [valor(r, `VL_BC_${t.sfx}`), bruto, reducao, acrescimo, ajustado, valor(r, 'VL_CRED_DESC'), valor(r, 'SLD_CRED')]
         : [valor(r, 'VL_REC_BRT'), valor(r, 'VL_BC_CONT_AJUS'), bruto, reducao, acrescimo, ajustado];
       numeros.forEach((n, i) => { totais[i] += n; });
-      return { r, numeros };
+      return { r, numeros: credito ? numeros : [...numeros, ...valoresDoDebito(r)] };
     });
+    const totaisExibidos = credito ? totais : [...totais.slice(0, -3), ...descontos, total('VL_TOT_CONT_REC')];
     return <section>
       <h4>{credito ? 'Créditos por tipo' : 'Débito por tipo'}</h4>
       <div className="tabela-rolagem"><table className="tabela compacta">
-        <thead><tr><th>Tipo</th><th className="num">Alíq.</th>{titulos.map((titulo) => <th className="num" key={titulo}>{titulo}</th>)}<th>Ação</th></tr></thead>
+        <thead><tr><th>Tipo</th><th className="num">Alíq.</th>{titulos.map((titulo) => <th className="num" key={titulo}>{titulo.split('|').map((parte, i) => <span className="cabecalho-valor" key={i}>{parte}</span>)}</th>)}<th>Ação</th></tr></thead>
         <tbody>{linhas.map(({ r, numeros }, i) => <tr key={i}>
           <th scope="row">{codigo(r)}</th><td className="num">{aliquota(r)}</td>
-          {numeros.map((n, j) => <td className="num" key={j}>{brl(n)}</td>)}
+          {numeros.map((n, j) => <td className="num" key={j}>{formatar(n)}</td>)}
           <td><button onClick={() => setAlvo(r)} aria-label={`Ajustes de ${credito ? 'crédito' : 'débito'} do tipo ${codigo(r)}, alíquota ${aliquota(r)}`}>Ajustes</button></td>
         </tr>)}
         {!linhas.length && <tr><td colSpan={titulos.length + 3} className="fraco">Sem {credito ? 'crédito' : 'débito'} apurado.</td></tr>}</tbody>
-        <tfoot><tr><th scope="row" colSpan={2}>Total</th>{totais.map((n, i) => <td className="num" key={i}>{brl(n)}</td>)}<td /></tr></tfoot>
+        <tfoot><tr><th scope="row" colSpan={2}>Total</th>{totaisExibidos.map((n, i) => <td className="num" key={i}>{formatar(n)}</td>)}<td /></tr></tfoot>
       </table></div>
+      {!credito && <p className="fraco">Os totais vêm do Bloco M. O traço indica valor indisponível ou consolidado para mais de uma linha.</p>}
     </section>;
   };
   return <div className="detalhe-grade" data-tour="ajustes-bloco-m">
     {quadro(true)}
     {quadro(false)}
-    {creditoAnterior > 0 && <p className="fraco">Crédito de meses anteriores usado: {brl(creditoAnterior)}</p>}
     {alvo && createPortal(edicao ? <LancarAjuste e={e} pai={alvo} contexto={contexto(alvo)}
       existente={edicao.registro} excluir={edicao.excluir} fechar={() => setEdicao(undefined)}
       confirmar={() => { setEdicao(undefined); mudou(); }} />

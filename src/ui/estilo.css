@@ -805,6 +805,7 @@ button:focus-visible {
   gap: 16px;
 }
 
+.detalhe-grade .cabecalho-valor { display: block; line-height: 1.2; }
 .detalhe-grade tfoot { font-weight: 700; background: var(--painel); }
 .ajuste-m-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .ajuste-m-campos label { display: grid; gap: 4px; min-width: 0; }
