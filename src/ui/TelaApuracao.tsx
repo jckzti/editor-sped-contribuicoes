@@ -254,7 +254,7 @@ export function TelaApuracao({ meses, desatualizada, mudou }: TelaApuracaoProps)
                   {exp && (
                     <tr className="detalhe">
                       <td colSpan={11}>
-                        <DetalheTiposApuracao e={m.escrituracao} tributo={tributo} creditoAnterior={t.creditoDescontadoAnteriores} mudou={mudou} />
+                        <DetalheTiposApuracao e={m.escrituracao} tributo={tributo} mudou={mudou} />
                       </td>
                     </tr>
                   )}
