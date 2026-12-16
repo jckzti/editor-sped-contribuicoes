@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 142;
+export const VERSAO_TOUR = 143;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -113,7 +113,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'cadastros',
     titulo: 'À parte: cadastros',
     texto:
-      'Use **Importar planilha própria** em **Participantes (0150)**, **Produtos e serviços (0200)** ou **Plano de Contas (0500)**. Em **Registro 0000** e **Registro 0100**, selecione a escrituração e revise as alterações antes de gravar.',
+      'Use **Importar planilha própria** em **Participantes (0150)**, **Produtos e serviços (0200)** ou **Plano de Contas (0500)**. Em **Dados da Empresa (0000)** e **Dados Contabilista (0100)**, selecione a escrituração e revise as alterações antes de gravar.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  143: { resumo: 'Cadastros apresenta Dados da Empresa (0000) e Dados Contabilista (0100).', passos: ['cadastros'] },
   142: { resumo: 'Cadastros permite revisar e editar os dados do contabilista no Registro 0100.', passos: ['cadastros'] },
   141: { resumo: 'Cadastros permite revisar e editar o Registro 0000.', passos: ['cadastros'] },
   140: { resumo: 'A planilha própria interpreta valores nos formatos brasileiro e americano.', passos: ['tipo-linha'] },

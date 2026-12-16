@@ -61,6 +61,7 @@ const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
 const TIPOS_DOCUMENTOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO];
+const ROTULOS_REGISTROS_CADASTRO = { '0000': 'Dados da Empresa (0000)', '0100': 'Dados Contabilista (0100)' } as const;
 const TIPOS_CADASTROS: readonly TipoLinhaTodos[] = TIPOS_LINHA_CADASTRO;
 
 /** Acima disso o navegador pode ficar lento (≈9,5 MB de memória por mês). */
@@ -115,7 +116,7 @@ export function App() {
     ? prefs.tipoCadastro : 'participante';
   const rotulosSubabas: Partial<Record<typeof aba, string>> = {
     documentos: ROTULO_TIPO[tipoDocumento],
-    cadastros: registroCadastro ? 'Registro ' + registroCadastro : ROTULO_TIPO[tipoCadastro],
+    cadastros: registroCadastro ? ROTULOS_REGISTROS_CADASTRO[registroCadastro] : ROTULO_TIPO[tipoCadastro],
     apuracao: SUBABAS_APURACAO.find(({ id }) => id === subabaApuracao)?.rotulo,
     configuracoes: SUBABAS_CONFIGURACOES[subabaConfiguracoes],
     manual: SUBABAS_AJUDA[subabaAjuda],
@@ -527,7 +528,7 @@ export function App() {
               <div className="seletor arvore-tipos">
                 {(['0000', '0100'] as const).map((codigo) => <button key={codigo} type="button"
                   className={codigo === registroCadastro ? 'ativa' : ''} aria-pressed={codigo === registroCadastro}
-                  onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>Registro {codigo}</button>)}
+                  onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
                 {TIPOS_CADASTROS.map((tipo) => <button key={tipo} type="button" aria-pressed="false"
                   onClick={() => mudarPrefs({ tipoCadastro: tipo })}>{ROTULO_TIPO[tipo]}</button>)}
               </div>, ramosDaAba,
@@ -550,7 +551,7 @@ export function App() {
             tipos={TIPOS_CADASTROS}
             ramosDaAba={ramosDaAba}
             acaoCadastro={(['0000', '0100'] as const).map((codigo) => <button key={codigo} type="button" aria-pressed="false"
-              onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>Registro {codigo}</button>)}
+              onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
             tipo={tipoCadastro}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />
