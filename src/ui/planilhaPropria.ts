@@ -174,8 +174,17 @@ const LARGURAS_CODIGO: Partial<Record<string, number>> = { 'C100.COD_SIT': 2, 'C
   'D100.COD_SIT': 2, 'D100.COD_MOD': 2, 'D101.CST_PIS': 2, 'D105.CST_COFINS': 2, 'D101.NAT_BC_CRED': 2, 'D105.NAT_BC_CRED': 2 };
 const semSeparadores = (v: string) => v.replace(/[.\/:\s_-]/g, '');
 
+function adaptarNumeroAmericano(id: string, valor: string): string {
+  if (!/^-?\d{1,3}(?:,\d{3})+\.\d+$/.test(valor)) return valor;
+  const [reg, campo] = id.split('.');
+  const def = leiaute.registros[reg]?.campos.find((c) => c.nome === campo);
+  if (def?.tipo !== 'N' || def.dec == null) return valor;
+  const [inteiro, decimal] = valor.split('.');
+  return inteiro.replaceAll(',', '.') + ',' + decimal;
+}
+
 export function formatoPlanilha(id: string, valor: string): string {
-  valor = semPrefixo(valor);
+  valor = adaptarNumeroAmericano(id, semPrefixo(valor));
   if (zeroPorQuantidadeC170(id, valor)) return '';
   if (id === 'C500.CHV_DOCe') valor = valor.replace(/^'\s*/, '');
   if (['D100.VL_DOC', 'D101.VL_ITEM', 'D105.VL_ITEM', 'C501.VL_ITEM', 'C505.VL_ITEM', 'F120.VL_OPER_DEP', 'F120.VL_BC_PIS', 'F120.VL_BC_COFINS'].includes(id) && !valor.startsWith('-')) return paraTextoSped(valor, 2) ?? valor;
