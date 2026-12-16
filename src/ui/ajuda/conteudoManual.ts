@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 163;
+export const VERSAO_MANUAL = 164;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -458,6 +458,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Aba Cadastros, com Plano de Contas (0500), "Participantes (0150)" e "Produtos e serviços (0200)": campos editáveis, código fixo, cadastro em uso não sai.',
     blocos: [
+      p('Em **Cadastros → Composição Receita (0900)**, escolha a escrituração e use **Editar valores**. Informe a receita total e as demais receitas dos blocos A, C, D, F, I e 1. A receita bruta é a diferença. A revisão mostra as mudanças antes de gravar o 0900. Após o recálculo da apuração, o editor atualiza o 0900 existente quando identifica as fontes com segurança. Se a origem ou a classificação estiver incerta, o registro fica como estava e aparece um aviso para revisão.'),
       p('Em **Cadastros → Dados Contabilista (0100)**, escolha a escrituração e edite identificação, endereço e contato do contabilista. Nome, CPF e CRC são obrigatórios no leiaute. **Revisar alterações** compara os valores anteriores e novos. Após confirmar, os dados constam no Registro 0100 do TXT gerado. A gravação pode ser desfeita. A tela sinaliza quando a escrituração não contém um Registro 0100.'),
       p('Em **Cadastros → Dados da Empresa (0000)**, escolha a escrituração e edite os dados de identificação, período e classificação. **Natureza da pessoa jurídica** e **Indicador de atividade** são seletores com os códigos do leiaute. Use **Revisar alterações** para comparar os valores e **Confirmar gravação** para aplicar ao Registro 0000 do TXT gerado. A gravação pode ser desfeita.'),
       p('Em **Plano de Contas (0500)**, clique em **Análise Contas** para procurar códigos informados nos documentos dos períodos abertos. O Editor copia contas encontradas na mesma empresa, inclusive de períodos salvos e fechados, para o estabelecimento em que faltam. Um 0500 sem CNPJ específico vale para toda a escrituração. O **relatório Excel** lista as pendências com período, estabelecimento, código, registros e motivo. Use **Desfazer** para reverter as inclusões.'),
@@ -978,6 +979,7 @@ export const SECOES: Secao[] = [
         ['CONTRIBUICAO_SO_COM_AJUSTE', 'Contribuição sem receita no mês, mantida por ter ajustes ou diferimentos.'],
         ['CST01_ALIQ_DIFERENTE', 'Operações CST 01 (alíquota básica) com alíquota diferente da básica.'],
         ['RETENCAO_MAIOR_QUE_CONTRIBUICAO', 'Retenções e deduções do M200/M600 maiores que a contribuição do mês.'],
+        ['RECEITA_0900_PENDENTE', 'O 0900 foi preservado porque a origem ou classificação da receita precisa de revisão. Confira os valores na subaba Composição Receita (0900).'],
         ['NATUREZA_RECEITA_PENDENTE', 'Receita não tributada sem natureza conhecida. Ver [natureza da receita](#apuracao-natureza).'],
         ['NATUREZA_RECEITA_AMBIGUA', 'A divisão por natureza da receita do original tem mais de uma explicação; o editor não aprendeu regra. Enquanto a receita desses CST não mudar, a divisão original fica; se mudar, a diferença vira pendência.'],
         ['0111_AJUSTADO', 'Receita bruta do 0111 ajustada pela variação da receita editada, com os valores de antes e depois. Ver [0111](#apuracao-0111).'],
@@ -1180,7 +1182,7 @@ export const COBERTURA: {
       'ESTORNO_AUSENTE', 'ESTORNO_SEM_CREDITO', 'ESTORNO_AMBIGUO', 'NATUREZA_RECEITA_AMBIGUA', '0111_DESATUALIZADO',
       'SALDO_CREDOR_DIVERGENTE', 'SALDO_CREDOR_NAO_LEVADO', 'CREDITO_RETIDO', 'CREDITO_SO_COM_AJUSTE', 'CREDITO_NEGATIVO', 'CREDITO_ALIQ_DIFERENCIADA_NOVO',
       'CONTRIBUICAO_SO_COM_AJUSTE', 'CST01_ALIQ_DIFERENTE', 'RETENCAO_MAIOR_QUE_CONTRIBUICAO',
-      'NATUREZA_RECEITA_PENDENTE', '0111_AJUSTADO', 'LACUNA_DE_MESES', 'PERIODO_REPETIDO', 'SALDO_PERIODO_FUTURO',
+      'RECEITA_0900_PENDENTE', 'NATUREZA_RECEITA_PENDENTE', '0111_AJUSTADO', 'LACUNA_DE_MESES', 'PERIODO_REPETIDO', 'SALDO_PERIODO_FUTURO',
       'SALDO_TRANSF_OUTROS', 'M205_SEM_COD_REC', 'M205_VARIOS',
       'NAT_BC_CRED_AUSENTE', 'IMOBILIZADO_BASE', 'CST_ALIQUOTA_ZERO', 'DATA_ENTRADA_OBRIGATORIA', 'DATA_ENTRADA_ANTES_EMISSAO', 'CST_CREDITO_BASE_ZERO', 'CST_RECEITA_BASE_ZERO', 'NUMERO_INVALIDO',
       'REF_0150', 'REF_0190', 'REF_0200', 'REF_0400', 'REF_0500', 'OBRIGATORIO', 'VALOR_TRIBUTO', 'CST_CREDITO_SAIDA',

@@ -8,6 +8,7 @@
  * As mudanças feitas aqui não entram no histórico de desfazer (são derivadas).
  */
 import { recalcularApuracao, resumoApuracao, type ConfigApuracao, type ResultadoApuracao, type ResumoApuracao } from './apuracao';
+import { atualizar0900 } from './receita0900';
 import { sincronizarCadastros } from './cadastros';
 import { recontar } from './contadores';
 import type { Aviso, Escrituracao } from './modelo';
@@ -104,6 +105,7 @@ export function recalcular(escrituracoes: Escrituracao[], config: ConfigApuracao
           const e = escrituracoes.find((x) => x.id === ra.escrituracaoId);
           if (!e) continue;
           const r = relDe(e);
+          if (!opcoes.apuracao && ra.recalculada) atualizar0900(e, ra.avisos);
           r.apuracao = ra;
           r.avisos.push(...ra.avisos);
         }
