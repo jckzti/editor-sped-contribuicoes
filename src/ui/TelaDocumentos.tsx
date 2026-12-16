@@ -110,10 +110,11 @@ export interface TelaDocumentosProps {
   aoTrocarTipo: (t: TipoLinhaTodos) => void;
   /** Tela de cadastros: sem "Alterar tributação" e sem importar documentos. */
   cadastro?: boolean;
+  acaoCadastro?: React.ReactNode;
   aoSalvarComoRegra: (tipo: TipoLinhaTodos, filtros: FormFiltro[], busca: string, acoes: Acao[]) => void;
 }
 
-export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, ramosDaAba, tipo, aoTrocarTipo, cadastro }: TelaDocumentosProps) {
+export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes, versao, mudou, prefs, aoMudarPrefs, aoSalvarComoRegra, tipos, ramosDaAba, tipo, aoTrocarTipo, cadastro, acaoCadastro }: TelaDocumentosProps) {
   const { filtros, busca, ordem, aplicado } = estado;
   const setFiltros = (f: FormFiltro[]) => {
     setSelecao(selecaoVazia());
@@ -276,6 +277,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     <>
       {ramosDaAba ? createPortal(
         <div className="seletor arvore-tipos" data-tour="tipo-linha">
+          {acaoCadastro}
           {cadastro ? tipos.map(botaoTipo) : grupos.map(({ bloco, tipos: registros }) => (
             <div key={bloco} className="arvore-grupo">
               <span>Bloco {bloco}</span>
@@ -283,7 +285,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
             </div>
           ))}
         </div>, ramosDaAba,
-      ) : <div className="seletor" data-tour="tipo-linha">{tipos.map(botaoTipo)}</div>}
+      ) : <div className="seletor" data-tour="tipo-linha">{acaoCadastro}{tipos.map(botaoTipo)}</div>}
       <div className="barra-secao envolve">
         <span className="espaco" />
         <details className="menu-colunas">

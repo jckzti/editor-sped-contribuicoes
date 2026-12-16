@@ -1526,3 +1526,12 @@ fieldset.criterio p {
 @media (max-width: 720px) {
   .receita-nt-campos { grid-template-columns: minmax(0, 1fr); }
 }
+
+.registro-0000-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.registro-0000-campos label { display: grid; gap: 5px; min-width: 0; }
+.registro-0000-campos :is(input, select) { width: 100%; min-width: 0; }
