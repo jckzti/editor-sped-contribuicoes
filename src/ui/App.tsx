@@ -12,6 +12,7 @@ import { faltouCriterio, mesesNaoRecalculados, type MesNaoRecalculado } from './
 import { baixarTexto, baixarVarias, type ResultadoDownload } from './baixar';
 import { createPortal } from 'react-dom';
 import { TelaRateio } from './TelaRateio';
+import { TelaRegistro0000 } from './TelaRegistro0000';
 import { TelaRegimeApuracao } from './TelaRegimeApuracao';
 import { CriteriosApuracao, ResumoCriterios } from './CriteriosApuracao';
 import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core/apuracao';
@@ -108,10 +109,12 @@ export function App() {
   const aba = ABAS.some((a) => a.id === prefs.aba) ? prefs.aba : 'documentos';
 
   const tipoDocumento = TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item';
-  const tipoCadastro = TIPOS_CADASTROS.includes(prefs.tipoCadastro) ? prefs.tipoCadastro : 'participante';
+  const registro0000 = prefs.tipoCadastro === 'registro-0000';
+  const tipoCadastro = prefs.tipoCadastro !== 'registro-0000' && TIPOS_CADASTROS.includes(prefs.tipoCadastro)
+    ? prefs.tipoCadastro : 'participante';
   const rotulosSubabas: Partial<Record<typeof aba, string>> = {
     documentos: ROTULO_TIPO[tipoDocumento],
-    cadastros: ROTULO_TIPO[tipoCadastro],
+    cadastros: registro0000 ? 'Registro 0000' : ROTULO_TIPO[tipoCadastro],
     apuracao: SUBABAS_APURACAO.find(({ id }) => id === subabaApuracao)?.rotulo,
     configuracoes: SUBABAS_CONFIGURACOES[subabaConfiguracoes],
     manual: SUBABAS_AJUDA[subabaAjuda],
@@ -517,6 +520,17 @@ export function App() {
             tipo={tipoDocumento}
             aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
+        ) : aba === 'cadastros' && registro0000 ? (
+          <>
+            {ramosDaAba && createPortal(
+              <div className="seletor arvore-tipos">
+                <button type="button" className="ativa" aria-pressed="true">Registro 0000</button>
+                {TIPOS_CADASTROS.map((tipo) => <button key={tipo} type="button" aria-pressed="false"
+                  onClick={() => mudarPrefs({ tipoCadastro: tipo })}>{ROTULO_TIPO[tipo]}</button>)}
+              </div>, ramosDaAba,
+            )}
+            <TelaRegistro0000 escrituracoes={escrituracoes} mudou={s.mudou} />
+          </>
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
             key="cadastros"
@@ -532,6 +546,8 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_CADASTROS}
             ramosDaAba={ramosDaAba}
+            acaoCadastro={<button type="button" aria-pressed="false"
+              onClick={() => mudarPrefs({ tipoCadastro: 'registro-0000' })}>Registro 0000</button>}
             tipo={tipoCadastro}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />
