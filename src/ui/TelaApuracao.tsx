@@ -5,7 +5,8 @@
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ResumoApuracao } from '../core/apuracao/contrato';
-import type { Escrituracao } from '../core/modelo';
+import { get, listar, type Escrituracao } from '../core/modelo';
+import { centavos } from '../core/dec';
 import { DetalheTiposApuracao } from './DetalheTiposApuracao';
 import { DetalheVariacaoApuracao } from './DetalheVariacaoApuracao';
 import { brl, creditoTotal, INDICADORES_VARIACAO, valorIndicador, type IndicadorVariacao } from './variacaoApuracao';
@@ -80,6 +81,9 @@ export function TelaApuracao({ meses, desatualizada, mudou }: TelaApuracaoProps)
   if (!selecionado) return <p className="fraco">Nenhum mês carregado.</p>;
 
   const atual = selecionado.atual[tributo];
+  const registroSaldo = tributo === 'pis' ? '1100' : '1500';
+  const saldoCredorTotal = listar(selecionado.escrituracao, registroSaldo)
+    .reduce((total, registro) => total + centavos(get(registro, 'SLD_CRED_FIM')), 0);
 
   const multiempresa = ordenados.some((m) => m.escrituracao.cnpj !== selecionado.escrituracao.cnpj);
 
@@ -161,6 +165,10 @@ export function TelaApuracao({ meses, desatualizada, mudou }: TelaApuracaoProps)
             <strong className="num">{brl(atual.contribuicaoNaoCumulativa + atual.contribuicaoCumulativa)}</strong>
             {variacao(selecionado, 'contribuicao')}
           </div>
+          <div className="cartao">
+            <span className="rotulo">Créditos descontados<br />de meses anteriores</span>
+            <strong className="num">{brl(atual.creditoDescontadoAnteriores)}</strong>
+          </div>
           <div className="cartao destaque">
             <span className="rotulo">A recolher não cumulativo</span>
             <strong className="num">{brl(atual.aRecolherNaoCumulativo)}</strong>
@@ -172,8 +180,13 @@ export function TelaApuracao({ meses, desatualizada, mudou }: TelaApuracaoProps)
             {variacao(selecionado, 'cumulativo')}
           </div>
           <div className="cartao">
-            <span className="rotulo">Saldo credor</span>
+            <span className="rotulo">Saldo Credor do Mês</span>
             <strong className="num">{brl(atual.saldoCredor)}</strong>
+          </div>
+          <div className="cartao saldo-credor-total">
+            <span className="rotulo">Saldo Credor Total</span>
+            <strong className="num">{brl(saldoCredorTotal)}</strong>
+            <small className="fraco">Registro {registroSaldo}</small>
           </div>
         </div>
       </div>
