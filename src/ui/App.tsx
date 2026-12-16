@@ -12,6 +12,7 @@ import { faltouCriterio, mesesNaoRecalculados, type MesNaoRecalculado } from './
 import { baixarTexto, baixarVarias, type ResultadoDownload } from './baixar';
 import { createPortal } from 'react-dom';
 import { TelaRateio } from './TelaRateio';
+import { TelaReceita0900 } from './TelaReceita0900';
 import { TelaRegistroCadastro } from './TelaRegistroCadastro';
 import { TelaRegimeApuracao } from './TelaRegimeApuracao';
 import { CriteriosApuracao, ResumoCriterios } from './CriteriosApuracao';
@@ -61,7 +62,7 @@ const SUBABAS_AJUDA = { manual: 'Manual', tour: 'Tour guiado' } as const;
 
 /** Tipos de linha de cada aba de grade. */
 const TIPOS_DOCUMENTOS: readonly TipoLinhaTodos[] = [...TIPOS_LINHA, ...TIPOS_LINHA_DOCUMENTO];
-const ROTULOS_REGISTROS_CADASTRO = { '0000': 'Dados da Empresa (0000)', '0100': 'Dados Contabilista (0100)' } as const;
+const ROTULOS_REGISTROS_CADASTRO = { '0000': 'Dados da Empresa (0000)', '0100': 'Dados Contabilista (0100)', '0900': 'Composição Receita (0900)' } as const;
 const TIPOS_CADASTROS: readonly TipoLinhaTodos[] = TIPOS_LINHA_CADASTRO;
 
 /** Acima disso o navegador pode ficar lento (≈9,5 MB de memória por mês). */
@@ -111,8 +112,8 @@ export function App() {
 
   const tipoDocumento = TIPOS_DOCUMENTOS.includes(prefs.tipoLinha) ? prefs.tipoLinha : 'item';
   const registroCadastro = prefs.tipoCadastro === 'registro-0000' ? '0000'
-    : prefs.tipoCadastro === 'registro-0100' ? '0100' : undefined;
-  const tipoCadastro = prefs.tipoCadastro !== 'registro-0000' && prefs.tipoCadastro !== 'registro-0100' && TIPOS_CADASTROS.includes(prefs.tipoCadastro)
+    : prefs.tipoCadastro === 'registro-0100' ? '0100' : prefs.tipoCadastro === 'registro-0900' ? '0900' : undefined;
+  const tipoCadastro = prefs.tipoCadastro !== 'registro-0000' && prefs.tipoCadastro !== 'registro-0100' && prefs.tipoCadastro !== 'registro-0900' && TIPOS_CADASTROS.includes(prefs.tipoCadastro)
     ? prefs.tipoCadastro : 'participante';
   const rotulosSubabas: Partial<Record<typeof aba, string>> = {
     documentos: ROTULO_TIPO[tipoDocumento],
@@ -526,14 +527,16 @@ export function App() {
           <>
             {ramosDaAba && createPortal(
               <div className="seletor arvore-tipos">
-                {(['0000', '0100'] as const).map((codigo) => <button key={codigo} type="button"
+                {(['0000', '0100', '0900'] as const).map((codigo) => <button key={codigo} type="button"
                   className={codigo === registroCadastro ? 'ativa' : ''} aria-pressed={codigo === registroCadastro}
-                  onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
+                  onClick={() => mudarPrefs({ tipoCadastro: 'registro-' + codigo as Preferencias['tipoCadastro'] })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
                 {TIPOS_CADASTROS.map((tipo) => <button key={tipo} type="button" aria-pressed="false"
                   onClick={() => mudarPrefs({ tipoCadastro: tipo })}>{ROTULO_TIPO[tipo]}</button>)}
               </div>, ramosDaAba,
             )}
-            <TelaRegistroCadastro tipo={registroCadastro} escrituracoes={escrituracoes} mudou={s.mudou} />
+            {registroCadastro === '0900'
+              ? <TelaReceita0900 escrituracoes={escrituracoes} relatorios={s.relatorios} mudou={s.mudou} />
+              : <TelaRegistroCadastro tipo={registroCadastro} escrituracoes={escrituracoes} mudou={s.mudou} />}
           </>
         ) : aba === 'cadastros' ? (
           <TelaDocumentos
@@ -550,8 +553,8 @@ export function App() {
             aoSalvarComoRegra={salvarComoRegra}
             tipos={TIPOS_CADASTROS}
             ramosDaAba={ramosDaAba}
-            acaoCadastro={(['0000', '0100'] as const).map((codigo) => <button key={codigo} type="button" aria-pressed="false"
-              onClick={() => mudarPrefs({ tipoCadastro: codigo === '0000' ? 'registro-0000' : 'registro-0100' })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
+            acaoCadastro={(['0000', '0100', '0900'] as const).map((codigo) => <button key={codigo} type="button" aria-pressed="false"
+              onClick={() => mudarPrefs({ tipoCadastro: 'registro-' + codigo as Preferencias['tipoCadastro'] })}>{ROTULOS_REGISTROS_CADASTRO[codigo]}</button>)}
             tipo={tipoCadastro}
             aoTrocarTipo={(t) => mudarPrefs({ tipoCadastro: t })}
           />

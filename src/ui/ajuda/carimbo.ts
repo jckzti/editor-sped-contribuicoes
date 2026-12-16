@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v143, manual v163.
+// Revisão: tour v144, manual v164.
 export const CARIMBO = {
-  versaoTour: 143,
-  versaoManual: 163,
-  roteiro: '1556a95c',
+  versaoTour: 144,
+  versaoManual: 164,
+  roteiro: '1741b8b8',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -81,6 +81,7 @@ export const CARIMBO = {
     "aviso:PERIODO_REPETIDO",
     "aviso:QTD_CAMPOS",
     "aviso:RATEIO_PROPORCIONAL",
+    "aviso:RECEITA_0900_PENDENTE",
     "aviso:RECEITA_NT_MANUAL",
     "aviso:REF_0150",
     "aviso:REF_0190",

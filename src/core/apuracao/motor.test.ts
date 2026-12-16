@@ -2,6 +2,7 @@
  * Testes unitários do motor de apuração com árvores mínimas (sem arquivo de amostra).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { BLOCOS_0900, prepararValores0900, type Valores0900 } from '../receita0900';
 import { recalcular } from '../recalcular';
 import { gravarSaldo, prepararCamposSaldo } from '../saldosCredores';
 import { centavos } from '../dec';
@@ -870,4 +871,30 @@ it('preserva os detalhes manuais no recálculo, por CST e tributo', () => {
   expect(listar(e, 'M400').map((pai) => get(pai, 'VL_TOT_REC'))).toEqual(['12,34']);
   expect(listar(e, 'M410')).toEqual([manual]);
   expect(listar(e, 'M800')).toEqual([]);
+});
+
+it('atualiza o 0900 junto com a apuração e preserva integralmente quando o F100 é incerto', () => {
+  const valores = Object.fromEntries(BLOCOS_0900.map((b) => [b, { total: '0', demais: '' }])) as Valores0900;
+  const e = escrituracao({ notas: [nota('1', '1', item('01', '10000', '5102'))] });
+  const abertura = listar(e, '0001')[0];
+  const composicao = r('0900', prepararValores0900(valores));
+  inserirFilho(abertura, composicao);
+  const [feito] = recalcular([e], cfgP(), { todas: true });
+  expect(feito.apuracao?.recalculada).toBe(true);
+  expect(get(composicao, 'REC_TOTAL_BLOCO_C')).toBe('10000');
+  expect(get(composicao, 'REC_TOTAL_PERIODO')).toBe('10000');
+  expect(() => prepararValores0900({ ...valores, F: { total: '10', demais: '20' } })).toThrow(/superam/);
+
+  const incerto = escrituracao({
+    notas: [nota('1', '1', item('01', '10000', '5102'))],
+    blocoF: [r('F100', { IND_OPER: '1', VL_OPER: '100', CST_PIS: '01', CST_COFINS: '01',
+      ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6', VL_BC_PIS: '100', VL_BC_COFINS: '100' })],
+  });
+  const mantido = r('0900', prepararValores0900({ ...valores, F: { total: '90', demais: '20' } }));
+  inserirFilho(listar(incerto, '0001')[0], mantido);
+  const original = [...mantido.campos];
+  const [relatorio] = recalcular([incerto], cfgP(), { todas: true });
+  expect(relatorio.apuracao?.recalculada).toBe(true);
+  expect(relatorio.avisos.some((a) => a.codigo === 'RECEITA_0900_PENDENTE' && a.mensagem.includes('F100'))).toBe(true);
+  expect(mantido.campos).toEqual(original);
 });
