@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 139;
+export const VERSAO_TOUR = 140;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -57,7 +57,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'tipo-linha',
     titulo: '2. Escolher o tipo de linha',
     texto:
-      'Na **Árvore fiscal**, escolha o registro e use **Importar planilha própria**. **Salvar e reavaliar** atualiza a prévia. Mapeie os processos na linha do documento. O F120 arredonda encargo e bases. No C170, o Excel e o SPED Fiscal deixam em branco as bases e alíquotas por quantidade zeradas.',
+      'Na **Árvore fiscal**, escolha o registro e use **Importar planilha própria**. **Salvar e reavaliar** atualiza a prévia. A planilha aceita valores como 1.116,54 e 1,116.54. No C170, o Excel e o SPED Fiscal deixam em branco as bases e alíquotas por quantidade zeradas.',
     tela: 'documentos',
     ancoras: ['tipo-linha'],
     secaoManual: 'grades',
@@ -211,6 +211,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  140: { resumo: 'A planilha própria interpreta valores nos formatos brasileiro e americano.', passos: ['tipo-linha'] },
   139: { resumo: 'Inclua, edite e exclua receitas por CST e suas naturezas no Bloco M.', passos: ['receitas-nao-tributadas'] },
   138: { resumo: 'Edite ou inclua naturezas nos registros M410 e M810 com revisão do total.', passos: ['receitas-nao-tributadas'] },
   137: { resumo: 'O recálculo do Bloco M preserva os valores manuais de créditos de origem anterior.', passos: ['saldos-credores', 'recalcular'] },

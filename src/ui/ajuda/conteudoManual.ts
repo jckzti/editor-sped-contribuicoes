@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 159;
+export const VERSAO_MANUAL = 160;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -554,6 +554,7 @@ export const SECOES: Secao[] = [
       p('Em **Energia (C500)**, **Importar do SPED Fiscal** traz contas de entrada (C500), conferindo duplicidade pela chave ou pelos dados da conta e do fornecedor. A grade mostra a origem. Preencha PIS (C501) e Cofins (C505) para liberar o recálculo. O Excel lista as contas incluídas e os complementos pendentes.'),
       p('Na grade **Fretes (D100)**, **Importar do SPED Fiscal** traz CT-e e CT-e OS contratados (D100), conferindo duplicidade pela chave. O D190 do TXT não fornece os campos de crédito do D101 e D105. As linhas de PIS e Cofins ficam disponíveis para preencher na grade, e o recálculo aguarda a classificação. O Excel lista os fretes incluídos e as pendências.'),
       p('O PIS ou a Cofins incompletos podem ser importados com os campos em branco. Complete os dados tributários antes de recalcular. Ao confirmar, o Excel lista as notas C100 e os itens C170 incluídos e suas pendências. A coluna **Origem** indica o fluxo que incluiu o registro.'),
+      p('Na planilha própria, valores com separadores de milhar e decimal nos formatos brasileiro e americano são equivalentes. Por exemplo, 1.116,54 e 1,116.54 são importados como 1116,54.'),
       p('Em **Itens de Nota (C170)**, use **Importar planilha própria** com uma linha por item. Na barra logo acima da tabela, clique em **Mapear automaticamente**, depois do botão **Excluir**, para preencher as correspondências encontradas nos cabeçalhos. O editor reconhece variações do nome técnico, como c_mod e c_cod_mod para COD_MOD e i_num_item para NUM_ITEM do C170, quando a correspondência é única. Os vínculos já escolhidos são preservados. Confira e ajuste o mapeamento, inclusive os campos que ficaram sem vínculo. Informe CNPJ do estabelecimento, período em AAAA-MM ou DD/MM/AAAA e NUM_ITEM. Na data completa, o editor usa apenas o mês e o ano. Se houver CNPJ de outra raiz na coluna do estabelecimento, o editor rejeita a planilha inteira. Identifique a nota pela chave de acesso de 44 dígitos em texto ou, se ela não tiver chave, por operação, emissão, modelo, série, número e código de participante. A série só pode ficar vazia se a nota não tiver série.'),
       p('Em **Importar planilha própria**, clique em **Salvar** no rodapé, informe um nome e confirme. Você pode guardar os vínculos sem importar o arquivo. Em outra planilha, use **Escolher mapeamentos salvos**. O editor recupera as colunas pelo título, mesmo em outra ordem, e avisa quando algum vínculo não puder ser recuperado. Selecione um mapeamento e use **Editar** para ajustar os vínculos. Use **Salvar** para confirmar as mudanças ou editar o nome. **Excluir** pede confirmação e remove o mapeamento nomeado. A opção de lembrar os vínculos pelo formato da planilha continua disponível. Os mapeamentos ficam neste navegador.'),
       p('Na planilha própria de C100 e C170, o Editor identifica automaticamente se cada linha propõe inclusão ou alteração. Confira o resultado na prévia.'),

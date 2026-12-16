@@ -397,3 +397,19 @@ it('grava zeros por quantidade do C170 em branco na inclusão e na edição', ()
   desfazer();
   expect(campos.map((c) => get(original, c))).toEqual(['1', '1', '1', '1']);
 });
+
+it.each(['1,116.54', '1.116,54'])('importa %s como 1116,54 no C100 e C170', (valor) => {
+  const e = destino();
+  const previa = preparar(e, [linha('1', '1', 'Alterar', valor, valor)]);
+  expect(previa.pendencias).toBe(0);
+  previa.aplicar();
+  expect(get(listar(e, 'C100')[0], 'VL_DOC')).toBe('1116,54');
+  expect(get(listar(e, 'C170')[0], 'VL_ITEM')).toBe('1116,54');
+  desfazer();
+});
+
+it('converte o formato americano antes do arredondamento e preserva códigos textuais', () => {
+  expect(formatoPlanilha('D100.VL_DOC', '1,116.54')).toBe('1116,54');
+  expect(formatoPlanilha('D100.VL_DOC', '1,116.545')).toBe('1116,55');
+  expect(formatoPlanilha('C170.COD_ITEM', '1,116.54')).toBe('1,116.54');
+});
