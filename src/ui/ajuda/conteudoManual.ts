@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 165;
+export const VERSAO_MANUAL = 166;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -645,7 +645,7 @@ export const SECOES: Secao[] = [
       sub('Ler o antes e o depois'),
       lista(
         'Escolha **PIS/Pasep** ou **COFINS** no alto.',
-        'Os cartões mostram os valores do mês selecionado: Crédito disponível, **Débito Apurado**, valores **A recolher** e Saldo credor, com a diferença para o arquivo original.',
+        'Os cartões mostram os valores do mês selecionado: Crédito disponível, **Débito Apurado**, valores **A recolher**, **Créditos descontados de meses anteriores**, **Saldo Credor do Mês** e **Saldo Credor Total**. Os descontos anteriores vêm do Bloco M. O saldo total soma os saldos finais dos registros 1100 (PIS/Pasep) ou 1500 (Cofins) na escrituração selecionada, incluindo o próprio mês quando escriturado.',
         'A tabela mensal e o Excel apresentam o **Débito** e sua variação. Na tabela, o verde indica mais crédito, menos débito ou menos a recolher. O vermelho sinaliza a variação contrária. Use **detalhar** para ver créditos e débitos por tipo.',
         '"Antes" é sempre o arquivo como veio, não o último recálculo.',
       ),

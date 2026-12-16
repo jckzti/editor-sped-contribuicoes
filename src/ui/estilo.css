@@ -716,6 +716,13 @@ button:focus-visible {
   gap: 2px;
 }
 
+.resumo-mensal-apuracao .cartao {
+  flex: 1 1 148px;
+  min-width: min(100%, 148px);
+}
+.resumo-mensal-apuracao .cartao .rotulo { min-height: 2.5em; line-height: 1.25; }
+.cartao.saldo-credor-total { border-color: var(--destaque); }
+
 .cartao.destaque {
   border-color: var(--destaque);
   background: var(--destaque-fraco);

@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 145;
+export const VERSAO_TOUR = 146;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -139,7 +139,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'antes-depois',
     titulo: '10. Ler o antes e o depois',
     texto:
-      'Selecione o mês e alterne entre PIS/Pasep e Cofins. Use **Rolar para baixo** se necessário. Clique na variação para comparar com a apuração original. Em **Débito por tipo**, confira os créditos descontados e o saldo a recolher. **Exportar Excel** inclui todos os meses.',
+      'Selecione o mês e alterne entre PIS/Pasep e Cofins. Use **Rolar para baixo** se necessário. Clique na variação para comparar com a apuração original. Confira os saldos do mês e total nos cartões e os descontos no **Débito por tipo**. **Exportar Excel** inclui todos os meses.',
     tela: 'apuracao',
     ancoras: ['apuracao-quadro'],
     secaoManual: 'apuracao',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  146: { resumo: 'O resumo da apuração mostra créditos descontados de meses anteriores e os saldos credores do mês e total.', passos: ['antes-depois'] },
   145: { resumo: 'Débito por tipo mostra os créditos descontados e o saldo a recolher.', passos: ['antes-depois'] },
   144: { resumo: 'Cadastros permite editar a composição das receitas por bloco no Registro 0900.', passos: ['cadastros'] },
   143: { resumo: 'Cadastros apresenta Dados da Empresa (0000) e Dados Contabilista (0100).', passos: ['cadastros'] },
