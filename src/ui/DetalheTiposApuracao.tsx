@@ -66,8 +66,8 @@ function LancarAjuste({ e, pai, contexto, existente, excluir, fechar, confirmar 
   </Dialogo>;
 }
 
-export function DetalheTiposApuracao({ e, tributo, mudou }: {
-  e: Escrituracao; tributo: 'pis' | 'cofins'; mudou: () => void;
+export function DetalheTiposApuracao({ e, abertas = [e], tributo, mudou }: {
+  e: Escrituracao; abertas?: Escrituracao[]; tributo: 'pis' | 'cofins'; mudou: () => void;
 }) {
   const t = tributo === 'pis' ? PIS : COFINS;
   const [importando, setImportando] = useState(false);
@@ -125,8 +125,8 @@ export function DetalheTiposApuracao({ e, tributo, mudou }: {
   return <div className="detalhe-grade" data-tour="ajustes-bloco-m">
     {quadro(true)}
     {quadro(false)}
-    <div className="barra-secao"><span className="espaco" /><button type="button" onClick={() => setImportando(true)}>Importar planilha própria</button></div>
-    {importando && createPortal(<ImportarPlanilhaAjustes e={e} tributo={tributo} mudou={mudou} fechar={() => setImportando(false)} />, document.body)}
+    <div className="barra-secao"><span className="espaco" /><button type="button" onClick={() => setImportando(true)}>Importar Ajustes</button></div>
+    {importando && createPortal(<ImportarPlanilhaAjustes e={e} abertas={abertas} tributo={tributo} mudou={mudou} fechar={() => setImportando(false)} />, document.body)}
     {alvo && createPortal(edicao ? <LancarAjuste e={e} pai={alvo} contexto={contexto(alvo)}
       existente={edicao.registro} excluir={edicao.excluir} fechar={() => setEdicao(undefined)}
       confirmar={() => { setEdicao(undefined); mudou(); }} />
