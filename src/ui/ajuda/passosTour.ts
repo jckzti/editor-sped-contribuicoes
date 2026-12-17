@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 155;
+export const VERSAO_TOUR = 156;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,7 +147,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. Revise antes de gravar. O total é automático. **Recalcular 0111** propõe a receita dos documentos e exclui transferências. Confirme para gravar o 0111. Recalcule o Bloco M na aba Apuração.',
+    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. O total é automático. **Recalcular 0111** propõe a receita dos documentos e exclui transferências e baixas de estoque 5.927. Confirme para gravar o 0111. Recalcule o Bloco M na aba Apuração.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  156: { resumo: 'Recalcular 0111 exclui a baixa de estoque no CFOP 5.927.', passos: ['rateio'] },
   155: { resumo: 'Análise Unidades permite revisar e copiar cadastros 0190 faltantes.', passos: ['cadastros'] },
   154: { resumo: 'Análise Participantes permite revisar e copiar cadastros 0150 faltantes.', passos: ['cadastros'] },
   153: { resumo: 'Análise Itens permite revisar e copiar cadastros 0200 faltantes.', passos: ['cadastros'] },
