@@ -28,6 +28,10 @@ it('desconsidera transferências e soma as vendas e os serviços do mês', () =>
   expect(calcularReceitas0111(e, false)).toEqual(['200', '0', '0', '0']);
 });
 
+it('exclui a baixa de estoque 5927 e mantém as vendas e os serviços na proposta', () => {
+  expect(calcularReceitas0111(escrituracao(['5927']), false)).toEqual(['200', '0', '0', '0']);
+});
+
 it('mantém a conferência para CFOP de saída sem classificação segura', () => {
   expect(() => calcularReceitas0111(escrituracao(['5949']), false)).toThrow(/C100 70.*5949/);
 });
