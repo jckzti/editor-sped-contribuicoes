@@ -4,7 +4,7 @@ import { centavos } from '../core/dec';
 import { filhosDe, get, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { Dialogo } from './Dialogo';
 import { cstReceita, excluirReceita, gravarDetalheReceita, gravarPrincipal, prepararDetalheReceita,
-  prepararPrincipal, totalAposExclusao } from './editarReceitaNaoTributada';
+  prepararPrincipal, totalAposExclusao, prepararAtualizacaoReceitas, gravarAtualizacaoReceitas } from './editarReceitaNaoTributada';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
 import catalogo from './naturezasReceita.json';
 
@@ -138,6 +138,8 @@ export function TelaReceitasNaoTributadas({ escrituracoes, versao, mudou }: { es
   const [selecionado, setSelecionado] = useState<Registro>();
   const [alvo, setAlvo] = useState<Alvo>();
   const [status, setStatus] = useState('');
+  const [previa, setPrevia] = useState<ReturnType<typeof prepararAtualizacaoReceitas>>();
+  const [erroAtualizacao, setErroAtualizacao] = useState('');
   const ordenadas = [...escrituracoes].sort((a, b) => a.periodo.localeCompare(b.periodo) || a.cnpj.localeCompare(b.cnpj));
   const e = ordenadas.find((m) => m.id === escolha) ?? ordenadas.at(-1);
   if (!e) return <p className="fraco">Nenhum mês aberto.</p>;
@@ -149,7 +151,7 @@ export function TelaReceitasNaoTributadas({ escrituracoes, versao, mudou }: { es
   const detalhes = pai ? filhosDe(pai, tipoFilho) : [];
   const total = detalhes.reduce((soma, f) => soma + centavos(get(f, 'VL_REC')), 0);
   const diferenca = pai ? centavos(get(pai, 'VL_TOT_REC')) - total : 0;
-  const limpar = () => { setSelecionado(undefined); setAlvo(undefined); setStatus(''); };
+  const limpar = () => { setSelecionado(undefined); setAlvo(undefined); setPrevia(undefined); setStatus(''); };
   return <div className="apuracao receita-nt">
     <div className="barra-secao envolve">
       <label>Período <select value={e.id} onChange={(ev) => { setEscolha(ev.currentTarget.value); limpar(); }}>
@@ -160,7 +162,36 @@ export function TelaReceitasNaoTributadas({ escrituracoes, versao, mudou }: { es
       <label>Contribuição <select value={reg} onChange={(ev) => { setReg(ev.currentTarget.value === 'M400' ? 'M400' : 'M800'); limpar(); }}>
         <option value="M400">PIS/Pasep · M400 e M410</option><option value="M800">Cofins · M800 e M810</option>
       </select></label>
+      <span className="espaco" />
+      <button type="button" className="primario" onClick={() => { setErroAtualizacao(''); setPrevia(prepararAtualizacaoReceitas(e, reg)); }}>Atualizar</button>
     </div>
+    {previa && <Dialogo titulo="Revisar atualização da receita bruta" tamanho="largo"
+      subtitulo={periodoLegivel(e.periodo) + ' · ' + cnpjLegivel(e.cnpj) + ' · ' + reg}
+      aoFechar={() => setPrevia(undefined)} rodape={<>
+        <button type="button" onClick={() => setPrevia(undefined)}>Cancelar</button>
+        <button type="button" className="primario" disabled={!previa.some((l) => !l.pendencia && l.atual !== l.novo)}
+          onClick={() => {
+            try {
+              const quantidade = gravarAtualizacaoReceitas(e, reg, previa);
+              setPrevia(undefined);
+              setStatus(quantidade + ' registro(s) atualizado(s).');
+              if (quantidade) mudou();
+            } catch (ex) { setErroAtualizacao((ex as Error).message); }
+          }}>Confirmar atualização</button>
+      </>}>
+      <p>Somatório dos documentos pelo CST de {reg === 'M400' ? 'PIS/Pasep' : 'Cofins'}.</p>
+      {erroAtualizacao && <p role="alert" className="aviso erro">{erroAtualizacao}</p>}
+      {previa.length ? <div className="tabela-rolagem"><table className="tabela compacta">
+        <thead><tr><th>CST</th><th className="num">Valor atual (R$)</th><th className="num">Novo valor (R$)</th><th className="num">Diferença (R$)</th><th>Situação</th></tr></thead>
+        <tbody>{previa.map((l) => <tr key={l.cst}>
+          <th scope="row">{l.cst} · {CSTS[l.cst] ?? 'CST escriturado'}</th>
+          <td className="num">{brl(l.atual)}</td><td className="num">{l.novo === undefined ? '—' : brl(l.novo)}</td>
+          <td className="num">{l.novo === undefined ? '—' : (l.novo > l.atual ? '+' : '') + brl(l.novo - l.atual)}</td>
+          <td>{l.pendencia ? 'Pendência · ' + l.pendencia : l.atual === l.novo ? 'Sem alteração' : 'Apto para atualizar'}
+            {!l.pendencia && l.totalNaturezas !== l.novo && <div className="fraco">Confira o total das naturezas ({brl(l.totalNaturezas ?? 0)}).</div>}</td>
+        </tr>)}</tbody>
+      </table></div> : <p>Nenhum CST disponível para atualização neste período.</p>}
+    </Dialogo>}
     <section className="receita-nt-painel">
       <div className="barra-secao envolve"><h3>Receitas por CST · {reg}</h3>
         <button type="button" className="primario" onClick={() => setAlvo({})}>Incluir registro</button></div>
