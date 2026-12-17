@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 156;
+export const VERSAO_TOUR = 157;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -163,7 +163,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'receitas-nao-tributadas',
     titulo: 'Consultar receitas não tributadas',
-    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Use **Incluir registro**, **Editar** ou **Excluir** no M400 ou M800. Abra o CST para manter as naturezas do M410 ou M810. No formulário, selecione a **Conta contábil** pelo código ou nome no 0500.',
+    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Use **Incluir registro**, **Editar** ou **Excluir** no M400 ou M800. Abra o CST para manter as naturezas do M410 ou M810. Use **Atualizar** para revisar e gravar a soma dos documentos por CST.',
     tela: 'apuracao',
     ancoras: ['receitas-nao-tributadas'],
     secaoManual: 'apuracao-natureza',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  157: { resumo: 'Receitas Não Tributadas permite revisar e atualizar o total por CST a partir dos documentos.', passos: ['receitas-nao-tributadas'] },
   156: { resumo: 'Recalcular 0111 exclui a baixa de estoque no CFOP 5.927.', passos: ['rateio'] },
   155: { resumo: 'Análise Unidades permite revisar e copiar cadastros 0190 faltantes.', passos: ['cadastros'] },
   154: { resumo: 'Análise Participantes permite revisar e copiar cadastros 0150 faltantes.', passos: ['cadastros'] },

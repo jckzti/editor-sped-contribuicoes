@@ -1,4 +1,6 @@
-import { deEscala, paraEscala } from '../core/dec';
+import { extrairFontes } from '../core/apuracao/fontes';
+import { COFINS, PIS } from '../core/apuracao/tributos';
+import { centavos, deEscala, paraEscala } from '../core/dec';
 import { filhosDe, get, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { normalizarCampo } from '../core/edicao';
 import { alterar, inserir, registrarAcao, remover } from '../core/mutacao';
@@ -105,6 +107,52 @@ export function gravarPrincipal(e: Escrituracao, reg: 'M400' | 'M800', pai: Regi
       inserir(e, bloco, novoRegistro(reg, campos));
     }
     marcarCst(e, reg, cst);
+  });
+}
+
+export function prepararAtualizacaoReceitas(e: Escrituracao, reg: 'M400' | 'M800') {
+  const tributo = reg === 'M400' ? PIS : COFINS;
+  const receitas = new Map<string, number>();
+  for (const op of extrairFontes(e, tributo, {}).receitas) {
+    if (!['04', '05', '06', '07', '08', '09'].includes(op.cst) || (op.cst === '05' && op.aliq !== 0n)) continue;
+    if (op.doc && ['A100', 'C100'].includes(op.doc.reg) && get(op.doc, 'IND_OPER') !== '1') continue;
+    if (op.origem === 'F100' && !['1', '2'].includes(get(op.reg, 'IND_OPER'))) continue;
+    receitas.set(op.cst, (receitas.get(op.cst) ?? 0) + op.receita);
+  }
+  const pais = new Map<string, Registro[]>();
+  for (const pai of listar(e, reg)) {
+    const cst = get(pai, cstReceita(reg));
+    pais.set(cst, [...(pais.get(cst) ?? []), pai]);
+  }
+  return [...new Set([...pais.keys(), ...receitas.keys()])].sort().map((cst) => {
+    const registros = pais.get(cst) ?? [];
+    const pai = registros.length === 1 ? registros[0] : undefined;
+    const atual = registros.reduce((soma, r) => soma + centavos(get(r, 'VL_TOT_REC')), 0);
+    const novo = receitas.get(cst);
+    const pendencia = registros.length > 1 ? 'Mais de um registro para o CST.' : !pai ? 'Cadastre o registro principal para este CST.'
+      : novo === undefined ? 'Nenhuma receita identificada nos documentos para este CST.'
+      : !Number.isSafeInteger(novo) || novo <= 0 ? 'Total dos documentos inválido para atualização.' : '';
+    const totalNaturezas = pai ? filhosDe(pai, filhoReceita(reg)).reduce((soma, r) => soma + centavos(get(r, 'VL_REC')), 0) : undefined;
+    return { cst, pai, atual, novo, pendencia, totalNaturezas };
+  });
+}
+
+export function gravarAtualizacaoReceitas(e: Escrituracao, reg: 'M400' | 'M800', previa: ReturnType<typeof prepararAtualizacaoReceitas>) {
+  const atual = prepararAtualizacaoReceitas(e, reg);
+  if (atual.length !== previa.length || atual.some((l, i) => {
+    const p = previa[i];
+    return l.pai !== p.pai || l.cst !== p.cst || l.atual !== p.atual || l.novo !== p.novo
+      || l.pendencia !== p.pendencia || l.totalNaturezas !== p.totalNaturezas;
+  })) throw new Error('Os dados mudaram. Abra novamente a atualização e confira os valores.');
+  return executar('Atualizar receita bruta por CST', () => {
+    let alterados = 0;
+    for (const { pai, atual: antes, novo, cst, pendencia } of atual) {
+      if (!pai || pendencia || novo === undefined || antes === novo) continue;
+      alterar(e, pai, 'VL_TOT_REC', deEscala(BigInt(novo), 2));
+      marcarCst(e, reg, cst);
+      alterados++;
+    }
+    return alterados;
   });
 }
 
