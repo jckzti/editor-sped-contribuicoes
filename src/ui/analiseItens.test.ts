@@ -62,3 +62,25 @@ it('analisa o 0150 por estabelecimento e copia somente o participante escolhido'
   expect(get(indices(e).estabs.get(e.cnpj)!.part.get('P0045')!, 'NOME')).toBe('Fornecedor anterior');
   expect(analisarItens([e, filial], fontesItens(anterior, '0150'), '0150')).toEqual([]);
 });
+
+it('encontra unidades usadas nos documentos e no 0200 e copia apenas a origem confirmada', () => {
+  const e = montar('202601', '11111111000111');
+  const filial = montar('202601', '11111111000211');
+  const anterior = montar('202512', e.cnpj);
+  inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { UNID: 'CX' }));
+  const produto = novoRegistro('0200', { COD_ITEM: 'P1', UNID_INV: 'KG' });
+  delete produto.estado;
+  inserirFilho(listar(e, '0140')[0], produto);
+  inserirFilho(listar(filial, '0140')[0], novoRegistro('0190', { UNID: 'CX', DESCR: 'Caixa de 12 unidades' }));
+  inserirFilho(listar(anterior, '0140')[0], novoRegistro('0190', { UNID: 'CX', DESCR: 'Caixa de 24 unidades' }));
+  const fontes = fontesItens(anterior, '0190');
+  const pendencias = analisarItens([e, filial], fontes, '0190');
+  expect(pendencias.map((p) => p.codigo)).toEqual(['KG', 'CX']);
+  expect(pendencias[0].origens).toEqual([]);
+  const pendencia = pendencias[1];
+  expect(pendencia.origens).toHaveLength(2);
+  expect(listar(e, '0190')).toHaveLength(0);
+  expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(1);
+  expect(listar(e, '0190').map((r) => [get(r, 'UNID'), get(r, 'DESCR')])).toEqual([['CX', 'Caixa de 24 unidades']]);
+  expect(analisarItens([e, filial], fontes, '0190').map((p) => p.codigo)).toEqual(['KG']);
+});
