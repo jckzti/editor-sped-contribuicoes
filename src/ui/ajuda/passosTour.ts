@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 149;
+export const VERSAO_TOUR = 150;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -163,7 +163,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'receitas-nao-tributadas',
     titulo: 'Consultar receitas não tributadas',
-    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Use **Incluir registro**, **Editar** ou **Excluir** no M400 ou M800. Abra o CST para manter as naturezas do M410 ou M810. Os valores aparecem na tela após o recálculo.',
+    texto: 'Em **Receitas Não Tributadas**, escolha o mês para consultar M400 e M800 por CST. Use **Incluir registro**, **Editar** ou **Excluir** no M400 ou M800. Abra o CST para manter as naturezas do M410 ou M810. No formulário, selecione a **Conta contábil** pelo código ou nome no 0500.',
     tela: 'apuracao',
     ancoras: ['receitas-nao-tributadas'],
     secaoManual: 'apuracao-natureza',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  150: { resumo: 'Receitas Não Tributadas permite selecionar a conta contábil no 0500 da escrituração.', passos: ['receitas-nao-tributadas'] },
   149: { resumo: 'Recalcular 0111 desconsidera transferências como o CFOP 5.151.', passos: ['rateio'] },
   148: { resumo: 'O formulário de saldo credor mostra o desconto do próprio mês na linha do mês da escrituração.', passos: ['saldos-credores'] },
   147: { resumo: 'Critérios da apuração permite ordenar os tipos de crédito dentro de cada conjunto.', passos: ['criterios'] },

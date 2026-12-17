@@ -1531,6 +1531,8 @@ fieldset.criterio p {
 .receita-nt-painel .tabela .num { white-space: nowrap; }
 .receita-nt-painel tfoot { background: var(--fundo); font-weight: 700; }
 .receita-nt-campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; margin-top: .75rem; }
+.receita-nt-conta { display: grid; gap: .3rem; min-width: 0; }
+.receita-nt-conta button { overflow-wrap: anywhere; text-align: left; }
 .receita-nt-campos select, .receita-nt-campos input { width: 100%; min-width: 0; }
 .receita-nt-campos input { text-align: right; }
 .receita-nt-acoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .625rem; margin-top: .75rem; }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { indices } from '../core/cadastros';
 import { centavos } from '../core/dec';
 import { filhosDe, get, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { Dialogo } from './Dialogo';
@@ -16,6 +17,37 @@ const moeda = (v: string) => brl(centavos(v));
 type Principal = 'M400' | 'M800';
 type Alvo = { pai?: Registro; detalhe?: Registro; filho?: boolean; excluir?: boolean };
 
+export function buscarContasReceita(e: Escrituracao, busca: string) {
+  const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+  const termo = normalizar(busca.trim());
+  return [...indices(e).contas].filter(([codigo, registro]) => codigo.trim()
+    && (normalizar(codigo).includes(termo) || normalizar(get(registro, 'NOME_CTA')).includes(termo)));
+}
+
+function SelecionarContaReceita({ e, atual, escolher, fechar }: {
+  e: Escrituracao; atual: string; escolher: (codigo: string) => void; fechar: () => void;
+}) {
+  const [busca, setBusca] = useState('');
+  const contas = buscarContasReceita(e, busca);
+  return <Dialogo titulo="Selecionar conta contábil (0500)" subtitulo={periodoLegivel(e.periodo) + ' · ' + cnpjLegivel(e.cnpj)}
+    aoFechar={fechar} rodape={<>
+      <button type="button" onClick={fechar}>Cancelar</button>
+      {atual && <button type="button" onClick={() => escolher('')}>Limpar seleção</button>}
+    </>}>
+    <label className="participantes-busca">Buscar por código ou nome
+      <input type="search" value={busca} onChange={(ev) => setBusca(ev.currentTarget.value)} />
+    </label>
+    {contas.length ? <div className="participantes-lista">
+      <table><thead><tr><th>Código</th><th>Nome da conta</th><th>Ação</th></tr></thead>
+        <tbody>{contas.map(([codigo, registro]) => <tr key={codigo}>
+          <th scope="row">{codigo}</th><td>{get(registro, 'NOME_CTA')}</td>
+          <td><button type="button" aria-label={'Selecionar conta ' + codigo} onClick={() => escolher(codigo)}>{codigo === atual ? 'Selecionada' : 'Selecionar'}</button></td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p role="status">Nenhuma conta encontrada nesta escrituração.</p>}
+  </Dialogo>;
+}
+
 function EditarReceita({ e, reg, alvo, fechar, confirmou }: {
   e: Escrituracao; reg: Principal; alvo: Alvo; fechar: () => void; confirmou: (registro?: Registro) => void;
 }) {
@@ -30,6 +62,7 @@ function EditarReceita({ e, reg, alvo, fechar, confirmou }: {
   const [codigo, setCodigo] = useState(valorAtual(campoCodigo));
   const [valor, setValor] = useState(registro ? moeda(valorAtual(campoValor)) : '');
   const [conta, setConta] = useState(valorAtual('COD_CTA'));
+  const [selecionandoConta, setSelecionandoConta] = useState(false);
   const [descricao, setDescricao] = useState(valorAtual('DESC_COMPL'));
   const [revisao, setRevisao] = useState<string[][]>();
   const [erro, setErro] = useState('');
@@ -62,6 +95,10 @@ function EditarReceita({ e, reg, alvo, fechar, confirmou }: {
     } catch (ex) { setErro((ex as Error).message); }
   };
 
+  if (selecionandoConta) return <SelecionarContaReceita e={e} atual={conta}
+    fechar={() => setSelecionandoConta(false)} escolher={(codigoConta) => { setConta(codigoConta); setSelecionandoConta(false); }} />;
+
+  const nomeConta = conta ? indices(e).contas.get(conta) : undefined;
   return <Dialogo titulo={titulo} aoFechar={fechar} rodape={<>
     <button type="button" onClick={revisao ? () => setRevisao(undefined) : fechar}>{revisao ? 'Voltar' : 'Cancelar'}</button>
     <button type="button" className="primario" onClick={processar}>
@@ -82,7 +119,13 @@ function EditarReceita({ e, reg, alvo, fechar, confirmou }: {
         {Object.entries(opcoes).map(([id, nome]) => <option key={id} value={id}>{id} · {nome}</option>)}
       </select></label>
       <label>{nomeValor}<input inputMode="decimal" value={valor} onChange={(ev) => setValor(ev.currentTarget.value)} /></label>
-      <label>Conta contábil<input value={conta} onChange={(ev) => setConta(ev.currentTarget.value)} /></label>
+      <div className="receita-nt-conta">
+        <span id="rotulo-conta-receita">Conta contábil</span>
+        <button type="button" aria-haspopup="dialog" aria-labelledby="rotulo-conta-receita conta-receita"
+          onClick={() => setSelecionandoConta(true)}>
+          <span id="conta-receita">{conta ? [conta, nomeConta && get(nomeConta, 'NOME_CTA')].filter(Boolean).join(' · ') : 'Selecionar conta'}</span>
+        </button>
+      </div>
       <label>Descrição complementar<input value={descricao} onChange={(ev) => setDescricao(ev.currentTarget.value)} /></label>
     </div>}
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
