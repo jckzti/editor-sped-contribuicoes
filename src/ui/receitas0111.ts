@@ -11,6 +11,9 @@ const NAO_TRIBUTADOS = new Set(['04', '06', '07', '08', '09']);
 // CFOPs inequívocos de venda. Demais saídas exigem conferência da natureza da receita.
 const VENDAS = /^(?:[56](?:10[1-6]|109|110|40[1-5])|710[12])$/;
 
+// Saídas em transferência, inclusive para depósito, sem venda.
+const TRANSFERENCIAS = /^[56](?:15[1-356]|40[89]|55[27]|65[89])$/;
+
 const DEVOLUCOES_COMPRA = new Set([
   ...Object.entries(catalogoCfop.codigos).filter(([, descricao]) => /^Devolução de compras?\b/.test(descricao)).map(([cfop]) => cfop),
   // Ativo imobilizado e uso ou consumo com substituição tributária.
@@ -34,7 +37,7 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
       }
       for (const item of filhos) {
         const cfop = filho === 'C170' ? get(item, 'CFOP') : '';
-        if (DEVOLUCOES_COMPRA.has(cfop)) continue;
+        if (DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop)) continue;
         if (filho === 'C170' && !VENDAS.test(cfop)) throw falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
         const grupo = grupoReceita(item, cfop, misto, diferenciadasPis, diferenciadasCofins);
         if (grupo === undefined) throw falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
