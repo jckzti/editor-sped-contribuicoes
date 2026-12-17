@@ -6,6 +6,7 @@ import { COFINS, PIS } from '../core/apuracao/tributos';
 import { filhosDe, get, listar, type Escrituracao, type Registro } from '../core/modelo';
 import { detalharAjustes, gravarAjuste, prepararAjuste, registroDoAjuste } from './ajustesBlocoM';
 import { Dialogo } from './Dialogo';
+import { ImportarPlanilhaAjustes } from './ImportarPlanilhaAjustes';
 import { codigosAjusteBlocoM } from './codigosAjusteBlocoM';
 import { spedParaIso } from '../core/util';
 import { periodoLegivel } from './formato';
@@ -69,6 +70,7 @@ export function DetalheTiposApuracao({ e, tributo, mudou }: {
   e: Escrituracao; tributo: 'pis' | 'cofins'; mudou: () => void;
 }) {
   const t = tributo === 'pis' ? PIS : COFINS;
+  const [importando, setImportando] = useState(false);
   const [alvo, setAlvo] = useState<Registro>();
   const [edicao, setEdicao] = useState<{ registro?: Registro; excluir?: boolean }>();
   const valor = (r: Registro, campo: string) => centavos(get(r, campo));
@@ -123,6 +125,8 @@ export function DetalheTiposApuracao({ e, tributo, mudou }: {
   return <div className="detalhe-grade" data-tour="ajustes-bloco-m">
     {quadro(true)}
     {quadro(false)}
+    <div className="barra-secao"><span className="espaco" /><button type="button" onClick={() => setImportando(true)}>Importar planilha própria</button></div>
+    {importando && createPortal(<ImportarPlanilhaAjustes e={e} tributo={tributo} mudou={mudou} fechar={() => setImportando(false)} />, document.body)}
     {alvo && createPortal(edicao ? <LancarAjuste e={e} pai={alvo} contexto={contexto(alvo)}
       existente={edicao.registro} excluir={edicao.excluir} fechar={() => setEdicao(undefined)}
       confirmar={() => { setEdicao(undefined); mudou(); }} />

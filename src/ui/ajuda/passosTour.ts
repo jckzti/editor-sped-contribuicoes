@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 150;
+export const VERSAO_TOUR = 151;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -139,7 +139,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'antes-depois',
     titulo: '10. Ler o antes e o depois',
     texto:
-      'Selecione o mês e alterne entre PIS/Pasep e Cofins. Use **Rolar para baixo** se necessário. Clique na variação para comparar com a apuração original. Confira os saldos do mês e total nos cartões e os descontos no **Débito por tipo**. **Exportar Excel** inclui todos os meses.',
+      'Selecione o mês e alterne entre PIS/Pasep e Cofins. Use **Rolar para baixo** se necessário. Clique na variação para comparar com a apuração original. Confira os saldos nos cartões. No detalhe do mês, use **Importar planilha própria** para os ajustes do Bloco M. **Exportar Excel** inclui todos os meses.',
     tela: 'apuracao',
     ancoras: ['apuracao-quadro'],
     secaoManual: 'apuracao',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  151: { resumo: 'Importe ajustes de crédito e débito do Bloco M por planilha própria.', passos: ['antes-depois'] },
   150: { resumo: 'Receitas Não Tributadas permite selecionar a conta contábil no 0500 da escrituração.', passos: ['receitas-nao-tributadas'] },
   149: { resumo: 'Recalcular 0111 desconsidera transferências como o CFOP 5.151.', passos: ['rateio'] },
   148: { resumo: 'O formulário de saldo credor mostra o desconto do próprio mês na linha do mês da escrituração.', passos: ['saldos-credores'] },
