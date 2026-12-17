@@ -284,7 +284,7 @@ export function ResumoCriterios({ escrituracoes, config, aoAlterar, titulo = 'Cr
       <div className="barra-secao">
         <strong>{titulo}</strong>
         <span className="espaco" />
-        {aoAlterar && <button onClick={aoAlterar}>alterar</button>}
+        {aoAlterar && <button onClick={() => aoAlterar()}>alterar</button>}
       </div>
       {empresas.map((g) => {
         const e = criteriosDe(config, g.cnpj);
