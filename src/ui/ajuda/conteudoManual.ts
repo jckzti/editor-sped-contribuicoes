@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 177;
+export const VERSAO_MANUAL = 178;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -462,6 +462,7 @@ export const SECOES: Secao[] = [
       p('Em **Cadastros → Composição Receita (0900)**, escolha a escrituração e use **Editar valores**. Informe a receita total e as demais receitas dos blocos A, C, D, F, I e 1. A receita bruta é a diferença. A revisão mostra as mudanças antes de gravar o 0900. Após o recálculo da apuração, o editor atualiza o 0900 existente quando identifica as fontes com segurança. Se a origem ou a classificação estiver incerta, o registro fica como estava e aparece um aviso para revisão.'),
       p('Em **Cadastros → Dados Contabilista (0100)**, escolha a escrituração e edite identificação, endereço e contato do contabilista. Nome, CPF e CRC são obrigatórios no leiaute. **Revisar alterações** compara os valores anteriores e novos. Após confirmar, os dados constam no Registro 0100 do TXT gerado. A gravação pode ser desfeita. A tela sinaliza quando a escrituração não contém um Registro 0100.'),
       p('Em **Cadastros → Dados da Empresa (0000)**, escolha a escrituração e edite os dados de identificação, período e classificação. **Natureza da pessoa jurídica** e **Indicador de atividade** são seletores com os códigos do leiaute. Use **Revisar alterações** para comparar os valores e **Confirmar gravação** para aplicar ao Registro 0000 do TXT gerado. A gravação pode ser desfeita.'),
+      p('Na árvore fiscal, **Cadastros** aparece antes de **Documentos**.'),
       p('Em **Unidades Medida (0190)**, use **Análise Unidades** para localizar códigos usados nos documentos ou como unidade de inventário no 0200 sem cadastro no período e estabelecimento. Confira a descrição e escolha a origem quando houver mais de uma. Confirme a cópia das unidades marcadas.'),
       p('Em **Participantes (0150)**, use **Análise Participantes** para localizar códigos usados sem cadastro no período e estabelecimento. Confira o nome e CPF ou CNPJ, escolha a origem em caso de múltiplos cadastros e confirme a cópia dos participantes marcados.'),
       p('Em **Produtos e serviços (0200)**, use **Análise Itens** para encontrar códigos usados nos documentos sem cadastro no período e estabelecimento. Escolha a origem quando houver mais de uma, marque os itens e confirme a cópia. Se faltar a unidade de inventário no destino, ela pode ser copiada do 0190 da origem junto com o item. Os cadastros sem origem ficam indicados para conferência.'),
