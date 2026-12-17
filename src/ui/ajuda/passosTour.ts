@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 148;
+export const VERSAO_TOUR = 149;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,7 +147,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. Revise antes de gravar. O total é automático. **Recalcular 0111** propõe valores dos documentos. Confirme para gravar o 0111. Recalcule o Bloco M na aba Apuração.',
+    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. Revise antes de gravar. O total é automático. **Recalcular 0111** propõe a receita dos documentos e exclui transferências. Confirme para gravar o 0111. Recalcule o Bloco M na aba Apuração.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  149: { resumo: 'Recalcular 0111 desconsidera transferências como o CFOP 5.151.', passos: ['rateio'] },
   148: { resumo: 'O formulário de saldo credor mostra o desconto do próprio mês na linha do mês da escrituração.', passos: ['saldos-credores'] },
   147: { resumo: 'Critérios da apuração permite ordenar os tipos de crédito dentro de cada conjunto.', passos: ['criterios'] },
   146: { resumo: 'O resumo da apuração mostra créditos descontados de meses anteriores e os saldos credores do mês e total.', passos: ['antes-depois'] },
