@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 152;
+export const VERSAO_TOUR = 153;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -112,7 +112,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'cadastros',
     titulo: 'À parte: cadastros',
-    texto: 'Em **Cadastros**, escolha a subaba. Em **Composição Receita (0900)**, revise e edite as receitas por bloco. O recálculo da apuração atualiza valores identificados com segurança e avisa quando o 0900 precisa de revisão manual.',
+    texto: 'Em **Cadastros**, escolha a subaba. Em **Composição Receita (0900)**, revise e edite as receitas por bloco. Em **Produtos e serviços (0200)**, **Análise Itens** mostra os códigos sem cadastro e permite confirmar a cópia.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  153: { resumo: 'Análise Itens permite revisar e copiar cadastros 0200 faltantes.', passos: ['cadastros'] },
   152: { resumo: 'A importação de ajustes permite mapear o período da escrituração.', passos: ['antes-depois'] },
   151: { resumo: 'Importe ajustes de crédito e débito do Bloco M por planilha própria.', passos: ['antes-depois'] },
   150: { resumo: 'Receitas Não Tributadas permite selecionar a conta contábil no 0500 da escrituração.', passos: ['receitas-nao-tributadas'] },

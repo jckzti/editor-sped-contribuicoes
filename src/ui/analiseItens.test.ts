@@ -1,0 +1,42 @@
+import { expect, it } from 'vitest';
+import { indices } from '../core/cadastros';
+import { get, inserirFilho, novoRegistro, type Escrituracao } from '../core/modelo';
+import { analisarItens, copiarItensConfirmados, fontesItens } from './analiseItens';
+
+function montar(periodo: string, estabelecimento: string, descricao?: string) {
+  const raiz = novoRegistro('0000');
+  const bloco0 = novoRegistro('0001');
+  const cadastro = novoRegistro('0140', { CNPJ: estabelecimento });
+  inserirFilho(raiz, bloco0);
+  inserirFilho(bloco0, cadastro);
+  const blocoC = novoRegistro('C001');
+  const c010 = novoRegistro('C010', { CNPJ: estabelecimento });
+  const nota = novoRegistro('C100');
+  inserirFilho(raiz, blocoC);
+  inserirFilho(blocoC, c010);
+  inserirFilho(c010, nota);
+  inserirFilho(nota, novoRegistro('C170', { COD_ITEM: '0000045' }));
+  inserirFilho(nota, novoRegistro('C170', { COD_ITEM: '0000045' }));
+  if (descricao) {
+    inserirFilho(cadastro, novoRegistro('0190', { UNID: 'KG', DESCR: 'Quilograma' }));
+    inserirFilho(cadastro, novoRegistro('0200', { COD_ITEM: '0000045', DESCR_ITEM: descricao, UNID_INV: 'KG', TIPO_ITEM: '00' }));
+  }
+  return { id: periodo + estabelecimento, periodo, cnpj: estabelecimento, raiz, avisos: [], alterada: false,
+    nomeArquivo: 'teste.txt', nome: 'Empresa teste', dtIni: '01012026', dtFim: '31012026', assinaturaRemovida: false, quebraLinha: '\n' } satisfies Escrituracao;
+}
+
+it('agrupa a falta por código e estabelecimento e só copia a origem autorizada', () => {
+  const e = montar('202601', '11111111000111');
+  const filial = montar('202601', '11111111000211', 'Produto da filial');
+  const anterior = montar('202512', e.cnpj, 'Produto do mês anterior');
+  const outra = montar('202512', '22222222000111', 'Produto de outra empresa');
+  const [pendencia] = analisarItens([e, filial], [...fontesItens(anterior), ...fontesItens(outra)]);
+  expect(pendencia.origens.map((f) => f.item.DESCR_ITEM)).toEqual(['Produto da filial', 'Produto do mês anterior']);
+  expect(indices(e).estabs.get(e.cnpj)?.item.size).toBe(0);
+  expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(1);
+  const destino = indices(e).estabs.get(e.cnpj)!;
+  expect(get(destino.item.get('0000045')!, 'DESCR_ITEM')).toBe('Produto do mês anterior');
+  expect(destino.unid.has('KG')).toBe(true);
+  expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(0);
+  expect(analisarItens([e, filial], fontesItens(anterior))).toEqual([]);
+});
