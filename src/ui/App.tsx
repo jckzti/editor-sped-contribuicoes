@@ -20,6 +20,7 @@ import { criteriosDe, criteriosPendentes, type EscolhasCriterios } from '../core
 import { cnpjsAlterados, textoCriteriosUsados } from './criterios';
 import { Carregar } from './Carregar';
 import { Biblioteca } from './Biblioteca';
+import { AnaliseItens } from './BotaoAnaliseItens';
 import { AnaliseContas } from './BotaoAnaliseContas';
 import { BotaoGerarSped } from './GerarSpedPeriodos';
 import { cnpjLegivel, inteiro, intervaloPeriodos, periodoLegivel, plural, ROTULO_TIPO } from './formato';
@@ -422,6 +423,7 @@ export function App() {
             <div className="titulo-escrituracao">
               <h1>{exibirCabecalhoRateio ? rotuloSubaba : ABAS.find((a) => a.id === aba)?.rotulo}</h1>
               {!exibirCabecalhoRateio && rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
+              {aba === 'cadastros' && tipoCadastro === 'produto' && <AnaliseItens escrituracoes={escrituracoes} mudou={s.mudou} />}
               {aba === 'cadastros' && tipoCadastro === 'conta' && <AnaliseContas escrituracoes={escrituracoes} mudou={s.mudou} />}
             </div>
           </header>}
