@@ -53,14 +53,9 @@ const fontesSemClassificacao = [
   ['F560', 'CST_COFINS'], ['I100', 'CST_PIS_COFINS'],
 ] as const;
 
-export function atualizar0900(e: Escrituracao, avisos: Aviso[]) {
+export function proporAtualizacao0900(e: Escrituracao) {
   const registros = listar(e, '0900');
-  if (!registros.length) return;
-  const manter = (motivo: string) => avisos.push({
-    nivel: 'alerta', codigo: 'RECEITA_0900_PENDENTE',
-    mensagem: 'Registro 0900 preservado. ' + motivo + ' Revise em Cadastros → Composição Receita (0900).',
-  });
-  if (registros.length !== 1) { manter('Há mais de um registro 0900.'); return; }
+  if (registros.length !== 1) return { motivo: registros.length ? 'Há mais de um registro 0900.' : 'Nenhum registro 0900 nesta escrituração.' };
   const [r] = registros;
   const pendencias = new Set<string>();
   const somas: Record<Bloco, bigint> = { A: 0n, C: 0n, D: 0n, F: 0n, I: 0n, '1': 0n };
@@ -104,13 +99,28 @@ export function atualizar0900(e: Escrituracao, avisos: Aviso[]) {
     if ((demais !== '' && !/^0+(?:,0+)?$/.test(demais)) ||
         (somas[b] === 0n && total !== '' && !/^0+(?:,0+)?$/.test(total))) pendencias.add('valores gravados no bloco ' + b);
   }
-  if (pendencias.size) { manter('Classificação ou origem incerta em ' + [...pendencias].join(', ') + '.'); return; }
+  if (pendencias.size) return { motivo: 'Classificação ou origem incerta em ' + [...pendencias].join(', ') + '.' };
   const valores = Object.fromEntries(BLOCOS_0900.map((b) => [b, { total: deEscala(somas[b], 2), demais: gravados[b].demais }])) as Valores0900;
-  const campos = prepararValores0900(valores);
+  let campos: Record<string, string>;
+  try { campos = prepararValores0900(valores); }
+  catch (ex) { return { motivo: (ex as Error).message }; }
+  const mudancas = [];
   for (const [campo, valor] of Object.entries(campos)) {
     const atual = get(r, campo);
     if (atual === valor || (atual === '' && valor === '0' && campo.startsWith('REC_TOTAL_NRB'))) continue;
     if (/^\d+(?:,\d+)?$/.test(atual) && valor !== '' && paraEscala(atual, 2) === paraEscala(valor, 2)) continue;
-    alterar(e, r, campo, valor);
+    mudancas.push({ campo, anterior: atual, valor });
   }
+  return { r, mudancas };
+}
+
+export function atualizar0900(e: Escrituracao, avisos: Aviso[]) {
+  if (!listar(e, '0900').length) return;
+  const proposta = proporAtualizacao0900(e);
+  if (!proposta.r) {
+    avisos.push({ nivel: 'alerta', codigo: 'RECEITA_0900_PENDENTE',
+      mensagem: 'Registro 0900 preservado. ' + proposta.motivo + ' Revise em Cadastros → Composição Receita (0900).' });
+    return;
+  }
+  for (const { campo, valor } of proposta.mudancas) alterar(e, proposta.r, campo, valor);
 }

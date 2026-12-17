@@ -2,7 +2,7 @@
  * Testes unitários do motor de apuração com árvores mínimas (sem arquivo de amostra).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BLOCOS_0900, prepararValores0900, type Valores0900 } from '../receita0900';
+import { BLOCOS_0900, prepararValores0900, proporAtualizacao0900, type Valores0900 } from '../receita0900';
 import { recalcular } from '../recalcular';
 import { gravarSaldo, prepararCamposSaldo } from '../saldosCredores';
 import { centavos } from '../dec';
@@ -894,6 +894,10 @@ it('atualiza o 0900 junto com a apuração e preserva integralmente quando o F10
   const abertura = listar(e, '0001')[0];
   const composicao = r('0900', prepararValores0900(valores));
   inserirFilho(abertura, composicao);
+  const antes = escreverTexto(e);
+  const proposta = proporAtualizacao0900(e);
+  expect(proposta.mudancas).toContainEqual({ campo: 'REC_TOTAL_BLOCO_C', anterior: '0', valor: '10000' });
+  expect(escreverTexto(e)).toBe(antes);
   const [feito] = recalcular([e], cfgP(), { todas: true });
   expect(feito.apuracao?.recalculada).toBe(true);
   expect(get(composicao, 'REC_TOTAL_BLOCO_C')).toBe('10000');
@@ -908,6 +912,8 @@ it('atualiza o 0900 junto com a apuração e preserva integralmente quando o F10
   const mantido = r('0900', prepararValores0900({ ...valores, F: { total: '90', demais: '20' } }));
   inserirFilho(listar(incerto, '0001')[0], mantido);
   const original = [...mantido.campos];
+  expect(proporAtualizacao0900(incerto).motivo).toContain('F100');
+  expect(mantido.campos).toEqual(original);
   const [relatorio] = recalcular([incerto], cfgP(), { todas: true });
   expect(relatorio.apuracao?.recalculada).toBe(true);
   expect(relatorio.avisos.some((a) => a.codigo === 'RECEITA_0900_PENDENTE' && a.mensagem.includes('F100'))).toBe(true);
