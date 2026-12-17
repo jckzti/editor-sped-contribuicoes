@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { Children, createElement, isValidElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { CriteriosApuracao, ResumoCriterios } from './CriteriosApuracao';
 import { criteriosDe, criteriosPendentes, definirCriterio, type ConfigApuracao } from '../core/apuracao';
 import { inserirFilho, novoRegistro, type Escrituracao } from '../core/modelo';
 import { configInicial } from '../core/sessao';
@@ -32,6 +35,27 @@ function esc(cnpj: string, periodo: string, opcoes: { com0111?: boolean; alterad
 const A = '11111111000111';
 const B = '22222222000122';
 const novaConfig = (): ConfigApuracao => configInicial();
+
+it('abre o formulário ao clicar em alterar sem usar o evento como mensagem', () => {
+  const escrituracoes = [esc(A, '202301')];
+  const config = { ...novaConfig(), ordemUsoCredito: 'mes-primeiro' as const, prioridadeTiposCredito: ['106', '101'] };
+  const abrir = vi.fn<(motivo?: string) => void>();
+  const resumo = ResumoCriterios({ escrituracoes, config, aoAlterar: abrir });
+  const barra = Children.toArray(resumo.props.children)[0];
+  if (!isValidElement<{ children: React.ReactNode }>(barra)) throw new Error('Barra do resumo ausente');
+  const botao = Children.toArray(barra.props.children).find(
+    (no) => isValidElement(no) && no.type === 'button',
+  );
+  if (!isValidElement<{ onClick: (evento: object) => void }>(botao)) throw new Error('Botão Alterar ausente');
+  botao.props.onClick({ type: 'click', target: {} });
+  expect(abrir).toHaveBeenCalledWith();
+  const html = renderToStaticMarkup(createElement(CriteriosApuracao, {
+    escrituracoes, config, lembradas: new Set<string>(), motivo: abrir.mock.calls[0][0],
+    aoConfirmar: () => {}, aoFechar: () => {},
+  }));
+  expect(html).toContain('Prioridade dos tipos de crédito');
+  expect(html).toContain('Subir tipo 106');
+});
 
 describe('pendências (motor) vistas pela tela', () => {
   it('nada vem escolhido na configuração inicial', () => {
