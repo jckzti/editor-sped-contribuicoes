@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { indices } from '../core/cadastros';
-import { get, inserirFilho, novoRegistro, type Escrituracao } from '../core/modelo';
+import { get, inserirFilho, listar, novoRegistro, type Escrituracao } from '../core/modelo';
 import { analisarItens, copiarItensConfirmados, fontesItens } from './analiseItens';
 
 function montar(periodo: string, estabelecimento: string, descricao?: string) {
@@ -39,4 +39,26 @@ it('agrupa a falta por código e estabelecimento e só copia a origem autorizada
   expect(destino.unid.has('KG')).toBe(true);
   expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(0);
   expect(analisarItens([e, filial], fontesItens(anterior))).toEqual([]);
+});
+
+it('analisa o 0150 por estabelecimento e copia somente o participante escolhido', () => {
+  const e = montar('202601', '11111111000111');
+  const filial = montar('202601', '11111111000211');
+  const anterior = montar('202512', e.cnpj);
+  for (const [origem, nome] of [[filial, 'Fornecedor da filial'], [anterior, 'Fornecedor anterior']] as const) {
+    const pai = listar(origem, '0140')[0];
+    inserirFilho(pai, novoRegistro('0150', { COD_PART: 'P0045', NOME: nome, COD_PAIS: '1058' }));
+  }
+  const c010 = novoRegistro('C010', { CNPJ: e.cnpj });
+  inserirFilho(e.raiz.filhos.find((r) => r.reg === 'C001')!, c010);
+  inserirFilho(c010, novoRegistro('C100', { COD_PART: 'P0045' }));
+  inserirFilho(c010, novoRegistro('C100', { COD_PART: 'P0045' }));
+  const pendencias = analisarItens([e, filial], fontesItens(anterior, '0150'), '0150');
+  expect(pendencias).toHaveLength(1);
+  const [pendencia] = pendencias;
+  expect(pendencia.origens.map((f) => f.item.NOME)).toEqual(['Fornecedor da filial', 'Fornecedor anterior']);
+  expect(indices(e).estabs.get(e.cnpj)?.part.size).toBe(0);
+  expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(1);
+  expect(get(indices(e).estabs.get(e.cnpj)!.part.get('P0045')!, 'NOME')).toBe('Fornecedor anterior');
+  expect(analisarItens([e, filial], fontesItens(anterior, '0150'), '0150')).toEqual([]);
 });
