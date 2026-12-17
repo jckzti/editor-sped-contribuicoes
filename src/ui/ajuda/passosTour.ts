@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 147;
+export const VERSAO_TOUR = 148;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -171,7 +171,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'saldos-credores',
     titulo: 'Consultar e editar saldos credores',
-    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Incluir**, **Editar** ou **Importar planilha própria** e revise os dados antes de confirmar. **Excluir registro** fica dentro de Editar. O recálculo preserva os valores manuais de créditos de origem anterior.',
+    texto: 'Em **Controle Saldo Credor**, escolha o mês e o tributo para ver os registros 1100 ou 1500. Use **Incluir**, **Editar** ou **Importar planilha própria** e revise os dados antes de confirmar. Confira **Desconto no mês da escrituração**. O recálculo preserva os valores manuais dos créditos de origem anterior.',
     tela: 'saldos-credores',
     ancoras: ['saldos-credores', 'aba-saldos-credores'],
     secaoManual: 'apuracao-saldo',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  148: { resumo: 'O formulário de saldo credor mostra o desconto do próprio mês na linha do mês da escrituração.', passos: ['saldos-credores'] },
   147: { resumo: 'Critérios da apuração permite ordenar os tipos de crédito dentro de cada conjunto.', passos: ['criterios'] },
   146: { resumo: 'O resumo da apuração mostra créditos descontados de meses anteriores e os saldos credores do mês e total.', passos: ['antes-depois'] },
   145: { resumo: 'Débito por tipo mostra os créditos descontados e o saldo a recolher.', passos: ['antes-depois'] },
