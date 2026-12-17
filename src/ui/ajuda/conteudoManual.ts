@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 171;
+export const VERSAO_MANUAL = 172;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -112,7 +112,7 @@ export const SECOES: Secao[] = [
     grupo: 'comeco',
     resumo: 'Edição em lote de vários meses da EFD-Contribuições; o PVA continua validando e transmitindo.',
     blocos: [
-      p('Em **Apuração por mês**, abra o detalhamento. Use **Importar planilha própria** abaixo de Débito por tipo para lançar ajustes M110, M510, M220 ou M620. Mapeie o tipo e a alíquota da linha de apuração e os campos do ajuste. Confira a prévia e importe as linhas aptas. Ajustes idênticos ou sem vínculo único aparecem como pendências. Recalcule para atualizar saldos e valores a recolher.'),
+      p('Em **Apuração por mês**, abra o detalhamento. Use **Importar Ajustes** abaixo de Débito por tipo para lançar ajustes M110, M510, M220 ou M620. Mapeie o tipo, a alíquota e os campos do ajuste. Mapeie **Período da escrituração** para distribuir as linhas entre os meses abertos da mesma empresa. Sem esse mapeamento, vale o mês do detalhamento. Confira a prévia e importe as linhas aptas. Ajustes idênticos ou sem vínculo único aparecem como pendências. Recalcule para atualizar saldos e valores a recolher.'),
       p('Em **Apuração por mês**, abra o detalhamento. **Débito por tipo** fica abaixo de **Créditos por tipo**. As tabelas somam cada coluna de valor e separam ajustes de redução e de acréscimo. Disponível e Valor Ajustado mostram o valor bruto menos reduções mais acréscimos, antes dos efeitos de diferimento. Descontado e Saldo vêm da apuração gravada. Em Débito por tipo, as três últimas colunas de valores mostram o crédito descontado do próprio mês, o dos meses anteriores e o saldo a recolher, incluindo o efeito de retenções e outras deduções. Os totais vêm do M200 (PIS/Pasep) ou M600 (Cofins). Se houver mais de uma linha no mesmo regime, valores sem distribuição por tipo ficam com um traço e podem ser consultados no total.'),
       p('Abra **Ajustes** na linha correspondente. Use **Incluir ajuste** para lançar, ou **Editar** e **Excluir** nos ajustes manuais sem detalhamento. Ajustes automáticos e originais aparecem para consulta. Para incluir ou editar, selecione o código do ajuste da Tabela 4.3.8 disponível para o período, preencha os demais campos e revise os valores antes de confirmar. Os créditos usam M110 (PIS) e M510 (Cofins). Os débitos usam M220 (PIS) e M620 (Cofins). Recalcule a apuração para atualizar descontos, saldos e valores a recolher. Quando aplicável, confira no PVA o detalhamento complementar do ajuste.'),
       p(

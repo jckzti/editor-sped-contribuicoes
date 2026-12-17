@@ -24,6 +24,15 @@ it.each([
   }));
   const mapa = Object.fromEntries(titulos.map((c, i) => [c, i]));
   const preparar = () => prepararPlanilhaAjustes(e, reg, { titulos, linhas }, mapa);
+  const fevereiro = { ...e, id: 'fev', periodo: '202602' };
+  const outraEmpresa = { ...fevereiro, id: 'outra', cnpj: '22222222000122' };
+  const porPeriodo = prepararPlanilhaAjustes(e, reg, {
+    titulos: [...titulos, 'Período'],
+    linhas: linhas.map((l, i) => ({ ...l, campos: [...l.campos, ['01/02/2026', '202603', '2026-04'][i]] })),
+  }, { ...mapa, periodo: titulos.length }, [e, fevereiro, outraEmpresa]);
+  expect(porPeriodo[0].destino).toBe(fevereiro);
+  expect(porPeriodo[1].erro).toMatch(/período válido/);
+  expect(porPeriodo[2].erro).toMatch(/período não está aberto/);
   const [apto, duplicado, semPai] = preparar();
   expect(apto.pai).toBe(pai);
   expect(apto.proposta?.dados).toMatchObject({ DT_REF: '31012026', NUM_DOC: 'PROC-123' });
