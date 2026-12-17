@@ -156,7 +156,7 @@ export function aplicarSaldo(
       mensagem: `${t.nome}: retenções/deduções do ${t.M200} (R$ ${reais(ret + outDed)}) maiores que a contribuição não cumulativa do mês (R$ ${reais(nc)}).`,
     });
   }
-  const fila = filaDeUso(config.ordemUsoCredito, anteriores, doMesFontes);
+  const fila = filaDeUso(config.ordemUsoCredito, anteriores, doMesFontes, config.prioridadeTiposCredito);
   for (const fo of fila) {
     const u = Math.min(fo.disponivel, alvo);
     fo.usado = u;
@@ -295,15 +295,26 @@ export function aplicarSaldo(
  * - "mes-primeiro": M100 do mês, depois os anteriores;
  * - "tributados-primeiro": créditos do grupo 100 (só descontáveis) de todos os períodos,
  *   do mais antigo ao mês, e só então os dos grupos 200/300 (ressarcíveis/compensáveis),
- *   também do mais antigo ao mês.
+ *   também do mais antigo ao mês. A lista opcional ordena os tipos dentro de cada conjunto.
  */
-function filaDeUso(ordem: ConfigApuracao['ordemUsoCredito'], anteriores: Fonte[], doMes: Fonte[]): Fonte[] {
-  if (ordem === 'mes-primeiro') return [...doMes, ...anteriores];
+function filaDeUso(ordem: ConfigApuracao['ordemUsoCredito'], anteriores: Fonte[], doMes: Fonte[], prioridade?: string[]): Fonte[] {
+  const posicoes = new Map(prioridade?.map((codigo, indice) => [codigo, indice]));
+  const ordenar = (fontes: Fonte[]) => {
+    if (!posicoes.size) return fontes;
+    return [...fontes].sort((a, b) => {
+      const codigoA = get(a.reg, 'COD_CRED');
+      const codigoB = get(b.reg, 'COD_CRED');
+      return (posicoes.get(codigoA) ?? posicoes.size) - (posicoes.get(codigoB) ?? posicoes.size)
+        || codigoA.localeCompare(codigoB);
+    });
+  };
+  if (ordem === 'mes-primeiro') return [...ordenar(doMes), ...ordenar(anteriores)];
   if (ordem === 'tributados-primeiro') {
     const grupo1 = (f: Fonte) => get(f.reg, 'COD_CRED').startsWith('1');
-    return [...anteriores.filter(grupo1), ...doMes.filter(grupo1), ...anteriores.filter((f) => !grupo1(f)), ...doMes.filter((f) => !grupo1(f))];
+    const fontes = [...anteriores, ...doMes];
+    return [...ordenar(fontes.filter(grupo1)), ...ordenar(fontes.filter((f) => !grupo1(f)))];
   }
-  return [...anteriores, ...doMes];
+  return [...ordenar(anteriores), ...ordenar(doMes)];
 }
 
 function disponivelAnterior(r: Registro, preservar = false): number {

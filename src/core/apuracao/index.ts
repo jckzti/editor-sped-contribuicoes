@@ -258,7 +258,7 @@ export function recalcularApuracao(
       }
       continue;
     }
-    const cfgEmpresa: ConfigApuracao = { ...config, ...escolhas };
+    const cfgEmpresa: ConfigApuracao = { ...config, ...escolhas, prioridadeTiposCredito: escolhas.prioridadeTiposCredito };
     const cadeias: Record<IdTributo, Encadeamento | null> = { pis: null, cofins: null };
     /** Meses já recalculados deste CNPJ (período AAAAMM → saldos que levam ao mês seguinte). */
     const feitos = new Map<string, { e: Escrituracao; levar: Record<IdTributo, Map<string, SaldoLevado>> }>();

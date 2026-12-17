@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 166;
+export const VERSAO_MANUAL = 167;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -807,6 +807,7 @@ export const SECOES: Secao[] = [
       lista(
         '**Saldo credor**: levar para os meses seguintes (descontar nos meses seguintes carregados do mesmo CNPJ) ou registrar só no próprio mês.',
         '**Ordem de uso do crédito**: primeiro os créditos de meses anteriores, primeiro os do próprio mês, ou primeiro os do grupo 100 (receita tributada) de todos os meses, preservando os dos grupos 200/300 (ressarcíveis ou compensáveis). O que o arquivo original fez aparece como informação.',
+        '**Prioridade dos tipos de crédito**: adicione e ordene os códigos para usar dentro de cada conjunto da estratégia. Para o mesmo tipo, o saldo mais antigo vem primeiro. Os demais tipos vêm depois em ordem de código. A lista vazia mantém a ordem original do critério.',
         '**Crédito guardado no original**: quando o original deixou crédito sem descontar havendo contribuição a recolher (reserva para ressarcimento ou compensação), manter a mesma proporção guardada ou descontar o máximo possível. O aviso "Crédito que o arquivo original guardava passou a ser descontado" leva de volta a esse critério.',
       ),
       alerta(
@@ -1158,6 +1159,7 @@ export const COBERTURA: {
   configApuracao: {
     saldoCredor: { secao: 'apuracao-saldo', termo: 'Saldo credor' },
     ordemUsoCredito: { secao: 'apuracao-saldo', termo: 'Ordem de uso do crédito' },
+    prioridadeTiposCredito: { secao: 'apuracao-saldo', termo: 'Prioridade dos tipos de crédito' },
     preservarRetencaoCredito: { secao: 'apuracao-saldo', termo: 'Crédito guardado no original' },
     cfopNatBc: { secao: 'apuracao', termo: 'CFOP' },
     estornos: { secao: 'apuracao-estornos', termo: 'estorno' },
