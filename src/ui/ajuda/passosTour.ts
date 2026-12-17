@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 157;
+export const VERSAO_TOUR = 158;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -112,7 +112,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'cadastros',
     titulo: 'À parte: cadastros',
-    texto: 'Em **Cadastros**, escolha a subaba. Em **Composição Receita (0900)**, revise e edite as receitas por bloco. Use **Análise Itens**, **Análise Participantes** ou **Análise Unidades** para revisar e copiar cadastros faltantes.',
+    texto: 'Na árvore fiscal, abra **Cadastros**, acima de **Documentos**, e escolha a subaba. Em **Composição Receita (0900)**, revise e edite as receitas por bloco. Use **Análise Itens**, **Análise Participantes** ou **Análise Unidades** para revisar e copiar cadastros faltantes.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  158: { resumo: 'Cadastros aparece antes de Documentos na árvore fiscal.', passos: ['cadastros'] },
   157: { resumo: 'Receitas Não Tributadas permite revisar e atualizar o total por CST a partir dos documentos.', passos: ['receitas-nao-tributadas'] },
   156: { resumo: 'Recalcular 0111 exclui a baixa de estoque no CFOP 5.927.', passos: ['rateio'] },
   155: { resumo: 'Análise Unidades permite revisar e copiar cadastros 0190 faltantes.', passos: ['cadastros'] },

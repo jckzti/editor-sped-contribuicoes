@@ -48,8 +48,8 @@ const BLOCOS_DA_ABA: Record<string, string> = {
 };
 
 const ABAS = [
-  { id: 'documentos', rotulo: 'Documentos' },
   { id: 'cadastros', rotulo: 'Cadastros' },
+  { id: 'documentos', rotulo: 'Documentos' },
   { id: 'regras', rotulo: 'Regras' },
   { id: 'apuracao', rotulo: 'Apuração' },
   { id: 'saldos-credores', rotulo: 'Controle Saldo Credor' },
