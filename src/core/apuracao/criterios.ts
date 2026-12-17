@@ -13,6 +13,7 @@ import type { Escrituracao } from '../modelo';
 import type { ConfigApuracao, EscolhasCriterios, IdCriterio } from './contrato';
 import { estadoDe } from './estado';
 import { reais } from './util';
+import tabelas from '../tabelas.json';
 
 export type { EscolhasCriterios, IdCriterio } from './contrato';
 
@@ -140,6 +141,11 @@ export const CRITERIOS: Criterio[] = [
 
 const valido = (id: IdCriterio, v: unknown) => CRITERIOS.find((c) => c.id === id)!.opcoes.some((o) => o.valor === v);
 
+export function prioridadeTiposValida(valor: unknown): valor is string[] {
+  return Array.isArray(valor) && [...valor].every((codigo) => typeof codigo === 'string' && Object.hasOwn(tabelas.codCred, codigo))
+    && new Set(valor).size === valor.length;
+}
+
 /** Critérios que valem para a empresa: os da sessão, sobrepostos pelos da empresa. */
 export function criteriosDe(config: ConfigApuracao, cnpj: string): EscolhasCriterios {
   const out: EscolhasCriterios = {};
@@ -148,6 +154,8 @@ export function criteriosDe(config: ConfigApuracao, cnpj: string): EscolhasCrite
     const v = empresa[id] !== undefined ? empresa[id] : config[id];
     if (v !== undefined) (out as Record<string, unknown>)[id] = v;
   }
+  const prioridade = empresa.prioridadeTiposCredito ?? config.prioridadeTiposCredito;
+  if (prioridadeTiposValida(prioridade)) out.prioridadeTiposCredito = prioridade;
   return out;
 }
 

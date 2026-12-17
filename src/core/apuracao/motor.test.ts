@@ -696,6 +696,21 @@ describe('revisão fiscal — apuração (testes sintéticos)', () => {
     expect(configPadrao().ordemUsoCredito).toBeUndefined(); // sem padrão
   });
 
+  it.each([
+    ['anteriores-primeiro', 30000, 0],
+    ['mes-primeiro', 10000, 20000],
+    ['tributados-primeiro', 30000, 0],
+  ] as const)('usa a prioridade por tipo dentro dos conjuntos de %s', (ordemUsoCredito, anteriorUsado, mesUsado) => {
+    const e = escrituracao({
+      notas: [nota('0', '1', item('50', '12121,21', '1102')), nota('1', '2', item('01', '18181,82', '5102'))],
+      bloco1: [r1100('102024', '101', '400', '0'), r1100('112024', '106', '400', '0'), r1100('122024', '106', '400', '0')],
+    });
+    recalcularApuracao([e], { ...cfgP(), ordemUsoCredito, criteriosPorCnpj: { [e.cnpj]: { prioridadeTiposCredito: ['206', '106', '101'] } } });
+    const anteriores = listar(e, '1100').filter((x) => get(x, 'PER_APU_CRED').endsWith('2024'));
+    expect(anteriores.map((x) => c(x, 'VL_CRED_DESC_EFD'))).toEqual([0, anteriorUsado, 0]);
+    expect(c(m100(e, PIS, '101'), 'VL_CRED_DESC')).toBe(mesUsado);
+  });
+
   it('achado 16: original com crédito 105 (embalagens) é recusado; 102 novo é avisado', () => {
     const e = escrituracao({ notas: [nota('1', '2', item('01', '1000', '5102'))] });
     const m105 = r('M100', { COD_CRED: '105', IND_CRED_ORI: '0', VL_BC_PIS: '0', ALIQ_PIS: '1,1', VL_CRED: '0', VL_AJUS_ACRES: '0', VL_AJUS_REDUC: '0', VL_CRED_DIF: '0', VL_CRED_DISP: '0', IND_DESC_CRED: '0', VL_CRED_DESC: '0', SLD_CRED: '0' });

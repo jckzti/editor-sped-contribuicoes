@@ -6,6 +6,7 @@
  * Também o resumo das escolhas (aba Apuração e Conferência).
  */
 import { useMemo, useState } from 'react';
+import { TIPOS_CREDITO } from '../core/saldosCredores';
 import type { Escrituracao } from '../core/modelo';
 import { baixarTexto } from './baixar';
 import { CRITERIOS, criteriosDe, criteriosExigidos, indiciosCriterios, type ConfigApuracao, type EscolhasCriterios, type IdCriterio } from '../core/apuracao';
@@ -21,6 +22,39 @@ import {
 } from './criterios';
 import type { DialogoProps } from './Dialogo';
 import { cnpjLegivel, periodoLegivel } from './formato';
+
+function PrioridadeCreditos({ ordem, alterar }: { ordem: string[]; alterar: (ordem: string[]) => void }) {
+  const [codigo, setCodigo] = useState('');
+  const disponiveis = Object.entries(TIPOS_CREDITO).filter(([tipo]) => !ordem.includes(tipo));
+  const selecionado = disponiveis.some(([tipo]) => tipo === codigo) ? codigo : '';
+  const mover = (indice: number, destino: number) => {
+    const nova = [...ordem];
+    [nova[indice], nova[destino]] = [nova[destino], nova[indice]];
+    alterar(nova);
+  };
+  return <fieldset className="criterio prioridade-creditos">
+    <legend>Prioridade dos tipos de crédito</legend>
+    <p className="fraco">Esta ordem vale dentro de cada conjunto do critério acima. Para o mesmo tipo, o saldo mais antigo vem primeiro. Tipos fora da lista entram depois, em ordem de código.</p>
+    {ordem.length > 0 ? <div className="tabela-rolagem"><table className="tabela compacta">
+      <thead><tr><th>Prioridade</th><th>Tipo de crédito</th><th>Ações</th></tr></thead>
+      <tbody>{ordem.map((tipo, i) => <tr key={tipo}>
+        <td>{i + 1}º</td><th scope="row">{tipo} · {TIPOS_CREDITO[tipo]}</th>
+        <td><div className="barra-secao envolve">
+          <button aria-label={'Subir tipo ' + tipo} disabled={i === 0} onClick={() => mover(i, i - 1)}>Subir</button>
+          <button aria-label={'Descer tipo ' + tipo} disabled={i === ordem.length - 1} onClick={() => mover(i, i + 1)}>Descer</button>
+          <button aria-label={'Remover tipo ' + tipo} onClick={() => alterar(ordem.filter((c) => c !== tipo))}>Remover</button>
+        </div></td>
+      </tr>)}</tbody>
+    </table></div> : <p className="fraco">Lista vazia. Vale a ordem atual do critério acima.</p>}
+    <div className="barra-secao envolve">
+      <select aria-label="Tipo de crédito a adicionar" value={selecionado} onChange={(ev) => setCodigo(ev.currentTarget.value)}>
+        <option value="">Selecione o tipo</option>
+        {disponiveis.map(([tipo, descricao]) => <option key={tipo} value={tipo}>{tipo} · {descricao}</option>)}
+      </select>
+      <button disabled={!selecionado} onClick={() => { alterar([...ordem, selecionado]); setCodigo(''); }}>Adicionar tipo</button>
+    </div>
+  </fieldset>;
+}
 
 function agrupar(escrituracoes: Escrituracao[]): { cnpj: string; nome: string; meses: Escrituracao[] }[] {
   const m = new Map<string, Escrituracao[]>();
@@ -67,7 +101,7 @@ export function CriteriosApuracao({ escrituracoes, config, preenchidas, lembrada
   const varias = empresas.length > 1;
   const visiveis = varias && mesmas ? [empresas[0]] : empresas;
 
-  const escolher = (cnpj: string, id: IdCriterio, valor: ValorCriterio) =>
+  const escolher = (cnpj: string, id: IdCriterio | 'prioridadeTiposCredito', valor: ValorCriterio | string[]) =>
     setRascunho((r) => {
       const alvos = varias && mesmas ? empresas.map((g) => g.cnpj) : [cnpj];
       const novo = { ...r };
@@ -161,7 +195,7 @@ export function CriteriosApuracao({ escrituracoes, config, preenchidas, lembrada
       )}
 
       {visiveis.map((g) => {
-        const escolhas = (rascunho[g.cnpj] ?? {}) as Record<IdCriterio, ValorCriterio | undefined>;
+        const escolhas = rascunho[g.cnpj] ?? {};
         const ind = indicios[g.cnpj] ?? {};
         const periodos = g.meses.map((m) => m.periodo).sort();
         return (
@@ -184,7 +218,8 @@ export function CriteriosApuracao({ escrituracoes, config, preenchidas, lembrada
               const i = ind[c.id];
               const nome = `crit-${g.cnpj}-${c.id}`;
               return (
-                <fieldset key={c.id} className={`criterio${escolhas[c.id] === undefined ? ' pendente' : ''}`}>
+                <div key={c.id}>
+                <fieldset className={`criterio${escolhas[c.id] === undefined ? ' pendente' : ''}`}>
                   <legend>{c.pergunta}</legend>
                   <p className="fraco">{c.explicacao}</p>
                   {i && (
@@ -204,6 +239,9 @@ export function CriteriosApuracao({ escrituracoes, config, preenchidas, lembrada
                     </label>
                   ))}
                 </fieldset>
+                {c.id === 'ordemUsoCredito' && <PrioridadeCreditos ordem={escolhas.prioridadeTiposCredito ?? []}
+                  alterar={(ordem) => escolher(g.cnpj, 'prioridadeTiposCredito', ordem)} />}
+                </div>
               );
             })}
             {!(varias && mesmas) && (
@@ -249,7 +287,7 @@ export function ResumoCriterios({ escrituracoes, config, aoAlterar, titulo = 'Cr
         {aoAlterar && <button onClick={aoAlterar}>alterar</button>}
       </div>
       {empresas.map((g) => {
-        const e = criteriosDe(config, g.cnpj) as Record<IdCriterio, ValorCriterio | undefined>;
+        const e = criteriosDe(config, g.cnpj);
         const aplic = criteriosExigidos(g.meses);
         return (
           <div key={g.cnpj}>
@@ -271,6 +309,7 @@ export function ResumoCriterios({ escrituracoes, config, aoAlterar, titulo = 'Cr
                   )}
                 </li>
               ))}
+              {!!e.prioridadeTiposCredito?.length && <li>Prioridade dos tipos de crédito: <strong>{e.prioridadeTiposCredito.join(' → ')}</strong></li>}
             </ul>
           </div>
         );

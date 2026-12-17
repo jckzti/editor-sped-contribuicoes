@@ -331,8 +331,14 @@ export function useSessao(): EstadoSessao {
       let cfg = sessao.config;
       let mudouAlgo = false;
       for (const [cnpj, e] of Object.entries(escolhas)) {
-        const atual = criteriosDe(cfg, cnpj) as Record<IdCriterio, unknown>;
-        for (const [id, v] of Object.entries(e) as [IdCriterio, EscolhasCriterios[IdCriterio]][]) {
+        const atual = criteriosDe(cfg, cnpj);
+        const { prioridadeTiposCredito, ...opcoes } = e;
+        if (prioridadeTiposCredito && prioridadeTiposCredito.join() !== (atual.prioridadeTiposCredito ?? []).join()) {
+          const porCnpj = cfg.criteriosPorCnpj ?? {};
+          cfg = { ...cfg, criteriosPorCnpj: { ...porCnpj, [cnpj]: { ...porCnpj[cnpj], prioridadeTiposCredito: [...prioridadeTiposCredito] } } };
+          mudouAlgo = true;
+        }
+        for (const [id, v] of Object.entries(opcoes) as [IdCriterio, EscolhasCriterios[IdCriterio]][]) {
           if (atual[id] === v) continue;
           cfg = definirCriterio(cfg, cnpj, id, v); // devolve configuração nova
           mudouAlgo = true;

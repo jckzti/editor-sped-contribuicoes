@@ -64,9 +64,9 @@ describe('pendências (motor) vistas pela tela', () => {
 
 describe('exportar e importar', () => {
   it('ida e volta mantém as escolhas por empresa', () => {
-    const json = exportarCriterios({ [A]: { saldoCredor: 'encadear', ordemUsoCredito: 'mes-primeiro' } }, { [A]: 'Empresa A' }, new Date('2026-11-13T12:00:00Z'));
+    const json = exportarCriterios({ [A]: { saldoCredor: 'encadear', ordemUsoCredito: 'mes-primeiro', prioridadeTiposCredito: ['106', '101'] } }, { [A]: 'Empresa A' }, new Date('2026-11-13T12:00:00Z'));
     const lido = importarCriterios(json);
-    expect(lido.porCnpj[A]).toEqual({ saldoCredor: 'encadear', ordemUsoCredito: 'mes-primeiro' });
+    expect(lido.porCnpj[A]).toEqual({ saldoCredor: 'encadear', ordemUsoCredito: 'mes-primeiro', prioridadeTiposCredito: ['106', '101'] });
     expect(lido.avisos).toEqual([]);
   });
 

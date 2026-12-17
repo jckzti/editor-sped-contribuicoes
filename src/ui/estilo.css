@@ -1318,6 +1318,9 @@ fieldset.criterio.pendente {
   border-color: var(--editado-borda);
 }
 
+fieldset.prioridade-creditos select { min-width: 0; max-width: 100%; }
+fieldset.prioridade-creditos .tabela-rolagem { margin-bottom: 8px; }
+
 fieldset.criterio legend {
   font-weight: 600;
   padding: 0 4px;

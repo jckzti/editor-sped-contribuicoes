@@ -6,7 +6,7 @@
  *
  * Funções puras (fora a leitura das escriturações), testadas em `criterios.test.ts`.
  */
-import { CRITERIOS, criteriosDe, criteriosExigidos, type ConfigApuracao, type EscolhasCriterios, type IdCriterio } from '../core/apuracao';
+import { CRITERIOS, criteriosDe, criteriosExigidos, prioridadeTiposValida, type ConfigApuracao, type EscolhasCriterios, type IdCriterio } from '../core/apuracao';
 import type { Escrituracao } from '../core/modelo';
 import { cnpjLegivel, periodoLegivel } from './formato';
 
@@ -101,7 +101,11 @@ export function importarCriterios(json: string | unknown): { porCnpj: Record<str
       if (valorValido(c.id, v)) limpas[c.id] = v as ValorCriterio;
       else avisos.push(`${cnpjLegivel(cnpj)}: a escolha "${String(v)}" para "${c.pergunta}" não é uma opção válida e ficou em branco.`);
     }
-    porCnpjOut[cnpj] = limpas as EscolhasCriterios;
+    const prioridade = emp.escolhas?.prioridadeTiposCredito;
+    if (prioridade !== undefined && !prioridadeTiposValida(prioridade)) {
+      avisos.push(cnpjLegivel(cnpj) + ': a prioridade dos tipos de crédito contém códigos inválidos ou repetidos.');
+    }
+    porCnpjOut[cnpj] = { ...limpas, ...(prioridadeTiposValida(prioridade) ? { prioridadeTiposCredito: prioridade } : {}) };
     nomes[cnpj] = String(emp.nome ?? '');
   }
   return { porCnpj: porCnpjOut, nomes, avisos };
@@ -144,7 +148,7 @@ export function textoCriteriosUsados(config: ConfigApuracao, escrituracoes: Escr
   l.push(`Gerado pelo Editor SPED Contribuições em ${data}.`);
   l.push('Escolhas feitas pela pessoa que fez o trabalho; o editor não aplica padrão para estes critérios.');
   for (const [cnpj, meses] of porCnpj(escrituracoes)) {
-    const e = criteriosDe(config, cnpj) as Record<IdCriterio, ValorCriterio | undefined>;
+    const e = criteriosDe(config, cnpj);
     const periodos = meses.map((m) => m.periodo).sort().map(periodoLegivel);
     l.push('');
     l.push(`Empresa: ${meses[0].nome} — CNPJ ${cnpjLegivel(cnpj)}`);
@@ -156,6 +160,7 @@ export function textoCriteriosUsados(config: ConfigApuracao, escrituracoes: Escr
         `  ${nao ? `Não se aplica: ${nao}` : e[c.id] === undefined ? 'Não escolhido: a apuração destes meses não foi recalculada pelo editor (o bloco M saiu como veio no arquivo).' : rotuloEscolha(c.id, e[c.id])}`,
       );
     }
+    l.push('Prioridade dos tipos de crédito: ' + (e.prioridadeTiposCredito?.join(' → ') || 'ordem original do critério'));
   }
   return l.join('\r\n') + '\r\n';
 }

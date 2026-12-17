@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 146;
+export const VERSAO_TOUR = 147;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -121,7 +121,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'criterios',
     titulo: '8. Responder os critérios da apuração',
     texto:
-      'Em **Configurações**, abra **Critérios da apuração** para confirmar as escolhas de cada empresa. Em **Regime de Apuração (0110)**, revise os campos antes de gravar. A tela mostra a consequência das opções e o que o arquivo original indica. Se você tentar recalcular com critérios pendentes, o editor abre esta subaba.',
+      'Em **Configurações**, abra **Critérios da apuração** para confirmar as escolhas de cada empresa. Em **Regime de Apuração (0110)**, revise os campos antes de gravar. Use **Prioridade dos tipos de crédito** para ordenar os códigos dentro de cada conjunto de créditos.',
     tela: 'configuracoes',
     ancoras: ['criterios-formulario'],
     secaoManual: 'apuracao-criterios',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  147: { resumo: 'Critérios da apuração permite ordenar os tipos de crédito dentro de cada conjunto.', passos: ['criterios'] },
   146: { resumo: 'O resumo da apuração mostra créditos descontados de meses anteriores e os saldos credores do mês e total.', passos: ['antes-depois'] },
   145: { resumo: 'Débito por tipo mostra os créditos descontados e o saldo a recolher.', passos: ['antes-depois'] },
   144: { resumo: 'Cadastros permite editar a composição das receitas por bloco no Registro 0900.', passos: ['cadastros'] },

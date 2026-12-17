@@ -34,6 +34,7 @@ export type IdCriterio = 'saldoCredor' | 'ordemUsoCredito' | 'receitaBruta0111' 
 
 /** Escolhas dos critérios (ausente = ainda não escolhido). Ver `CRITERIOS` em `criterios.ts`. */
 export interface EscolhasCriterios {
+  prioridadeTiposCredito?: string[];
   saldoCredor?: 'encadear' | 'somente-mes';
   ordemUsoCredito?: 'anteriores-primeiro' | 'mes-primeiro' | 'tributados-primeiro';
   receitaBruta0111?: 'manter' | 'ajustar-pelo-delta';
@@ -41,6 +42,7 @@ export interface EscolhasCriterios {
 }
 
 export interface ConfigApuracao {
+  prioridadeTiposCredito?: string[];
   /**
    * CRITÉRIO (sem padrão; ausente = não escolhido). O que fazer quando os créditos superam os débitos do mês:
    * "encadear" = controlar o saldo nos registros 1100/1500 e descontar nos meses seguintes carregados;

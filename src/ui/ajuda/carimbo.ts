@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v146, manual v166.
+// Revisão: tour v147, manual v167.
 export const CARIMBO = {
-  versaoTour: 146,
-  versaoManual: 166,
-  roteiro: '69119700',
+  versaoTour: 147,
+  versaoManual: 167,
+  roteiro: '2fccb789',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -109,6 +109,7 @@ export const CARIMBO = {
     "config:naturezasReceita",
     "config:ordemUsoCredito",
     "config:preservarRetencaoCredito",
+    "config:prioridadeTiposCredito",
     "config:receitaBruta0111",
     "config:saldoCredor",
     "criterio:ordemUsoCredito:anteriores-primeiro=Primeiro os créditos de meses anteriores (1100/1500), depois os do mês",
