@@ -423,7 +423,7 @@ export function App() {
             <div className="titulo-escrituracao">
               <h1>{exibirCabecalhoRateio ? rotuloSubaba : ABAS.find((a) => a.id === aba)?.rotulo}</h1>
               {!exibirCabecalhoRateio && rotuloSubaba && <span className="subaba-escrituracao">{rotuloSubaba}</span>}
-              {aba === 'cadastros' && (tipoCadastro === 'produto' || tipoCadastro === 'participante' || tipoCadastro === 'unidade') && <AnaliseItens key={tipoCadastro} tipo={tipoCadastro === 'participante' ? '0150' : tipoCadastro === 'unidade' ? '0190' : '0200'} escrituracoes={escrituracoes} mudou={s.mudou} />}
+              {aba === 'cadastros' && !registroCadastro && (tipoCadastro === 'produto' || tipoCadastro === 'participante' || tipoCadastro === 'unidade') && <AnaliseItens key={tipoCadastro} tipo={tipoCadastro === 'participante' ? '0150' : tipoCadastro === 'unidade' ? '0190' : '0200'} escrituracoes={escrituracoes} mudou={s.mudou} />}
               {aba === 'cadastros' && tipoCadastro === 'conta' && <AnaliseContas escrituracoes={escrituracoes} mudou={s.mudou} />}
             </div>
           </header>}
