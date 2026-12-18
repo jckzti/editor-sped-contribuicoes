@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 165;
+export const VERSAO_TOUR = 166;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,7 +147,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Configurações → Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111** quando faltar o registro. O total é automático. **Recalcular 0111** propõe a receita dos documentos e exclui transferências e baixas de estoque 5.927. Confirme para gravar o 0111. Recalcule o Bloco M na aba Apuração.',
+    texto: 'Em **Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111**. O total é automático. **Recalcular 0111** propõe as receitas e exclui transferências, devolução 5.209 e baixa de estoque 5.927. Confirme para gravar. Recalcule o Bloco M na aba Apuração.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  166: { resumo: 'Recalcular 0111 desconsidera a devolução de transferência no CFOP 5.209.', passos: ['rateio'] },
   165: { resumo: 'Ignorar pendência permite importar itens com COD_ITEM vazio ou sem cadastro, destacados em vermelho até a correção.', passos: ['tipo-linha', 'cadastros'] },
   164: { resumo: 'Unidades Medida aceita planilha própria e importa a primeira ocorrência válida de cada código.', passos: ['cadastros'] },
   163: { resumo: 'Na importação do Plano de Contas, a primeira ocorrência válida de uma conta repetida prevalece.', passos: ['cadastros'] },
