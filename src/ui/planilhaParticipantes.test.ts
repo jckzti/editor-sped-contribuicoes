@@ -45,16 +45,28 @@ it('altera pelo código exato e inclui o mesmo código em outro estabelecimento,
   expect(get(original, 'NOME')).toBe('FORNECEDOR');
 });
 
-it('bloqueia os dois registros duplicados, documentos inválidos e destino fora da empresa ou período', () => {
+it('importa a primeira ocorrência válida e bloqueia duplicatas, documentos inválidos e destinos incorretos', () => {
   const e = sessao();
   const repetida = [matriz, '2025-01', 'NOVO', 'Participante', '1058'];
   const previa = preparar(e, repetida, repetida, [matriz, '2025-01', 'OUTRO', 'Outro', '1058', '99'],
     [matriz, '2025-02', 'OUTRO', 'Outro']);
   expect(previa.linhas.map((l) => l.detalhe)).toEqual([
-    expect.stringMatching(/Código repetido/), expect.stringMatching(/Código repetido/),
+    'Cadastro apto.', expect.stringMatching(/Código repetido/),
     expect.stringMatching(/CNPJ ou CPF válido/), expect.stringMatching(/não estão em aberto/),
   ]);
   previa.aplicar(true);
-  expect(listar(e, '0150')).toHaveLength(1);
+  expect(listar(e, '0150')).toHaveLength(2);
+  expect(get(listar(e, '0150')[1], 'NOME')).toBe('Participante');
   expect(() => preparar(e, ['11222333000181', '2025-01', 'NOVO', 'Novo', '1058'])).toThrow(/CNPJ-raiz/);
+});
+
+it('aceita a primeira linha válida quando a anterior com o mesmo código está incompleta', () => {
+  const e = sessao();
+  const previa = preparar(e, [filial, '2025-01', 'NOVO', '', '1058'],
+    [filial, '2025-01', 'NOVO', 'Participante válido', '1058'],
+    [filial, '2025-01', 'NOVO', 'Outro nome', '1058']);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Incluir participante', 'Pendência']);
+  expect(previa.linhas[2].detalhe).toContain('linha 3');
+  previa.aplicar(true);
+  expect(filhosDe(listar(e, '0140')[1], '0150').map((r) => get(r, 'NOME'))).toEqual(['Participante válido']);
 });

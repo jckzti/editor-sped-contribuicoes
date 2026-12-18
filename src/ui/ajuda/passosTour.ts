@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 160;
+export const VERSAO_TOUR = 161;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  161: { resumo: 'Na importação de participantes, a primeira ocorrência válida de um código repetido prevalece.', passos: ['cadastros'] },
   160: { resumo: 'Atualizar 0900 preserva os blocos incertos e recalcula os totais.', passos: ['cadastros'] },
   159: { resumo: 'Composição Receita permite atualizar o 0900 com revisão na própria subaba.', passos: ['cadastros'] },
   158: { resumo: 'Cadastros aparece antes de Documentos na árvore fiscal.', passos: ['cadastros'] },
