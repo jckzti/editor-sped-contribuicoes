@@ -78,6 +78,8 @@ Em **Serviços (A100)**, **Importar planilha própria** usa A100 e A170 na folha
 
 Em **Participantes (0150)**, o botão **Importar planilha própria** aceita uma linha por cadastro. Mapeie CNPJ do estabelecimento, período e código do participante. Para incluir, informe também nome e código do país.
 
+Em **Unidades Medida (0190)**, use **Importar planilha própria** com CNPJ do estabelecimento, período, código e descrição da unidade. Para duplicidades no mesmo estabelecimento e período, prevalece a primeira ocorrência válida.
+
 Em **Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Mapeie CNPJ do estabelecimento, período e código do item. Para incluir, informe descrição e tipo. A unidade de inventário informada precisa existir no 0190 do destino.
 
 Em **Plano de Contas (0500)**, use **Importar planilha própria** com uma linha por conta. Mapeie o CNPJ de um estabelecimento, o período, o código da conta, a data de inclusão ou alteração e, quando houver, a conta referencial.
