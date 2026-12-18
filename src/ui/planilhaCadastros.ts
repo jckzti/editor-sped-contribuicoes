@@ -121,12 +121,12 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
       vistos.set(pai, vistosNoDestino);
       const repetida = vistosNoDestino.get(id);
       if (repetida) {
-        if (reg === '0150') throw new Error('Código repetido na planilha para este estabelecimento e período. Primeira ocorrência válida: linha ' + repetida.linha + '.');
+        if (!conta) throw new Error('Código repetido na planilha para este estabelecimento e período. Primeira ocorrência válida: linha ' + repetida.linha + '.');
         pendencia(repetida, conta ? 'Conta com o mesmo código, data e referencial repetida na planilha desta escrituração.'
           : 'Código repetido na planilha para este estabelecimento e período.');
         throw new Error(repetida.detalhe);
       }
-      if (reg !== '0150') vistosNoDestino.set(id, linha);
+      if (conta) vistosNoDestino.set(id, linha);
       const encontrados = registros.get(id) ?? [];
       if (encontrados.length > 1) throw new Error(conta ? 'Mais de uma conta tem o mesmo código, data e referencial na escrituração.'
         : 'Mais de um ' + rotulo + ' tem este código no estabelecimento e período.');
@@ -145,7 +145,7 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
         if (campos.COD_NCM && !/^\d{8}$/.test(campos.COD_NCM)) throw new Error('Informe o NCM com oito dígitos.');
         if (campos.COD_LST && !/^\d{4}$/.test(campos.COD_LST)) throw new Error('Informe o código de serviço com quatro dígitos ou no formato XX.XX.');
       }
-      if (reg === '0150') vistosNoDestino.set(id, linha);
+      if (!conta) vistosNoDestino.set(id, linha);
       linha.nota = efetivo(DESCRICOES[reg]);
       if (conta) linha.item = [codigo, spedParaBr(campos.DT_ALT), campos.COD_CTA_REF].filter(Boolean).join(' · ');
       const alterados = existente

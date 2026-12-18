@@ -53,17 +53,31 @@ it('atualiza a alíquota quando informada, preserva os filhos e inclui serviço 
   expect(listar(e, '0200')).toEqual([produto]);
 });
 
-it('confere 0190 no destino e bloqueia códigos repetidos antes de aplicar', () => {
+it('confere 0190 no destino e importa a primeira ocorrência válida', () => {
   const e = sessao();
   const nova = [matriz, '2025-01', 'NOVO', 'Produto novo', 0, 'UN'];
   const previa = preparar(e, nova, nova, [matriz, '2025-01', '001-A', '', '', 'CX'],
     [filial, '2025-01', 'OUTRO', 'Produto da filial', 0, 'CX', '', '', '0']);
   expect(previa.linhas.map((l) => l.detalhe)).toEqual([
-    expect.stringMatching(/Código repetido/), expect.stringMatching(/Código repetido/),
+    'Cadastro apto.', expect.stringMatching(/Código repetido/),
     expect.stringMatching(/unidade CX no 0190/), 'Cadastro apto.',
   ]);
   previa.aplicar(true);
-  expect(listar(e, '0200').map((r) => get(r, 'COD_ITEM'))).toEqual(['001-A', 'OUTRO']);
-  expect(get(listar(e, '0200')[1], 'ALIQ_ICMS')).toBe('0');
+  expect(listar(e, '0200').map((r) => get(r, 'COD_ITEM'))).toEqual(['001-A', 'NOVO', 'OUTRO']);
+  expect(get(listar(e, '0200')[2], 'ALIQ_ICMS')).toBe('0');
   desfazer();
+});
+
+it('aceita o primeiro item válido mesmo quando a ocorrência anterior tem unidade ausente', () => {
+  const e = sessao();
+  const previa = preparar(e, [matriz, '2025-01', 'NOVO', 'Inválido', 0, 'CX'],
+    [matriz, '2025-01', 'NOVO', 'Produto válido', 0, 'UN'],
+    [matriz, '2025-01', 'NOVO', 'Outra descrição', 0, 'UN'],
+    [filial, '2025-01', 'NOVO', 'Produto filial', 0, 'CX']);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Incluir item', 'Pendência', 'Incluir item']);
+  expect(previa.linhas[2].detalhe).toContain('linha 3');
+  previa.aplicar(true);
+  const [estab, outro] = listar(e, '0140');
+  expect(filhosDe(estab, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['Peça', 'Produto válido']);
+  expect(filhosDe(outro, '0200').map((r) => get(r, 'DESCR_ITEM'))).toEqual(['Produto filial']);
 });
