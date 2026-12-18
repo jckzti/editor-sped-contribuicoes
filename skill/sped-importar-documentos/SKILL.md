@@ -70,7 +70,7 @@ Pergunte só o que faltar e mudar o resultado:
 
 ### Planilhas (Excel, CSV)
 
-Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem itens nas situações 02, 04 e 05, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. Use **Mapear automaticamente** para sugerir vínculos pelos cabeçalhos e revise a coluna de cada campo do editor. Informe estabelecimento, período e sequencial do item. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências. Baixe o relatório ao concluir, com alterações, inclusões, recusas e vínculos de cadastro pendentes.
+Para Excel com uma linha por item e campos de C100 e C170, ou dados de C100 sem itens nas situações 02, 04 e 05, o editor oferece **Importar planilha própria** em **Itens de Nota (C170)**. Use **Mapear automaticamente** para sugerir vínculos pelos cabeçalhos e revise a coluna de cada campo do editor. Informe estabelecimento, período e sequencial do item. Na prévia, corrija cadastros pendentes ou autorize a importação dos itens aptos com essas pendências, inclusive COD_ITEM vazio ou sem cadastro, que fica destacado em vermelho até a correção. Baixe o relatório ao concluir, com alterações, inclusões, recusas e vínculos de cadastro pendentes.
 
 Na planilha própria de **Itens de Nota (C170)**, o Editor descarta os itens informados para os códigos 02, 03 e 05. A prévia pede confirmação para converter um C100 existente e retirar seus filhos.
 

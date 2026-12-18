@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
 import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
+import { estadoDaLinha } from './celulas';
 import { desfazer } from '../core/operacao';
 import { abrirPlanilhaPropria, formatoPlanilha, lerFolhaPropria, prepararPlanilhaPropria, sugerirMapa } from './planilhaPropria';
 
@@ -112,10 +113,11 @@ it('normaliza datas, chaves e códigos com correspondência única e informa cad
   expect([get(criada, 'DT_DOC'), get(criada, 'COD_PART'), get(criada.filhos[0], 'COD_ITEM')]).toEqual(['11012025', 'FOR-SEM', 'ITEM/SEM']);
   expect(listar(e, '0150')).toHaveLength(1);
   expect(listar(e, '0200')).toHaveLength(1);
+  expect(estadoDaLinha(linhasDe(e, 'item').find((l) => l.reg === criada.filhos[0])!)).toBe('pendente');
   desfazer();
 });
 
-it('corrige cadastros compartilhados, libera só o item ignorado e bloqueia código obrigatório vazio', () => {
+it('corrige cadastros compartilhados e permite ignorar código de item vazio', () => {
   const e = destino();
   const primeiro = linha('2', '1', 'Incluir', '20', '20');
   const segundo = linha('2', '2', 'Incluir', '20', '20');
@@ -124,11 +126,16 @@ it('corrige cadastros compartilhados, libera só o item ignorado e bloqueia cód
   semCodigo[0] = '';
   const linhas = [primeiro, segundo, semCodigo];
   const previa = preparar(e, linhas, {}, cabecalhos, { 2: { acao: 'ignorar' }, 4: { acao: 'ignorar' } });
-  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Incluir nota e item', 'Pendência', 'Pendência']);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Incluir nota e item', 'Pendência', 'Incluir nota e item']);
   expect(previa.linhas[1].cadastros).toEqual([{ registro: '0190', codigo: 'KG' }]);
-  expect(previa.linhas[2].naoIgnoravel).toBe(true);
+  expect(previa.linhas[2].cadastros).toEqual([{ registro: '0200', codigo: '' }]);
   previa.aplicar(true);
-  expect(listar(e, 'C100')[1].filhos.map((r) => get(r, 'NUM_ITEM'))).toEqual(['1']);
+  expect(listar(e, 'C100')[1].filhos.map((r) => get(r, 'NUM_ITEM'))).toEqual(['1', '3']);
+  const pendente = linhasDe(e, 'item').find((l) => get(l.reg, 'NUM_ITEM') === '3')!;
+  expect(get(pendente.reg, 'COD_ITEM')).toBe('');
+  expect(estadoDaLinha(pendente)).toBe('pendente');
+  set(pendente.reg, 'COD_ITEM', 'I1');
+  expect(estadoDaLinha(pendente)).toBe('nova');
   desfazer();
 
   prepararInclusao(e, get(listar(e, '0140')[0], 'CNPJ'), [

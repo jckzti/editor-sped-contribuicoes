@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 164;
+export const VERSAO_TOUR = 165;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  165: { resumo: 'Ignorar pendência permite importar itens com COD_ITEM vazio ou sem cadastro, destacados em vermelho até a correção.', passos: ['tipo-linha', 'cadastros'] },
   164: { resumo: 'Unidades Medida aceita planilha própria e importa a primeira ocorrência válida de cada código.', passos: ['cadastros'] },
   163: { resumo: 'Na importação do Plano de Contas, a primeira ocorrência válida de uma conta repetida prevalece.', passos: ['cadastros'] },
   162: { resumo: 'Na importação de produtos, a primeira ocorrência válida de um código repetido prevalece.', passos: ['cadastros'] },

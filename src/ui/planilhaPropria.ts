@@ -487,12 +487,12 @@ export function prepararPlanilhaPropria(folha: Folha, mapa: string[], abertas: E
       if (dados.UNID && !cad.unid.has(dados.UNID)) cadastros.push({ registro: '0190', codigo: dados.UNID });
       if (dados.COD_NAT && !cad.nat.has(dados.COD_NAT)) throw new Error('Cadastre a natureza da operação (0400) neste estabelecimento.');
       if (dados.COD_CTA && !indices(e).contas.has(dados.COD_CTA)) cadastros.push({ registro: '0500', codigo: dados.COD_CTA });
-      if (cadastros.length && (!produto || tratamento?.acao !== 'ignorar')) {
+      if (cadastros.length && tratamento?.acao !== 'ignorar') {
         const detalhe = cadastros.map(({ registro, codigo }) => codigo ? registro + ' sem cadastro: ' + codigo
           : 'Informe o campo ' + CAMPO_CADASTRO_PLANILHA[registro] + '.').join(' · ');
-        return { ...previa, item: numero, cadastros, naoIgnoravel: !produto, resultado: 'Pendência', detalhe, erro: true };
+        return { ...previa, item: numero, cadastros, resultado: 'Pendência', detalhe, erro: true };
       }
-      if (!item) exigirCampos('C170', dados);
+      if (!item) exigirCampos('C170', dados, tratamento?.acao === 'ignorar' ? ['COD_ITEM'] : []);
       const edicoes = item ? Object.entries(dados).filter(([campo, v]) => campo !== 'NUM_ITEM' && mudouCampo(item, campo, v))
         .map(([campo, valor]) => ({ e, r: item, campo, valor })) : [];
       const detalhes = edicoes.map(({ campo, valor }) => campo + ': ' + exibirCampo(campo, get(item!, campo)) + ' → ' + exibirCampo(campo, valor));

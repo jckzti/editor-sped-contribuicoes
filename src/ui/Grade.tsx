@@ -171,7 +171,7 @@ export function Grade({
         key={i}
         className={`grade-linha${sel ? ' sel' : ''}${est !== 'normal' ? ' l-' + est : ''}`}
         style={{ top: i * alturaLinha, height: alturaLinha }}
-        title={est === 'pendente' ? 'PIS ou Cofins pendentes no registro importado do SPED Fiscal' : undefined}
+        title={est === 'pendente' ? 'Registro com código de item ou tributação pendente' : undefined}
         onClick={(ev) => clicarLinha(i, ev)}
         // Shift + clique não pode também selecionar o texto entre as duas linhas
         onMouseDown={(ev) => {

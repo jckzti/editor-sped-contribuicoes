@@ -7,7 +7,8 @@
  * `Coluna.registro`/`Coluna.campo`.
  */
 import { coluna, colunas, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
-import { campoAlterado, idx, leiaute, valorOriginal, type Registro } from '../core/modelo';
+import { campoAlterado, get, idx, leiaute, valorOriginal, type Registro } from '../core/modelo';
+import { indices } from '../core/cadastros';
 import { spedParaBr } from '../core/util';
 import { numeroLegivel, periodoLegivel } from './formato';
 import { temPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
@@ -200,6 +201,14 @@ export function dicaDaCelula(l: LinhaQualquer, col: Coluna | undefined, alvo: Al
 
 /** Destaque da linha inteira. */
 export function estadoDaLinha(l: LinhaQualquer): 'normal' | 'nova' | 'editada' | 'pendente' {
+  const codigoItemPendente = (r: Registro) => {
+    if (!['C170', 'A170', 'F100'].includes(r.reg)) return false;
+    if (r.origemInclusao !== 'excel' && r.estado !== 'editado' && l.doc.estado !== 'editado') return false;
+    const codigo = get(r, 'COD_ITEM');
+    if (!codigo) return r.reg !== 'F100';
+    return !indices(l.e).estabs.get(l.est?.campos[1] ?? '')?.item.has(codigo);
+  };
+  if (codigoItemPendente(l.reg) || (l.tipo === 'nota' && l.reg.filhos.some(codigoItemPendente))) return 'pendente';
   if (temPendenciaSpedFiscal(l.reg) || (l.tipo === 'nota' && l.reg.filhos.some(temPendenciaSpedFiscal))) return 'pendente';
   const regs = [l.reg, l.pis, l.cofins];
   if (regs.some((r) => r?.estado === 'novo')) return 'nova';
