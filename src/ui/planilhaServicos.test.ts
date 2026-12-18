@@ -2,6 +2,8 @@ import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
 import { get, listar } from '../core/modelo';
+import { linhasDe } from '../core/linhas';
+import { estadoDaLinha } from './celulas';
 import { desfazer } from '../core/operacao';
 import { lerFolhaPropria } from './planilhaPropria';
 import { prepararPlanilhaServicos, sugerirMapaServico, type TipoFolhaServico } from './planilhaServicos';
@@ -142,4 +144,23 @@ it('mantém a nota cancelada sem filhos e permite resolver pendências de cada i
   expect(get(listar(e, 'A170')[0], 'COD_ITEM')).toBe('S1');
   desfazer();
   desfazer();
+});
+
+it('permite importar A170 sem código do item após ignorar, mas exige o participante', () => {
+  const e = sessao();
+  const semCodigo = [...reg];
+  semCodigo[11] = '';
+  semCodigo[16] = '0';
+  const fonte = folha('Principal', principal, semCodigo);
+  const previa = prepararPlanilhaServicos([fonte], [e]);
+  expect(previa.linhas[0].cadastros).toEqual([{ registro: '0200', codigo: '' }]);
+  const ignorada = prepararPlanilhaServicos([fonte], [e], {}, { 2: { acao: 'ignorar' } });
+  expect(ignorada.pendencias).toBe(0);
+  ignorada.aplicar();
+  expect(get(listar(e, 'A170')[0], 'COD_ITEM')).toBe('');
+  expect(estadoDaLinha(linhasDe(e, 'servico')[0])).toBe('pendente');
+  desfazer();
+  semCodigo[7] = '';
+  const semParticipante = prepararPlanilhaServicos([folha('Principal', principal, semCodigo)], [e], {}, { 2: { acao: 'ignorar' } });
+  expect(semParticipante.pendencias).toBeGreaterThan(0);
 });

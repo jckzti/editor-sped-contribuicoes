@@ -297,7 +297,6 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
           if (acao === 'alterar' && !filho) throw new Error('Registro filho não localizado para alteração.');
           if (acao === 'incluir' && filho) throw new Error('O registro filho já existe.');
           if (grupo.recebidos.has(chaveItem)) throw new Error('Registro filho repetido na planilha.');
-          if (reg === 'A170' && !filho && !dados.COD_ITEM) linha.naoIgnoravel = true;
         }
         const cadastros: PendenciaCadastroPlanilha[] = [];
         const participante = efetivo('COD_PART');
@@ -315,7 +314,7 @@ export function prepararPlanilhaServicos(folhas: FolhaServico[], abertas: Escrit
           throw new Error('Confira os cadastros indicados para esta linha.');
         }
         if (!cancelar) {
-          if (!filho) exigirCampos(reg, dados);
+          if (!filho) exigirCampos(reg, dados, reg === 'A170' && tratamento?.acao === 'ignorar' ? ['COD_ITEM'] : []);
           if (reg === 'A170') {
             const campos = Object.fromEntries(leiaute.registros.A170.campos.slice(1).map(({ nome }) => [nome, dados[nome] ?? (filho ? get(filho, nome) : '')]));
             validarItem({ IND_OPER: efetivo('IND_OPER') }, campos);
