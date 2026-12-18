@@ -50,16 +50,31 @@ it('distingue contas por data e referencial e grava a inclusão no bloco 0 da es
   expect(get(original, 'NOME_CTA')).toBe('Conta original');
 });
 
-it('detecta duplicidade entre estabelecimentos do mesmo arquivo, data futura e CNPJ específico inexistente', () => {
+it('importa a primeira ocorrência e detecta duplicidade, data futura e CNPJ específico inexistente', () => {
   const e = sessao();
   const nova = ['2025-01', 'X', '10/01/2025', '', 'Conta nova', '01', 'S', '1'];
   const previa = preparar(e, [matriz, ...nova], [filial, ...nova],
     [matriz, '2025-01', 'Y', '01/02/2025', '', 'Data futura', '01', 'A', '1'],
     [matriz, '2025-01', 'Z', '01/01/2025', '', 'Filial ausente', '01', 'A', '1', '12345678000357']);
   expect(previa.linhas.map((l) => l.detalhe)).toEqual([
-    expect.stringMatching(/referencial repetida/), expect.stringMatching(/referencial repetida/),
+    'Cadastro apto.', expect.stringMatching(/referencial repetida/),
     expect.stringMatching(/posterior ao fim/), expect.stringMatching(/deve constar no 0140/),
   ]);
   previa.aplicar(true);
-  expect(listar(e, '0500')).toHaveLength(2);
+  expect(listar(e, '0500')).toHaveLength(3);
+  expect(get(listar(e, '0500')[2], 'NOME_CTA')).toBe('Conta nova');
+});
+
+it('aceita a primeira conta válida depois de uma ocorrência incompleta e distingue referenciais', () => {
+  const e = sessao();
+  const previa = preparar(e, [matriz, '2025-01', 'X', '10/01/2025', 'R01', '', '01', 'A', '1'],
+    [filial, '2025-01', 'X', '10/01/2025', 'R01', 'Conta válida', '01', 'A', '1'],
+    [matriz, '2025-01', 'X', '10/01/2025', 'R01', 'Outro nome', '01', 'A', '1'],
+    [matriz, '2025-01', 'X', '10/01/2025', 'R02', 'Outro referencial', '01', 'A', '1']);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Pendência', 'Incluir conta', 'Pendência', 'Incluir conta']);
+  expect(previa.linhas[2].detalhe).toContain('linha 3');
+  previa.aplicar(true);
+  expect(listar(e, '0500').filter((r) => get(r, 'COD_CTA') === 'X').map((r) => get(r, 'NOME_CTA')))
+    .toEqual(['Conta válida', 'Outro referencial']);
+  desfazer();
 });
