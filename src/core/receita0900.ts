@@ -57,69 +57,81 @@ export function proporAtualizacao0900(e: Escrituracao) {
   const registros = listar(e, '0900');
   if (registros.length !== 1) return { motivo: registros.length ? 'Há mais de um registro 0900.' : 'Nenhum registro 0900 nesta escrituração.' };
   const [r] = registros;
-  const pendencias = new Set<string>();
+  const pendencias = new Map<Bloco, Set<string>>();
+  const pendente = (bloco: Bloco, motivo: string) => {
+    const motivos = pendencias.get(bloco) ?? new Set<string>();
+    motivos.add(motivo);
+    pendencias.set(bloco, motivos);
+  };
   const somas: Record<Bloco, bigint> = { A: 0n, C: 0n, D: 0n, F: 0n, I: 0n, '1': 0n };
   const somar = (bloco: 'A' | 'C', item: Registro, campo: string) => {
     const valor = get(item, campo);
-    if (!/^\d+(?:,\d{1,2})?$/.test(valor)) pendencias.add(item.reg + ' com valor inválido');
+    if (!/^\d+(?:,\d{1,2})?$/.test(valor)) pendente(bloco, item.reg + ' com valor inválido');
     else somas[bloco] += paraEscala(valor, 2);
   };
   for (const doc of listar(e, 'A100')) {
     if (get(doc, 'IND_OPER') !== '1' || SITUACOES_FORA.has(get(doc, 'COD_SIT'))) continue;
     const itens = filhosDe(doc, 'A170');
-    if (!itens.length || itens.some((r) => !get(r, 'CST_COFINS'))) pendencias.add('A100 com detalhamento incompleto');
+    if (!itens.length || itens.some((r) => !get(r, 'CST_COFINS'))) pendente('A', 'A100 com detalhamento incompleto');
     for (const item of itens) if (CST_RECEITA.test(get(item, 'CST_COFINS'))) somar('A', item, 'VL_ITEM');
   }
   for (const doc of listar(e, 'C100')) {
     if (get(doc, 'IND_OPER') !== '1' || SITUACOES_FORA.has(get(doc, 'COD_SIT'))) continue;
     const consolidado = get(doc, 'COD_MOD') === '55'
       && doc.pai?.reg === 'C010' && get(doc.pai, 'IND_ESCRI') === '1';
-    if (consolidado) { pendencias.add('NF-e escriturada de forma consolidada'); continue; }
+    if (consolidado) { pendente('C', 'NF-e escriturada de forma consolidada'); continue; }
     const itens = doc.filhos.filter((r) => r.reg === 'C170' || r.reg === 'C175');
-    if (!itens.length || itens.some((r) => !get(r, 'CST_COFINS'))) pendencias.add('C100 com detalhamento incompleto');
+    if (!itens.length || itens.some((r) => !get(r, 'CST_COFINS'))) pendente('C', 'C100 com detalhamento incompleto');
     if (itens.some((r) => r.reg === 'C170') && itens.some((r) => r.reg === 'C175')) {
-      pendencias.add('C100 com C170 e C175 na mesma nota');
+      pendente('C', 'C100 com C170 e C175 na mesma nota');
       continue;
     }
     for (const item of itens) {
       if (!CST_RECEITA.test(get(item, 'CST_COFINS'))) continue;
-      if (!CFOP_VENDA.test(get(item, 'CFOP'))) pendencias.add(item.reg + ' com CFOP de classificação incerta');
+      if (!CFOP_VENDA.test(get(item, 'CFOP'))) pendente('C', item.reg + ' com CFOP de classificação incerta');
       else somar('C', item, item.reg === 'C175' ? 'VL_OPR' : 'VL_ITEM');
     }
   }
   for (const [reg, cst] of fontesSemClassificacao) {
-    if (listar(e, reg).some((item) => CST_RECEITA.test(get(item, cst)))) pendencias.add(reg);
+    if (listar(e, reg).some((item) => CST_RECEITA.test(get(item, cst)))) pendente(reg[0] as 'C' | 'D' | 'F' | 'I', reg);
   }
-  if (listar(e, 'F100').some((item) => /^[12]$/.test(get(item, 'IND_OPER')))) pendencias.add('receitas do F100');
-  if (listar(e, '1800').length) pendencias.add('receitas do 1800');
+  if (listar(e, 'F100').some((item) => /^[12]$/.test(get(item, 'IND_OPER')))) pendente('F', 'receitas do F100');
+  if (listar(e, '1800').length) pendente('1', 'receitas do 1800');
 
   const gravados = lerValores0900(r);
   for (const b of BLOCOS_0900) {
     const { total, demais } = gravados[b];
     if ((demais !== '' && !/^0+(?:,0+)?$/.test(demais)) ||
-        (somas[b] === 0n && total !== '' && !/^0+(?:,0+)?$/.test(total))) pendencias.add('valores gravados no bloco ' + b);
+        (somas[b] === 0n && total !== '' && !/^0+(?:,0+)?$/.test(total))) pendente(b, 'valores gravados sem origem segura');
   }
-  if (pendencias.size) return { motivo: 'Classificação ou origem incerta em ' + [...pendencias].join(', ') + '.' };
-  const valores = Object.fromEntries(BLOCOS_0900.map((b) => [b, { total: deEscala(somas[b], 2), demais: gravados[b].demais }])) as Valores0900;
+  const avisos = BLOCOS_0900.flatMap((b) => {
+    const motivos = pendencias.get(b);
+    return motivos ? ['Bloco ' + b + ' preservado: ' + [...motivos].join(', ') + '.'] : [];
+  });
+  const valores = Object.fromEntries(BLOCOS_0900.map((b) => [b, pendencias.has(b)
+    ? gravados[b] : { total: deEscala(somas[b], 2), demais: gravados[b].demais }])) as Valores0900;
   let campos: Record<string, string>;
   try { campos = prepararValores0900(valores); }
   catch (ex) { return { motivo: (ex as Error).message }; }
+  const preservados = new Set([...pendencias.keys()].flatMap((b) => [campoTotal(b), campoDemais(b)]));
   const mudancas = [];
   for (const [campo, valor] of Object.entries(campos)) {
+    if (preservados.has(campo)) continue;
     const atual = get(r, campo);
     if (atual === valor || (atual === '' && valor === '0' && campo.startsWith('REC_TOTAL_NRB'))) continue;
     if (/^\d+(?:,\d+)?$/.test(atual) && valor !== '' && paraEscala(atual, 2) === paraEscala(valor, 2)) continue;
     mudancas.push({ campo, anterior: atual, valor });
   }
-  return { r, mudancas };
+  return { r, mudancas, avisos, totais: { total: campos.REC_TOTAL_PERIODO, demais: campos.REC_TOTAL_NRB_PERIODO } };
 }
 
 export function atualizar0900(e: Escrituracao, avisos: Aviso[]) {
   if (!listar(e, '0900').length) return;
   const proposta = proporAtualizacao0900(e);
-  if (!proposta.r) {
+  if (!proposta.r || proposta.avisos.length) {
+    const motivo = proposta.r ? proposta.avisos.join(' ') : proposta.motivo;
     avisos.push({ nivel: 'alerta', codigo: 'RECEITA_0900_PENDENTE',
-      mensagem: 'Registro 0900 preservado. ' + proposta.motivo + ' Revise em Cadastros → Composição Receita (0900).' });
+      mensagem: 'Registro 0900 preservado. ' + motivo + ' Revise em Cadastros → Composição Receita (0900).' });
     return;
   }
   for (const { campo, valor } of proposta.mudancas) alterar(e, proposta.r, campo, valor);
