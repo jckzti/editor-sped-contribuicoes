@@ -37,7 +37,7 @@ Em **Cadastros → Participantes (0150)**, use **Importar planilha própria** pa
 
 Em **Cadastros → Produtos e serviços (0200)**, use **Importar planilha própria** com uma linha por item. Informe o CNPJ do estabelecimento, o período e o código do item. Se informar unidade de inventário, use o código do 0190 do mesmo estabelecimento e período.
 
-Em **Cadastros → Unidades Medida (0190)**, inclua unidades manualmente, exporte ou importe pelo Excel e importe unidades do SPED Fiscal por estabelecimento e período.
+Em **Cadastros → Unidades Medida (0190)**, inclua unidades manualmente, exporte ou importe pelo Excel e importe unidades do SPED Fiscal por estabelecimento e período. Em **Importar planilha própria**, mapeie CNPJ, período, código e descrição. Para duplicidades no mesmo destino, prevalece a primeira ocorrência válida.
 
 Em **Cadastros → Plano de Contas (0500)**, **Importar planilha própria** usa o CNPJ de um estabelecimento e o período para localizar a escrituração. Dentro dela, a identificação da conta usa código, data de inclusão ou alteração e referencial, quando houver.
 

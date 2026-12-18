@@ -11,10 +11,10 @@ import { ACOES_PLANILHA, exigirCampos, formatoPlanilha, lerCampos, mudouCampo, s
   type Acao, type Folha, type LinhaPrevia } from './planilhaPropria';
 import { sugerirMapaPorCampos } from './planilhaServicos';
 
-export type CadastroPlanilha = '0150' | '0200' | '0500';
-const TIPOS = { '0150': 'participante', '0200': 'produto', '0500': 'conta' } as const;
-const DESCRICOES = { '0150': 'NOME', '0200': 'DESCR_ITEM', '0500': 'NOME_CTA' } as const;
-const ROTULOS = { '0150': 'participante', '0200': 'item', '0500': 'conta' } as const;
+export type CadastroPlanilha = '0150' | '0190' | '0200' | '0500';
+const TIPOS = { '0150': 'participante', '0190': 'unidade', '0200': 'produto', '0500': 'conta' } as const;
+const DESCRICOES = { '0150': 'NOME', '0190': 'DESCR', '0200': 'DESCR_ITEM', '0500': 'NOME_CTA' } as const;
+const ROTULOS = { '0150': 'participante', '0190': 'unidade', '0200': 'item', '0500': 'conta' } as const;
 const municipios = new Set(municipiosIbge.municipios.map(([codigo]) => codigo));
 
 export function camposPlanilhaCadastro(reg: CadastroPlanilha) {
@@ -35,6 +35,8 @@ export function sugerirMapaCadastro(titulos: string[], atual: string[], reg: Cad
     '0150.IE': ['Inscrição estadual'], '0150.COD_MUN': ['Código IBGE', 'Código do município'],
     '0150.COD_PAIS': ['Código do país'], '0150.END': ['Endereço', 'Logradouro'],
     '0150.NUM': ['Número'], '0150.COMPL': ['Complemento'],
+    '0190.UNID': ['Código da unidade', 'Unidade de medida', 'Unidade'],
+    '0190.DESCR': ['Descrição', 'Descrição da unidade'],
     '0200.COD_ITEM': ['Código do item', 'Código do produto'],
     '0200.DESCR_ITEM': ['Descrição', 'Descrição do item', 'Descrição do produto'],
     '0200.UNID_INV': ['Unidade de inventário', 'Unidade de medida', 'Unidade'],
@@ -46,7 +48,7 @@ export function sugerirMapaCadastro(titulos: string[], atual: string[], reg: Cad
     '0500.COD_CTA_REF': ['Conta referencial', 'Código da conta referencial'],
     '0500.COD_NAT_CC': ['Natureza da conta'], '0500.IND_CTA': ['Tipo de conta'],
     '0500.CNPJ_EST': ['CNPJ específico da conta'],
-  }, { '0150': 'p', '0200': 'i', '0500': 'c' });
+  }, { '0150': 'p', '0190': 'u', '0200': 'i', '0500': 'c' });
 }
 
 type Destino = { e: Escrituracao; pai: Registro; registros: Map<string, Registro[]>; unidades: Set<string>; estabelecimentos: Set<string> };
@@ -68,7 +70,7 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
     throw new Error('Use cada campo do editor uma única vez no mapeamento.');
   }
   const pos = new Map(mapa.map((c, i) => [c, i]));
-  if (!['cnpj', 'periodo', colunaCodigo].every((c) => pos.has(c))) throw new Error('Mapeie o CNPJ do estabelecimento, o período e o código do ' + rotulo + '.');
+  if (!['cnpj', 'periodo', colunaCodigo].every((c) => pos.has(c))) throw new Error('Mapeie o CNPJ do estabelecimento, o período e o código ' + (reg === '0190' ? 'da ' : 'do ') + rotulo + '.');
   if (conta && !pos.has('0500.DT_ALT')) throw new Error('Mapeie também a data de inclusão ou alteração da conta.');
   const destinos = new Map<string, Destino[]>();
   const indexar = (pai: Registro) => {
@@ -114,7 +116,7 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
       const [{ e, pai, registros, unidades, estabelecimentos }] = candidatas;
       const campos = lerCampos(origem, mapa, reg);
       const codigo = campos[campoCodigo];
-      if (!codigo) throw new Error('Informe o código do ' + rotulo + '.');
+      if (!codigo) throw new Error('Informe o código ' + (reg === '0190' || conta ? 'da ' : 'do ') + rotulo + '.');
       if (conta && !campos.DT_ALT) throw new Error('Informe a data de inclusão ou alteração da conta.');
       const id = identidade((c) => campos[c] ?? '');
       const vistosNoDestino = vistos.get(pai) ?? new Map<string, LinhaPrevia>();
@@ -127,7 +129,7 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
       }
       const encontrados = registros.get(id) ?? [];
       if (encontrados.length > 1) throw new Error(conta ? 'Mais de uma conta tem o mesmo código, data e referencial na escrituração.'
-        : 'Mais de um ' + rotulo + ' tem este código no estabelecimento e período.');
+        : (reg === '0190' ? 'Mais de uma ' : 'Mais de um ') + rotulo + ' tem este código no estabelecimento e período.');
       const [existente] = encontrados;
       if (acao === 'incluir' && existente) throw new Error(conta ? 'Já existe uma conta com o mesmo código, data e referencial nesta escrituração.' : 'O código já está cadastrado neste estabelecimento e período.');
       if (acao === 'alterar' && !existente) throw new Error('Código não localizado para alteração.');
@@ -138,7 +140,7 @@ export function prepararPlanilhaCadastro(folha: Folha, mapa: string[], abertas: 
         const ordenavel = (data: string) => data.slice(4) + data.slice(2, 4) + data.slice(0, 2);
         if (ordenavel(campos.DT_ALT) > ordenavel(get(e.raiz, 'DT_FIN'))) throw new Error('A data da conta é posterior ao fim da escrituração.');
         if (campos.CNPJ_EST && !estabelecimentos.has(campos.CNPJ_EST)) throw new Error('O CNPJ específico da conta deve constar no 0140 desta escrituração.');
-      } else {
+      } else if (reg === '0200') {
         if (campos.UNID_INV && !unidades.has(campos.UNID_INV)) throw new Error('Cadastre a unidade ' + campos.UNID_INV + ' no 0190 deste estabelecimento e período.');
         if (campos.COD_NCM && !/^\d{8}$/.test(campos.COD_NCM)) throw new Error('Informe o NCM com oito dígitos.');
         if (campos.COD_LST && !/^\d{4}$/.test(campos.COD_LST)) throw new Error('Informe o código de serviço com quatro dígitos ou no formato XX.XX.');
