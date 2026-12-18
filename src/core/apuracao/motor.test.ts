@@ -912,7 +912,11 @@ it('atualiza o 0900 junto com a apuração e preserva integralmente quando o F10
   const mantido = r('0900', prepararValores0900({ ...valores, F: { total: '90', demais: '20' } }));
   inserirFilho(listar(incerto, '0001')[0], mantido);
   const original = [...mantido.campos];
-  expect(proporAtualizacao0900(incerto).motivo).toContain('F100');
+  const parcial = proporAtualizacao0900(incerto);
+  expect(parcial.avisos?.join(' ')).toMatch(/Bloco F preservado:.*F100/);
+  expect(parcial.mudancas).toContainEqual({ campo: 'REC_TOTAL_BLOCO_C', anterior: '0', valor: '10000' });
+  expect(parcial.mudancas?.some(({ campo }) => campo.endsWith('_BLOCO_F'))).toBe(false);
+  expect(parcial.totais).toEqual({ total: '10090', demais: '20' });
   expect(mantido.campos).toEqual(original);
   const [relatorio] = recalcular([incerto], cfgP(), { todas: true });
   expect(relatorio.apuracao?.recalculada).toBe(true);

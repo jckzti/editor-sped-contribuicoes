@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 159;
+export const VERSAO_TOUR = 160;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -112,7 +112,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'cadastros',
     titulo: 'À parte: cadastros',
-    texto: 'Na árvore fiscal, abra **Cadastros**, acima de **Documentos**, e escolha a subaba. Em **Composição Receita (0900)**, use **Atualizar** para revisar e gravar o 0900. Use **Análise Itens**, **Análise Participantes** ou **Análise Unidades** para revisar e copiar cadastros faltantes.',
+    texto: 'Na árvore fiscal, abra **Cadastros**, acima de **Documentos**, e escolha a subaba. Em **Composição Receita (0900)**, use **Atualizar** para revisar o 0900 e preservar blocos com dúvida. Use **Análise Itens**, **Análise Participantes** ou **Análise Unidades** para revisar e copiar cadastros faltantes.',
     tela: null,
     ancoras: ['aba-cadastros'],
     secaoManual: 'cadastros',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  160: { resumo: 'Atualizar 0900 preserva os blocos incertos e recalcula os totais.', passos: ['cadastros'] },
   159: { resumo: 'Composição Receita permite atualizar o 0900 com revisão na própria subaba.', passos: ['cadastros'] },
   158: { resumo: 'Cadastros aparece antes de Documentos na árvore fiscal.', passos: ['cadastros'] },
   157: { resumo: 'Receitas Não Tributadas permite revisar e atualizar o total por CST a partir dos documentos.', passos: ['receitas-nao-tributadas'] },

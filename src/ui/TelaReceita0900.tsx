@@ -24,7 +24,7 @@ function Atualizar0900({ e, fechar, mudou }: { e: Escrituracao; fechar: () => vo
   const gravar = () => {
     try {
       const atual = proporAtualizacao0900(e);
-      if (!atual.r || atual.r !== proposta.r || JSON.stringify(atual.mudancas) !== JSON.stringify(proposta.mudancas)) {
+      if (!atual.r || atual.r !== proposta.r || JSON.stringify([atual.mudancas, atual.avisos, atual.totais]) !== JSON.stringify([proposta.mudancas, proposta.avisos, proposta.totais])) {
         throw new Error('Os dados mudaram. Abra novamente a atualização para revisar.');
       }
       executar('Atualizar Composição Receita (0900)', () => {
@@ -40,6 +40,8 @@ function Atualizar0900({ e, fechar, mudou }: { e: Escrituracao; fechar: () => vo
       {!!proposta.mudancas?.length && <button type="button" className="primario" onClick={gravar}>Confirmar atualização</button>}
     </>}>
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
+    {!!proposta.avisos?.length && <ul className="aviso alerta">{proposta.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}</ul>}
+    {proposta.totais && <p><strong>Totais propostos</strong> · Receita total R$ {exibicao(proposta.totais.total)} · Demais receitas R$ {exibicao(proposta.totais.demais)} · Receita bruta R$ {diferenca(proposta.totais.total, proposta.totais.demais)}</p>}
     {!proposta.r ? <p className="aviso alerta" role="status">Registro 0900 preservado. {proposta.motivo}</p>
       : !proposta.mudancas.length ? <p>Nenhuma alteração para gravar.</p>
       : <div className="tabela-rolagem"><table className="tabela compacta">
