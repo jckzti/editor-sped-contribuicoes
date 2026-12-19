@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TIPOS_LINHA, TIPOS_LINHA_CADASTRO, TIPOS_LINHA_DOCUMENTO, type TipoLinhaTodos } from '../core/linhas';
 import type { Acao, Regra } from '../core/regras';
-import type { Escrituracao } from '../core/modelo';
+import { get, type Escrituracao } from '../core/modelo';
 import { faltouCriterio, mesesNaoRecalculados, type MesNaoRecalculado } from './apuracaoUi';
 import { baixarTexto, baixarVarias, type ResultadoDownload } from './baixar';
 import { createPortal } from 'react-dom';
@@ -612,7 +612,7 @@ export function App() {
                 ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} criterioDaEmpresa={(cnpj) => criteriosDe(config, cnpj).receitaBruta0111}
                   aoLocalizarNota={(e, nota) => {
                     mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: undefined, revisarSpedFiscal: undefined, localizarNota0111: { escrituracaoId: e.id, nota } });
-                    mudarPrefs({ aba: 'documentos', tipoLinha: nota.reg === 'A100' ? 'servico' : nota.filhos.some((r) => r.reg === 'C170') ? 'item' : 'nota' });
+                    mudarPrefs({ aba: 'documentos', tipoLinha: nota.reg === 'A100' ? 'servico' : get(nota, 'COD_MOD') === '65' ? 'nfce' : nota.filhos.some((r) => r.reg === 'C170') ? 'item' : 'nota' });
                   }} />
                 : <section data-tour="criterios-formulario">
                 {rotina ? <CriteriosApuracao

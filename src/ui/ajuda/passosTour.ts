@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 168;
+export const VERSAO_TOUR = 169;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  169: { resumo: 'Recalcular 0111 considera as receitas de NFC-e modelo 65 pelo valor da operação do C175.', passos: ['rateio'] },
   168: { resumo: 'Recalcular 0111 lista todas as notas pendentes por período, com motivo e atalho para localizar a nota.', passos: ['rateio'] },
   167: { resumo: 'Recalcular 0111 desconsidera também o CFOP 6.209.', passos: ['rateio'] },
   166: { resumo: 'Recalcular 0111 desconsidera a devolução de transferência no CFOP 5.209.', passos: ['rateio'] },

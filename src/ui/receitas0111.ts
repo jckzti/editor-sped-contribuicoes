@@ -34,11 +34,12 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
   const diferenciadasCofins = misto ? aliquotasDiferenciadas(e, COFINS) : new Map<bigint, string>();
   let itens = 0;
   const pendencias: Pendencia0111[] = [];
-  for (const [pai, filho] of [['C100', 'C170'], ['A100', 'A170']] as const) {
+  for (const pai of ['C100', 'A100'] as const) {
     for (const doc of listar(e, pai)) {
       if (get(doc, 'IND_OPER') !== '1' || SITUACOES_FORA.has(get(doc, 'COD_SIT'))) continue;
       const motivos = new Set<string>();
       const falha = (mensagem: string) => motivos.add(mensagem);
+      const filho = pai === 'A100' ? 'A170' : get(doc, 'COD_MOD') === '65' ? 'C175' : 'C170';
       const filhos = doc.filhos.filter((r) => r.reg === filho);
       if (!filhos.length) falha('faltam itens ' + filho + ' para compor a receita.');
       const participante = pai === 'A100' && doc.pai && indices(e).estabs.get(get(doc.pai, 'CNPJ'))?.part.get(get(doc, 'COD_PART'));
@@ -46,10 +47,10 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
         falha('confira se a receita de serviços é de mercado interno ou exportação.');
       }
       for (const item of filhos) {
-        const cfop = filho === 'C170' ? get(item, 'CFOP') : '';
+        const cfop = pai === 'C100' ? get(item, 'CFOP') : '';
         // A baixa de estoque e a devolução de transferência não geram receita.
         if (cfop === '5927' || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop) || cfop === '5209' || cfop === '6209') continue;
-        if (filho === 'C170' && !VENDAS.test(cfop)) {
+        if (pai === 'C100' && !VENDAS.test(cfop)) {
           falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
           continue;
         }
@@ -58,7 +59,7 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
           falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
           continue;
         }
-        const valor = get(item, 'VL_ITEM');
+        const valor = get(item, filho === 'C175' ? 'VL_OPR' : 'VL_ITEM');
         if (!valor || !/^\d+(?:[,.]\d{1,2})?$/.test(valor)) {
           falha('valor do item inválido para o cálculo.');
           continue;
@@ -70,7 +71,7 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
     }
   }
   if (pendencias.length) throw new ErroReceitas0111(pendencias);
-  if (!itens) throw new Error('Não há itens de saídas C170 ou A170 para propor a receita do período.');
+  if (!itens) throw new Error('Não há itens de saídas C170, C175 ou A170 para propor a receita do período.');
   return parcelas.map((valor) => deEscala(valor, 2));
 }
 

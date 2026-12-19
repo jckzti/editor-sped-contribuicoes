@@ -142,7 +142,7 @@ export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa, ao
       rotuloCriterio={rotuloCriterio} aoRecalcular={() => { setMensagem(''); setRevisaoCalculo({ versao, propostas: escrituracoes.map(prepararProposta0111) }); }} />
     {revisaoCalculo && <section className="rateio-cartao" aria-label="Revisão do cálculo do 0111">
       <h2>Revisar cálculo do 0111</h2>
-      <p>Proposta baseada nos itens de vendas e serviços dos registros C100 e A100. Confira se ela cobre toda a receita bruta do período antes de gravar.</p>
+      <p>Proposta baseada nas vendas (C170 e C175) e nos serviços (A170). Confira se ela cobre toda a receita bruta do período antes de gravar.</p>
       {revisaoCalculo.versao !== versao && <p>A escrituração mudou depois da revisão. Clique em Recalcular 0111 para refazer a proposta.</p>}
       {propostas.map(({ e: mes, valores, registro, erro, pendencias }) => <details key={mes.id} open={!!erro || mes.id === e?.id || undefined}>
         <summary>{periodoLegivel(mes.periodo)} · {cnpjLegivel(mes.cnpj)}{erro ? ' · Sem proposta' : ''}{pendencias?.length ? ' · ' + pendencias.length + ' nota(s) pendente(s)' : ''}</summary>
