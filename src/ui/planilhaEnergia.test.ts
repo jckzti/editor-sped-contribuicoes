@@ -1,8 +1,13 @@
 import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
-import { get, listar } from '../core/modelo';
-import { desfazer } from '../core/operacao';
+import { get, listar, novoRegistro } from '../core/modelo';
+import { desfazer, executar } from '../core/operacao';
+import { inserir } from '../core/mutacao';
+import { linhasDe } from '../core/linhas';
+import { temPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
+import { dvChave } from '../core/util';
+import { prepararSpedFiscal } from './spedFiscal';
 import { formatoPlanilha, lerFolhaPropria } from './planilhaPropria';
 import { prepararPlanilhaEnergia, sugerirMapaEnergia, type TipoFolhaEnergia } from './planilhaEnergia';
 
@@ -150,4 +155,80 @@ it('distingue complementos de mesmo CST pela posição informada', () => {
   expect(listar(e, 'C501').map((r) => get(r, 'VL_ITEM'))).toEqual(['40', '65']);
   desfazer();
   desfazer();
+});
+
+function importarContaFiscal(e: ReturnType<typeof sessao>) {
+  const base = '4225011122233300018166001000000072100000000';
+  const chave = base + dvChave(base);
+  const campos = Array<string>(34).fill('');
+  Object.assign(campos, { 0: 'C500', 1: '0', 2: '1', 3: 'P1', 4: '66', 5: '00', 6: '1',
+    7: '2', 8: '04', 9: '72', 10: '10012025', 11: '11012025', 12: '300,50', 18: '290', 19: '50,11', 27: chave });
+  const txt = new TextEncoder().encode([
+    '|0000|020|0|01012025|31012025|EMPRESA TESTE|' + cnpj + '||SC|12345678|4202404|||A|1|',
+    '|0001|0|', '|0150|P1|FORNECEDOR|1058|11222333000181|||4202404||||||', '|0990|3|',
+    '|C001|0|', '|' + campos.join('|') + '|', '|C990|3|', '|9999|8|',
+  ].join('\n'));
+  const previa = prepararSpedFiscal(txt, [e], [], 'energia');
+  expect(previa.prontas).toBe(1);
+  return { chave, documento: previa.aplicar()[0].nota };
+}
+
+it('preenche C501 e C505 existentes do SPED Fiscal e remove pares vazios redundantes após revisão', () => {
+  const e = sessao();
+  const { chave, documento } = importarContaFiscal(e);
+  const [pisOriginal] = listar(e, 'C501');
+  const [cofinsOriginal] = listar(e, 'C505');
+  expect(linhasDe(e, 'energia')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(documento)).toBe(true);
+  const pis = complemento('C501').folha;
+  const cofins = complemento('C505').folha;
+  const titulos = ['cnpj', 'periodo', 'C500.CHV_DOCe', ...pis.titulos.slice(ids.length), ...cofins.titulos.slice(ids.length)];
+  const fonte = folha('Principal', titulos, [cnpj, '2025-01', chave, ...pis.linhas[0].campos.slice(ids.length), ...cofins.linhas[0].campos.slice(ids.length)]);
+  const previa = prepararPlanilhaEnergia([fonte], [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Sem alterações', 'Alterar complemento', 'Alterar complemento']);
+  expect(get(pisOriginal, 'CST_PIS')).toBe('');
+  previa.aplicar();
+  expect(listar(e, 'C500')).toEqual([documento]);
+  expect(listar(e, 'C501')).toEqual([pisOriginal]);
+  expect(listar(e, 'C505')).toEqual([cofinsOriginal]);
+  expect(linhasDe(e, 'energia')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(documento)).toBe(false);
+  expect(pisOriginal.origemInclusao).toBe('sped-fiscal');
+  expect([get(documento, 'VL_PIS'), get(documento, 'VL_COFINS')]).toEqual(['0,83', '3,8']);
+
+  executar('Simular duplicidade antiga', () => {
+    for (const reg of ['C501', 'C505']) {
+      const vazio = novoRegistro(reg);
+      vazio.origemInclusao = 'sped-fiscal';
+      inserir(e, documento, vazio);
+    }
+  });
+  expect(linhasDe(e, 'energia')).toHaveLength(2);
+  const revisao = prepararPlanilhaEnergia([fonte], [e]);
+  expect(revisao.pendencias).toBe(0);
+  expect(revisao.linhas.some((l) => l.detalhe.includes('Remover 2 complemento(s) vazio(s)'))).toBe(true);
+  revisao.aplicar();
+  expect(linhasDe(e, 'energia')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(documento)).toBe(false);
+  expect(prepararPlanilhaEnergia([fonte], [e]).linhas.every((l) => l.resultado === 'Sem alterações')).toBe(true);
+  desfazer();
+  expect(linhasDe(e, 'energia')).toHaveLength(2);
+  desfazer(); desfazer(); desfazer();
+});
+
+it('reutiliza o par fiscal pendente e acrescenta um segundo par legítimo de energia', () => {
+  const e = sessao();
+  const { chave } = importarContaFiscal(e);
+  const fontes = (['C501', 'C505'] as const).map((reg) => {
+    const c = complemento(reg).folha;
+    return folha(reg, ['cnpj', 'periodo', 'C500.CHV_DOCe', ...c.titulos.slice(ids.length)], ...c.linhas.map((l) => [cnpj, '2025-01', chave, ...l.campos.slice(ids.length)]));
+  });
+  const previa = prepararPlanilhaEnergia(fontes, [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  previa.aplicar();
+  expect(linhasDe(e, 'energia')).toHaveLength(2);
+  expect(listar(e, 'C501').map((r) => get(r, 'CST_PIS'))).toEqual(['50', '98']);
+  expect(listar(e, 'C505').map((r) => get(r, 'CST_COFINS'))).toEqual(['50', '98']);
+  desfazer(); desfazer();
 });
