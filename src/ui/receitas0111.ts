@@ -38,7 +38,7 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
       for (const item of filhos) {
         const cfop = filho === 'C170' ? get(item, 'CFOP') : '';
         // A baixa de estoque e a devolução de transferência não geram receita.
-        if (cfop === '5927' || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop) || cfop === '5209') continue;
+        if (cfop === '5927' || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop) || cfop === '5209' || cfop === '6209') continue;
         if (filho === 'C170' && !VENDAS.test(cfop)) throw falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
         const grupo = grupoReceita(item, cfop, misto, diferenciadasPis, diferenciadasCofins);
         if (grupo === undefined) throw falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
