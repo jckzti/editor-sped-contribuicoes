@@ -5,7 +5,7 @@ import { aplicarPlano } from '../core/edicao';
 import { estabNoBloco } from '../core/importar';
 import { coluna } from '../core/linhas';
 import { filhosDe, get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
-import { inserir } from '../core/mutacao';
+import { inserir, remover } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { atualizarTotaisDocumento } from '../core/totais';
 import { chaveValida, periodoIso } from '../core/util';
@@ -19,7 +19,7 @@ export type FolhaEnergia = { tipo: TipoFolhaEnergia; nome: string; folha: Folha;
 type Codigo = 'C500' | Exclude<TipoFolhaEnergia, 'Principal'>;
 type Campos = Record<string, string>;
 type Edicao = { posicao?: number; reg: Codigo; campos: Campos; existente?: Registro; linha: LinhaPrevia };
-type Grupo = { e: Escrituracao; cnpj: string; documento?: Registro; edicoes: Edicao[]; rejeitado?: boolean };
+type Grupo = { e: Escrituracao; cnpj: string; documento?: Registro; edicoes: Edicao[]; rejeitado?: boolean; removerPendentes?: Registro[] };
 
 const COMPLEMENTOS = ['C501', 'C505'] as const;
 const REGISTROS_FILHOS = [...COMPLEMENTOS, 'C509'] as const;
@@ -81,6 +81,36 @@ function validarComplemento(reg: Exclude<Codigo, 'C500'>, ler: (campo: string) =
   if (cst === '98' && (!base || !aliquota || !valor || centavos(base) || paraEscala(aliquota, 4) !== 0n || centavos(valor))) {
     throw new Error('Para CST 98, informe base, alíquota e valor iguais a zero.');
   }
+}
+
+// O SPED Fiscal cria C501 e C505 vazios para que os tributos sejam preenchidos depois.
+const complementoFiscalVazio = (r: Registro) => r.origemInclusao === 'sped-fiscal' &&
+  r.campos.slice(1).every((valor) => !valor.trim());
+
+function identificarPendentesRedundantes(grupo: Grupo) {
+  if (!grupo.documento || !grupo.edicoes.some((ed) => ed.reg === 'C501' || ed.reg === 'C505')) return;
+  const lados = COMPLEMENTOS.map((reg) => filhosDe(grupo.documento!, reg));
+  const alteracoes = new Map(grupo.edicoes.filter((ed) => ed.existente).map((ed) => [ed.existente!, ed.campos]));
+  const removerPendentes = new Set<Registro>();
+  lados[0].forEach((pis, i) => {
+    const cofins = lados[1][i];
+    if (cofins && [pis, cofins].every((r) => complementoFiscalVazio(r) && !alteracoes.has(r))) {
+      removerPendentes.add(pis);
+      removerPendentes.add(cofins);
+    }
+  });
+  if (!removerPendentes.size) return;
+  // A limpeza só ocorre quando os demais complementos formam pares preenchidos.
+  const restantes = COMPLEMENTOS.map((reg, i) => [
+    ...lados[i].filter((r) => !removerPendentes.has(r)).map((r) => (c: string) => alteracoes.get(r)?.[c] ?? get(r, c)),
+    ...grupo.edicoes.filter((ed) => ed.reg === reg && !ed.existente).map((ed) => (c: string) => ed.campos[c] ?? ''),
+  ]);
+  if (!restantes[0].length || restantes[0].length !== restantes[1].length ||
+      restantes.some((lado, i) => lado.some((ler) => !ler('CST_' + tributoDe(COMPLEMENTOS[i])) || !ler('VL_ITEM')))) return;
+  grupo.removerPendentes = [...removerPendentes];
+  const linha = grupo.edicoes.find((ed) => ed.reg === 'C501' || ed.reg === 'C505')!.linha;
+  if (linha.resultado === 'Sem alterações') linha.resultado = 'Alterar complemento';
+  linha.detalhe += ' Remover ' + removerPendentes.size + ' complemento(s) vazio(s) redundante(s) do SPED Fiscal.';
 }
 
 export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escrituracao[],
@@ -194,6 +224,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
 
         const dados = reg === 'C500' ? cabecalho : lerCampos(origem, mapa, reg);
         let existente = documento;
+        let preencherPendente = false;
         let posicao: number | undefined;
         if (reg !== 'C500') {
           if (reg !== 'C509' && tratamento?.codigos?.['0500']) dados.COD_CTA = tratamento.codigos['0500'];
@@ -212,10 +243,16 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
             const iguais = filhos.filter((f) => chaveFilho(reg, (c) => get(f, c)) === identidade);
             if (iguais.length > 1) throw new Error('Mais de um complemento tem este CST. Informe a posição do complemento.');
             existente = iguais[0];
+            if (!existente && reg !== 'C509' && acao !== 'incluir') {
+              const reservados = new Set(anteriores.map((ed) => ed.existente));
+              existente = filhos.find((r) => complementoFiscalVazio(r) && !reservados.has(r));
+            }
             if (reg !== 'C509') posicao = existente ? filhos.indexOf(existente) + 1 : filhos.length + anteriores.filter((ed) => !ed.existente).length + 1;
           }
-          if (anteriores.some((ed) => reg === 'C509' || (!ordem && !existente && !ed.existente)
-            ? chaveFilho(reg, (c) => ed.campos[c] ?? '') === identidade : ed.posicao === posicao)) {
+          preencherPendente = reg !== 'C509' && !!existente && complementoFiscalVazio(existente);
+          if (anteriores.some((ed) => reg === 'C509'
+            ? chaveFilho(reg, (c) => ed.campos[c] ?? '') === identidade
+            : ed.posicao === posicao || (!ordem && chaveFilho(reg, (c) => ed.campos[c] ?? (ed.existente ? get(ed.existente, c) : '')) === identidade))) {
             throw new Error('Complemento repetido na planilha.');
           }
           linha.item = reg === 'C509' ? dados.NUM_PROC : identidade;
@@ -223,7 +260,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         }
         if (acao === 'alterar' && !existente) throw new Error('Registro não localizado para alteração.');
         if (acao === 'incluir' && existente) throw new Error('O registro já existe.');
-        if (!existente) exigirCampos(reg, dados);
+        if (!existente || preencherPendente) exigirCampos(reg, dados);
         if (reg === 'C500') {
           const efetivo = (c: string) => dados[c] ?? campoPai(c);
           if (!documento && !e.raiz.filhos.some((r) => r.reg === 'C001')) throw new Error('A escrituração não tem o Bloco C.');
@@ -264,7 +301,7 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
         linha.nota = dados.NUM_DOC ?? (campoPai('NUM_DOC') || linha.nota);
         linha.chaveAcesso = chave || campoPai('CHV_DOCe');
         linha.resultado = !mudou ? 'Sem alterações' : (existente ? 'Alterar ' : 'Incluir ') + (reg === 'C500' ? 'documento' : 'complemento');
-        linha.detalhe = mudou ? reg + ' apto.' : 'Campos informados já conferem.';
+        linha.detalhe = preencherPendente ? 'Preencher ' + reg + ' pendente do SPED Fiscal.' : mudou ? reg + ' apto.' : 'Campos informados já conferem.';
         linha.dados = Object.entries(dados).map(([c, v]) => reg + '.' + c + '=' + v).join(' · ');
         grupo.edicoes.push({ reg, campos: dados, existente, linha, posicao });
         grupos.add(grupo);
@@ -287,7 +324,10 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
     const cofins = contar('C505');
     const existente = grupo.documento;
     const quantidadesIguais = !existente || filhosDe(existente, 'C501').length === filhosDe(existente, 'C505').length;
-    if (!grupo.rejeitado && (existente && !pis && !cofins || pis > 0 && pis === cofins && quantidadesIguais)) return true;
+    if (!grupo.rejeitado && (existente && !pis && !cofins || pis > 0 && pis === cofins && quantidadesIguais)) {
+      identificarPendentesRedundantes(grupo);
+      return true;
+    }
     for (const ed of grupo.edicoes) if (ed.linha.resultado !== 'Sem alterações') pendencia(ed.linha,
       grupo.rejeitado ? 'Corrija as pendências do documento antes de importar o C500.' : 'Informe complementos correspondentes de PIS (C501) e Cofins (C505) na mesma ordem.');
     return false;
@@ -296,13 +336,14 @@ export function prepararPlanilhaEnergia(folhas: FolhaEnergia[], abertas: Escritu
   return { linhas, pendencias, notasNovas: aptos.filter((g) => !g.documento).length,
     aplicar: (somenteAptas = false) => executar('Importar planilha própria de energia', () => {
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
-      for (const { e, cnpj, documento, edicoes } of aptos) {
+      for (const { e, cnpj, documento, edicoes, removerPendentes } of aptos) {
         const principal = edicoes.find((ed) => ed.reg === 'C500');
         const pai = documento ?? novoRegistro('C500', principal!.campos);
         if (!documento) {
           pai.origemInclusao = 'excel';
           inserir(e, estabNoBloco(e, 'C001', 'C010', cnpj), pai);
         }
+        for (const r of removerPendentes ?? []) remover(e, r);
         let mudouTotal = !documento;
         for (const ed of edicoes) {
           if (ed.reg === 'C500') continue;
