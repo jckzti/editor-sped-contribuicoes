@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 175;
+export const VERSAO_TOUR = 176;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  176: { resumo: 'Análise Itens e Análise Participantes copiam automaticamente os cadastros equivalentes da origem mais antiga e deixam os divergentes para escolha.', passos: ['cadastros'] },
   175: { resumo: 'A planilha própria de Energia preenche C501 e C505 pendentes do SPED Fiscal e indica pares vazios redundantes na prévia.', passos: ['tipo-linha'] },
   174: { resumo: 'A planilha própria de fretes preenche D101 e D105 pendentes do SPED Fiscal e indica complementos vazios redundantes na prévia.', passos: ['tipo-linha'] },
   173: { resumo: 'Análise de duplicidades C175 considera valores de operação iguais e permite seleção em lote por origem.', passos: ['tipo-linha'] },
