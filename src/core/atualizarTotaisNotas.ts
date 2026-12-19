@@ -1,22 +1,22 @@
 import { fmtCentavos } from './dec';
 import { aplicarPlano } from './edicao';
-import { DERIVADOS_C100, somasC100 } from './leituras';
 import { get, type Escrituracao, type Registro } from './modelo';
 import { executar } from './operacao';
 import { centavosRapido } from './util';
 
 const TRIBUTOS = ['VL_PIS', 'VL_COFINS'] as const;
-const INDICES = TRIBUTOS.map((campo) => DERIVADOS_C100.findIndex(([nome]) => nome === campo));
 
 export function prepararTotaisNotas(linhas: readonly { e: Escrituracao; reg: Registro }[]) {
   let semItens = 0;
   let invalidas = 0;
   const notas = linhas.flatMap(({ e, reg }) => {
-    const itens = reg.filhos.filter((r) => r.reg === 'C170').length;
+    const nfce = get(reg, 'COD_MOD') === '65';
+    const filhos = reg.filhos.filter((r) => r.reg === (nfce ? 'C175' : 'C170'));
+    const itens = filhos.length;
     if (!itens) { semItens++; return []; }
-    const somas = somasC100(reg, false);
-    const tributos = TRIBUTOS.map((campo, i) => ({
-      campo, antes: centavosRapido(get(reg, campo)), depois: somas[INDICES[i]],
+    const tributos = TRIBUTOS.map((campo) => ({
+      campo, antes: centavosRapido(get(reg, campo)),
+      depois: filhos.reduce((total, filho) => total + centavosRapido(get(filho, campo)), 0),
     }));
     if (tributos.some(({ depois }) => !Number.isSafeInteger(depois) || depois < 0)) { invalidas++; return []; }
     return tributos.some(({ antes, depois }) => antes !== depois) ? [{ e, reg, itens, tributos }] : [];

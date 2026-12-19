@@ -26,13 +26,13 @@ export function AtualizarTotaisNotas({ previa, vigente, aoFechar, aoAplicar }: {
     <button type="button" className="primario" disabled={!vigente || !previa.notas.length} onClick={aplicar}>Confirmar atualização</button>
   </>}>
     <p><strong>{previa.total} nota(s) no filtro · {previa.notas.length} com alteração</strong></p>
-    <p>Os valores novos são a soma do PIS e da Cofins informados nos itens C170 de cada nota.</p>
-    {!!previa.semItens && <p>{previa.semItens} nota(s) sem C170 ficaram fora da atualização.</p>}
+    <p>Os valores novos são a soma do PIS e da Cofins dos itens C170 ou dos registros C175 para NFC-e (modelo 65).</p>
+    {!!previa.semItens && <p>{previa.semItens} nota(s) sem o detalhamento C170 ou C175 correspondente ficaram fora da atualização.</p>}
     {!!previa.invalidas && <p role="status">{previa.invalidas} nota(s) com valores inválidos nos itens ficaram fora da atualização.</p>}
     {!vigente && <p role="alert">Os dados ou filtros mudaram. Feche e abra a revisão novamente.</p>}
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
     {!!previa.notas.length && <div className="tabela-rolagem"><table className="tabela compacta">
-      <thead><tr>{['Período', 'Estabelecimento', 'Nota', 'Série', 'Itens', 'PIS atual', 'PIS novo', 'Cofins atual', 'Cofins nova']
+      <thead><tr>{['Período', 'Estabelecimento', 'Nota', 'Série', 'Registros', 'PIS atual', 'PIS novo', 'Cofins atual', 'Cofins nova']
         .map((titulo, i) => <th scope="col" className={i >= 4 ? 'num' : undefined} key={titulo}>{titulo}</th>)}</tr></thead>
       <tbody>{previa.notas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map(({ e, reg, itens, tributos }, i) => <tr key={i}>
         <td>{periodoLegivel(e.periodo)}</td><td>{cnpjLegivel(reg.pai?.reg === 'C010' ? get(reg.pai, 'CNPJ') : e.cnpj)}</td>

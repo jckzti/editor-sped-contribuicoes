@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 169;
+export const VERSAO_TOUR = 170;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas. Em **Notas (C100)**, use **Atualizar** para revisar os totais de PIS e Cofins das notas do filtro pela soma dos itens C170.',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas. Em **Notas (C100)**, use **Atualizar** para revisar os totais de PIS e Cofins das notas do filtro pela soma de C170 ou C175 (NFC-e).',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  170: { resumo: 'Atualizar em Notas (C100) soma PIS e Cofins dos C175 da NFC-e modelo 65.', passos: ['filtrar'] },
   169: { resumo: 'Recalcular 0111 considera as receitas de NFC-e modelo 65 pelo valor da operação do C175.', passos: ['rateio'] },
   168: { resumo: 'Recalcular 0111 lista todas as notas pendentes por período, com motivo e atalho para localizar a nota.', passos: ['rateio'] },
   167: { resumo: 'Recalcular 0111 desconsidera também o CFOP 6.209.', passos: ['rateio'] },
@@ -244,7 +245,7 @@ export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
   138: { resumo: 'Edite ou inclua naturezas nos registros M410 e M810 com revisão do total.', passos: ['receitas-nao-tributadas'] },
   137: { resumo: 'O recálculo do Bloco M preserva os valores manuais de créditos de origem anterior.', passos: ['saldos-credores', 'recalcular'] },
   136: { resumo: 'As importações de C170 deixam em branco bases e alíquotas por quantidade zeradas.', passos: ['tipo-linha'] },
-  135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma dos itens C170.', passos: ['filtrar'] },
+  135: { resumo: 'Atualize o PIS e a Cofins das notas filtradas pela soma de C170 ou C175 (NFC-e).', passos: ['filtrar'] },
   134: { resumo: 'Inclua, edite, exclua ou importe do Excel os registros 1100 e 1500 no Controle Saldo Credor.', passos: ['saldos-credores'] },
   133: { resumo: 'Créditos dos CSTs 60 a 66 usam 106, 206 ou 306. O CST 67 usa 107, 207 ou 307 conforme o vínculo encontrado.', passos: ['recalcular'] },
   132: { resumo: 'O botão Ajustes permite incluir, editar e excluir lançamentos manuais de crédito e débito.', passos: ['antes-depois'] },
