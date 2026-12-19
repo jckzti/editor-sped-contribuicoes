@@ -20,35 +20,56 @@ const DEVOLUCOES_COMPRA = new Set([
   '5412', '5413', '6412', '6413',
 ]);
 
+export type Pendencia0111 = { nota: Registro; motivos: string[] };
+
+export class ErroReceitas0111 extends Error {
+  constructor(public pendencias: Pendencia0111[]) {
+    super(pendencias.map(({ nota, motivos }) => nota.reg + ' ' + (get(nota, 'NUM_DOC') || 'sem número') + ': ' + motivos.join(' · ')).join('\n'));
+  }
+}
+
 export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] {
   const parcelas = [0n, 0n, 0n, 0n];
   const diferenciadasPis = misto ? aliquotasDiferenciadas(e, PIS) : new Map<bigint, string>();
   const diferenciadasCofins = misto ? aliquotasDiferenciadas(e, COFINS) : new Map<bigint, string>();
   let itens = 0;
+  const pendencias: Pendencia0111[] = [];
   for (const [pai, filho] of [['C100', 'C170'], ['A100', 'A170']] as const) {
     for (const doc of listar(e, pai)) {
       if (get(doc, 'IND_OPER') !== '1' || SITUACOES_FORA.has(get(doc, 'COD_SIT'))) continue;
-      const falha = (mensagem: string) => new Error(pai + ' ' + (get(doc, 'NUM_DOC') || 'sem número') + ': ' + mensagem);
+      const motivos = new Set<string>();
+      const falha = (mensagem: string) => motivos.add(mensagem);
       const filhos = doc.filhos.filter((r) => r.reg === filho);
-      if (!filhos.length) throw falha('faltam itens ' + filho + ' para compor a receita.');
+      if (!filhos.length) falha('faltam itens ' + filho + ' para compor a receita.');
       const participante = pai === 'A100' && doc.pai && indices(e).estabs.get(get(doc.pai, 'CNPJ'))?.part.get(get(doc, 'COD_PART'));
       if (pai === 'A100' && (!participante || get(participante, 'COD_PAIS').replace(/^0+/, '') !== '1058')) {
-        throw falha('confira se a receita de serviços é de mercado interno ou exportação.');
+        falha('confira se a receita de serviços é de mercado interno ou exportação.');
       }
       for (const item of filhos) {
         const cfop = filho === 'C170' ? get(item, 'CFOP') : '';
         // A baixa de estoque e a devolução de transferência não geram receita.
         if (cfop === '5927' || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop) || cfop === '5209' || cfop === '6209') continue;
-        if (filho === 'C170' && !VENDAS.test(cfop)) throw falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
+        if (filho === 'C170' && !VENDAS.test(cfop)) {
+          falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
+          continue;
+        }
         const grupo = grupoReceita(item, cfop, misto, diferenciadasPis, diferenciadasCofins);
-        if (grupo === undefined) throw falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
+        if (grupo === undefined) {
+          falha('CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.');
+          continue;
+        }
         const valor = get(item, 'VL_ITEM');
-        if (!valor || !/^\d+(?:[,.]\d{1,2})?$/.test(valor)) throw falha('valor do item inválido para o cálculo.');
+        if (!valor || !/^\d+(?:[,.]\d{1,2})?$/.test(valor)) {
+          falha('valor do item inválido para o cálculo.');
+          continue;
+        }
         parcelas[grupo] += paraEscala(valor, 2);
         itens++;
       }
+      if (motivos.size) pendencias.push({ nota: doc, motivos: [...motivos] });
     }
   }
+  if (pendencias.length) throw new ErroReceitas0111(pendencias);
   if (!itens) throw new Error('Não há itens de saídas C170 ou A170 para propor a receita do período.');
   return parcelas.map((valor) => deEscala(valor, 2));
 }

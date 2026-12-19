@@ -5,7 +5,7 @@ import { escreverTexto } from '../core/escritor';
 import { lerSped } from '../core/leitor';
 import { get, inserirFilho, listar, novoRegistro } from '../core/modelo';
 import { desfazer } from '../core/operacao';
-import { gravarPropostas0111, gravarRateio, incluirRateio, prepararProposta0111, prepararValoresRateio, TelaRateio } from './TelaRateio';
+import { gravarPropostas0111, gravarRateio, incluirRateio, prepararProposta0111, prepararValoresRateio, TabelaPendencias0111, TelaRateio } from './TelaRateio';
 
 function escrituracao(inicio: string, fim: string) {
   return lerSped(new TextEncoder().encode([
@@ -119,4 +119,36 @@ it('propõe receitas tributadas e cumulativas e grava somente 0111 após confirm
   expect(m.campos).toEqual(anterior);
   desfazer();
   expect(listar(e, '0111')).toHaveLength(0);
+});
+
+it('lista todas as notas pendentes, sem gravar proposta parcial, e mostra os dados para localização', () => {
+  const e = escrituracao('01012025', '31012025');
+  const bloco = novoRegistro('C001', { IND_MOV: '0' });
+  const estab = novoRegistro('C010', { CNPJ: '12345678000276' });
+  inserirFilho(e.raiz, bloco);
+  inserirFilho(bloco, estab);
+  const primeira = novoRegistro('C100', { IND_OPER: '1', COD_SIT: '00', NUM_DOC: '30', SER: '2', DT_DOC: '03012025' });
+  const segunda = novoRegistro('C100', { IND_OPER: '1', COD_SIT: '00', NUM_DOC: '31' });
+  inserirFilho(estab, primeira);
+  inserirFilho(estab, segunda);
+  inserirFilho(segunda, novoRegistro('C170', { CFOP: '5949' }));
+  inserirFilho(segunda, novoRegistro('C170', { CFOP: '5101', CST_PIS: '99', CST_COFINS: '99' }));
+  const servicos = novoRegistro('A001');
+  const estabServicos = novoRegistro('A010', { CNPJ: e.cnpj });
+  inserirFilho(e.raiz, servicos);
+  inserirFilho(servicos, estabServicos);
+  inserirFilho(estabServicos, novoRegistro('A100', { IND_OPER: '1', COD_SIT: '00', NUM_DOC: '32' }));
+  const proposta = prepararProposta0111(e);
+  expect(proposta.valores).toBeUndefined();
+  expect(proposta.pendencias?.map(({ nota, motivos }) => [get(nota, 'NUM_DOC'), motivos])).toEqual([
+    ['30', ['faltam itens C170 para compor a receita.']],
+    ['31', ['confira a natureza da receita do CFOP 5949.', 'CST ou regime de PIS/Pasep e Cofins sem enquadramento seguro.']],
+    ['32', ['faltam itens A170 para compor a receita.', 'confira se a receita de serviços é de mercado interno ou exportação.']],
+  ]);
+  const html = renderToStaticMarkup(createElement(TabelaPendencias0111, {
+    e, pendencias: proposta.pendencias!, aoLocalizarNota: () => {},
+  }));
+  for (const texto of ['30', '31', '03/01/2025', '12.345.678/0002-76', 'Localizar nota', '5949']) expect(html).toContain(texto);
+  gravarPropostas0111([proposta]);
+  expect(get(listar(e, '0111')[0], 'REC_BRU_TOTAL')).toBe('155');
 });

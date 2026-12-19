@@ -3,8 +3,8 @@ import { centavos, deEscala, paraEscala } from '../core/dec';
 import { campoAlterado, get, idx, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { alterar, inserir } from '../core/mutacao';
 import { executar } from '../core/operacao';
-import { normalizarNumero } from '../core/util';
-import { calcularReceitas0111 } from './receitas0111';
+import { normalizarNumero, spedParaBr } from '../core/util';
+import { calcularReceitas0111, ErroReceitas0111, type Pendencia0111 } from './receitas0111';
 import { CRITERIO_POR_ID } from './criterios';
 import { brl, cnpjLegivel, periodoLegivel } from './formato';
 
@@ -80,7 +80,7 @@ export function incluirRateio(e: Escrituracao, entradas: string[]) {
   executar('Incluir receita bruta do rateio (0111)', () => inserir(e, pai, novoRegistro('0111', valores)));
 }
 
-type Proposta0111 = { e: Escrituracao; registro?: Registro; valores?: Record<string, string>; erro?: string };
+type Proposta0111 = { e: Escrituracao; registro?: Registro; valores?: Record<string, string>; erro?: string; pendencias?: Pendencia0111[] };
 
 export function prepararProposta0111(e: Escrituracao): Proposta0111 {
   try {
@@ -93,7 +93,9 @@ export function prepararProposta0111(e: Escrituracao): Proposta0111 {
     if (registros.length > 1) throw new Error('Há mais de um 0111 neste período.');
     const valores = prepararValoresRateio(calcularReceitas0111(e, get(pai, 'COD_INC_TRIB') === '3'));
     return { e, registro: registros[0], valores };
-  } catch (motivo) { return { e, erro: (motivo as Error).message }; }
+  } catch (motivo) {
+    return motivo instanceof ErroReceitas0111 ? { e, erro: 'Há notas pendentes neste período.', pendencias: motivo.pendencias } : { e, erro: (motivo as Error).message };
+  }
 }
 
 export function gravarPropostas0111(propostas: Proposta0111[]) {
@@ -115,10 +117,11 @@ type Props = {
   escrituracoes: Escrituracao[];
   versao: number;
   mudou: () => void;
+  aoLocalizarNota?: (e: Escrituracao, nota: Registro) => void;
   criterioDaEmpresa?: (cnpj: string) => 'manter' | 'ajustar-pelo-delta' | undefined;
 };
 
-export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa }: Props) {
+export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa, aoLocalizarNota }: Props) {
   const [id, setId] = useState<string>();
   const [mensagem, setMensagem] = useState('');
   const [revisaoCalculo, setRevisaoCalculo] = useState<{ versao: number; propostas: Proposta0111[] }>();
@@ -141,9 +144,9 @@ export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa }: 
       <h2>Revisar cálculo do 0111</h2>
       <p>Proposta baseada nos itens de vendas e serviços dos registros C100 e A100. Confira se ela cobre toda a receita bruta do período antes de gravar.</p>
       {revisaoCalculo.versao !== versao && <p>A escrituração mudou depois da revisão. Clique em Recalcular 0111 para refazer a proposta.</p>}
-      {propostas.map(({ e: mes, valores, registro, erro }) => <details key={mes.id} open={mes.id === e?.id || undefined}>
-        <summary>{periodoLegivel(mes.periodo)} · {cnpjLegivel(mes.cnpj)}{erro ? ' · Sem proposta' : ''}</summary>
-        {erro ? <p>{erro}</p> : valores && <div className="tabela-rolagem"><table className="tabela compacta">
+      {propostas.map(({ e: mes, valores, registro, erro, pendencias }) => <details key={mes.id} open={!!erro || mes.id === e?.id || undefined}>
+        <summary>{periodoLegivel(mes.periodo)} · {cnpjLegivel(mes.cnpj)}{erro ? ' · Sem proposta' : ''}{pendencias?.length ? ' · ' + pendencias.length + ' nota(s) pendente(s)' : ''}</summary>
+        {erro ? <><p>{erro}</p>{pendencias?.length ? <TabelaPendencias0111 e={mes} pendencias={pendencias} aoLocalizarNota={aoLocalizarNota} /> : null}</> : valores && <div className="tabela-rolagem"><table className="tabela compacta">
           <thead><tr><th>Campo do 0111</th><th>Valor anterior</th><th>Variação</th><th>Novo valor</th></tr></thead>
           <tbody>{CAMPOS_RATEIO.map(([campo, rotulo]) => {
             const antes = registro ? centavos(get(registro, campo)) : 0;
@@ -168,6 +171,21 @@ export function TelaRateio({ escrituracoes, versao, mudou, criterioDaEmpresa }: 
     </section>}
     <ResumoRateio escrituracoes={escrituracoes} />
   </section>;
+}
+
+export function TabelaPendencias0111({ e, pendencias, aoLocalizarNota }: {
+  e: Escrituracao; pendencias: Pendencia0111[]; aoLocalizarNota?: Props['aoLocalizarNota'];
+}) {
+  return <div className="tabela-rolagem"><table className="tabela compacta">
+    <thead><tr><th>Registro</th><th>Nº nota</th><th>Série</th><th>CNPJ estabelecimento</th><th>Data de emissão</th><th>Motivo da pendência</th><th>Ação</th></tr></thead>
+    <tbody>{pendencias.map(({ nota, motivos }, i) => <tr key={i}>
+      <td>{nota.reg}</td><td>{get(nota, 'NUM_DOC') || '—'}</td><td>{get(nota, 'SER') || '—'}</td>
+      <td>{cnpjLegivel(nota.pai ? get(nota.pai, 'CNPJ') || e.cnpj : e.cnpj)}</td>
+      <td>{spedParaBr(get(nota, 'DT_DOC')) || '—'}</td>
+      <td>{motivos.join(' · ')}</td>
+      <td><button disabled={!aoLocalizarNota} onClick={() => aoLocalizarNota?.(e, nota)}>Localizar nota</button></td>
+    </tr>)}</tbody>
+  </table></div>;
 }
 
 function EditorRateio({ e, registro, escrituracoes, aoSelecionar, aoGravar, aoRecalcular, rotuloCriterio }: {
