@@ -1,9 +1,13 @@
 import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
-import { get, listar } from '../core/modelo';
-import { remover } from '../core/mutacao';
+import { get, listar, novoRegistro } from '../core/modelo';
+import { inserir, remover } from '../core/mutacao';
 import { desfazer, executar } from '../core/operacao';
+import { linhasDe } from '../core/linhas';
+import { temPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
+import { dvChave } from '../core/util';
+import { prepararSpedFiscal } from './spedFiscal';
 import { lerFolhaPropria } from './planilhaPropria';
 import { prepararPlanilhaFretes, sugerirMapaFrete, type TipoFolhaFrete } from './planilhaFretes';
 
@@ -161,4 +165,81 @@ it('confere os dados da chave do CT-e antes de aceitar o D100', () => {
   expect(previa.linhas[0].detalhe).toMatch(/série ou número.*diverge/);
   const correta = prepararPlanilhaFretes([folha('Principal', titulos, [...dados, '1', chave])], [e]);
   expect(correta.linhas[0].detalhe).toMatch(/D101 e D105/);
+});
+
+function importarFreteFiscal(e: ReturnType<typeof sessao>) {
+  const base = '4225011122233300018157001000000022100000000';
+  const chave = base + dvChave(base);
+  const registro = (reg: string, campos: Record<string, string>) => '|' + novoRegistro(reg, campos).campos.join('|') + '|';
+  const txt = new TextEncoder().encode([
+    '|0000|020|0|01012025|31012025|EMPRESA TESTE|' + cnpj + '||SC|12345678|4202404|||A|1|',
+    '|0001|0|', registro('0150', { COD_PART: 'P1', NOME: 'Fornecedor', COD_PAIS: '1058', CNPJ: '11222333000181', COD_MUN: '4202404' }),
+    '|0990|3|', '|D001|0|', registro('D100', { IND_OPER: '0', IND_EMIT: '1', COD_PART: 'P1', COD_MOD: '57',
+      COD_SIT: '00', NUM_DOC: '22', SER: '1', CHV_CTE: chave, DT_DOC: '10012025', VL_DOC: '100', VL_SERV: '100', 'TP_CT-e': '0' }),
+    '|D990|3|', '|9001|0|', '|9990|2|', '|9999|10|',
+  ].join('\n'));
+  const previa = prepararSpedFiscal(txt, [e], [], 'frete');
+  expect(previa.prontas).toBe(1);
+  const [incluido] = previa.aplicar();
+  return { chave, frete: incluido.nota };
+}
+
+it('preenche D101 e D105 vazios do SPED Fiscal na mesma nota e corrige pares vazios redundantes na reimportação', () => {
+  const e = sessao();
+  const { chave, frete } = importarFreteFiscal(e);
+  const [pisOriginal] = listar(e, 'D101');
+  const [cofinsOriginal] = listar(e, 'D105');
+  expect(linhasDe(e, 'frete')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(frete)).toBe(true);
+  const pis = parcela('D101', '0');
+  const cofins = parcela('D105', '0');
+  const titulos = ['cnpj', 'periodo', 'D100.CHV_CTE', ...pis.folha.titulos.slice(ids.length), ...cofins.folha.titulos.slice(ids.length)];
+  const principal = folha('Principal', titulos, [cnpj, '2025-01', chave, ...pis.folha.linhas[0].campos.slice(ids.length), ...cofins.folha.linhas[0].campos.slice(ids.length)]);
+  const previa = prepararPlanilhaFretes([principal], [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Sem alterações', 'Alterar complemento', 'Alterar complemento']);
+  expect(get(pisOriginal, 'IND_NAT_FRT')).toBe('');
+  previa.aplicar();
+  expect(listar(e, 'D100')).toEqual([frete]);
+  expect(listar(e, 'D101')).toEqual([pisOriginal]);
+  expect(listar(e, 'D105')).toEqual([cofinsOriginal]);
+  expect(linhasDe(e, 'frete')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(frete)).toBe(false);
+  expect(pisOriginal.origemInclusao).toBe('sped-fiscal');
+
+  executar('Simular duplicidade antiga', () => {
+    for (const reg of ['D101', 'D105']) {
+      const vazio = novoRegistro(reg);
+      vazio.origemInclusao = 'sped-fiscal';
+      inserir(e, frete, vazio);
+    }
+  });
+  expect(linhasDe(e, 'frete')).toHaveLength(2);
+  const revisao = prepararPlanilhaFretes([principal], [e]);
+  expect(revisao.pendencias).toBe(0);
+  expect(revisao.linhas.some((l) => l.detalhe.includes('Remover 2 complemento(s) vazio(s)'))).toBe(true);
+  expect(linhasDe(e, 'frete')).toHaveLength(2);
+  revisao.aplicar();
+  expect(linhasDe(e, 'frete')).toHaveLength(1);
+  expect(temPendenciaSpedFiscal(frete)).toBe(false);
+  desfazer();
+  expect(linhasDe(e, 'frete')).toHaveLength(2);
+  desfazer(); desfazer(); desfazer();
+});
+
+it('reaproveita complementos vazios e alinha múltiplas naturezas de fretes fiscais em ordem diferente', () => {
+  const e = sessao();
+  const { chave } = importarFreteFiscal(e);
+  const fontes = (['D101', 'D105'] as const).map((reg) => {
+    const p = parcela(reg, ...(reg === 'D101' ? ['2', '0'] : ['0', '2']));
+    return folha(reg, ['cnpj', 'periodo', 'D100.CHV_CTE', ...p.folha.titulos.slice(ids.length)],
+      ...p.folha.linhas.map((l) => [cnpj, '2025-01', chave, ...l.campos.slice(ids.length)]));
+  });
+  const previa = prepararPlanilhaFretes(fontes, [e]);
+  expect(previa.pendencias, JSON.stringify(previa.linhas)).toBe(0);
+  previa.aplicar();
+  expect(linhasDe(e, 'frete')).toHaveLength(2);
+  expect(listar(e, 'D101').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['0', '2']);
+  expect(listar(e, 'D105').map((r) => get(r, 'IND_NAT_FRT'))).toEqual(['0', '2']);
+  desfazer(); desfazer();
 });
