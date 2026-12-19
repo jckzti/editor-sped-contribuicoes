@@ -134,11 +134,22 @@ it('copia automaticamente participantes equivalentes e apresenta divergência in
   desfazer();
 });
 
-it('mantém a análise de unidades 0190 dependente de escolha explícita', () => {
+it('copia unidades equivalentes e mantém divergências e códigos sem origem', () => {
   const e = montar('202601', '11111111000111');
-  const origem = montar('202512', e.cnpj, 'Produto');
-  inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { UNID: 'KG' }));
-  const resultado = copiarCadastrosAutomaticos(analisarItens([e], fontesItens(origem, '0190'), '0190'));
-  expect(resultado.total).toBe(0);
-  expect(resultado.pendencias.map((p) => p.codigo)).toEqual(['KG']);
+  const antiga = montar('202410', e.cnpj, 'Produto');
+  const recente = montar('202512', '11111111000211', 'Produto');
+  for (const origem of [antiga, recente]) {
+    inserirFilho(listar(origem, '0140')[0], novoRegistro('0190', { UNID: 'CX', DESCR: 'Caixa' }));
+  }
+  inserirFilho(listar(antiga, '0140')[0], novoRegistro('0190', { UNID: 'CX', DESCR: 'Caixa de 12 unidades' }));
+  for (const UNID of ['KG', 'CX', 'SEM']) inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { UNID }));
+  const fontes = [...fontesItens(recente, '0190'), ...fontesItens(antiga, '0190')];
+  const resultado = copiarCadastrosAutomaticos(analisarItens([e], fontes, '0190'));
+  expect(resultado.total).toBe(1);
+  expect(resultado.pendencias.map((p) => p.codigo)).toEqual(['CX', 'SEM']);
+  expect(camposDivergentes(resultado.pendencias[0])).toEqual(['DESCR']);
+  expect(listar(e, '0190').map((r) => get(r, 'UNID'))).toEqual(['KG']);
+  expect(copiarCadastrosAutomaticos(analisarItens([e], fontes, '0190')).total).toBe(0);
+  desfazer();
+  expect(listar(e, '0190')).toHaveLength(0);
 });

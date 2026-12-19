@@ -65,11 +65,9 @@ export function AnaliseItens({ escrituracoes, mudou, tipo = '0200' }: { escritur
     try {
       const total = copiarItensConfirmados(selecionados);
       setResumo(total + ' cadastro(s) copiado(s).');
-      if (tipo !== '0190') {
-        const confirmados = new Set(selecionados.map((s) => s.pendencia));
-        setResultado((anteriores) => anteriores?.filter((p) => !confirmados.has(p)));
-        setOrigens({}); setMarcados({});
-      }
+      const confirmados = new Set(selecionados.map((s) => s.pendencia));
+      setResultado((anteriores) => anteriores?.filter((p) => !confirmados.has(p)));
+      setOrigens({}); setMarcados({});
       setErro('');
       if (total) mudou();
     } catch (ex) { setErro((ex as Error).message); }
@@ -81,20 +79,20 @@ export function AnaliseItens({ escrituracoes, mudou, tipo = '0200' }: { escritur
     </button>
     {(resultado || erro) && <Dialogo titulo={titulo + ' · Cadastro ' + tipo} tamanho="largo" aoFechar={fechar} rodape={<>
       <button onClick={fechar}>{resumo || automaticos || !resultado?.length ? 'Fechar' : 'Cancelar'}</button>
-      {(!resumo || tipo !== '0190') && !!resultado?.length && <button className="primario" disabled={!selecionados.length} onClick={confirmar}>Confirmar cópia ({selecionados.length})</button>}
+      {!!resultado?.length && <button className="primario" disabled={!selecionados.length} onClick={confirmar}>Confirmar cópia ({selecionados.length})</button>}
     </>}>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
       {!!automaticos && <p className="aviso info" role="status">{automaticos} cadastro(s) copiado(s) automaticamente da origem mais antiga. A operação pode ser desfeita.</p>}
       {resumo && <p role="status">{resumo}</p>}
-      {(!resumo || tipo !== '0190') && resultado && <>
-        <p>{resultado.length ? resultado.length + ' cadastro(s) faltante(s). ' + (tipo === '0190' ? 'Selecione os cadastros que deseja copiar.' : 'Confira as divergências e os cadastros sem origem disponível.') : automaticos || resumo ? 'Nenhuma pendência restante.' : 'Nenhum código sem cadastro foi encontrado.'}</p>
+      {resultado && <>
+        <p>{resultado.length ? resultado.length + ' cadastro(s) faltante(s). ' + 'Confira as divergências e os cadastros sem origem disponível.' : automaticos || resumo ? 'Nenhuma pendência restante.' : 'Nenhum código sem cadastro foi encontrado.'}</p>
         {!!resultado.length && <>
           {tipo === '0200' && <p className="fraco">Se a unidade de inventário estiver ausente no destino, ela será copiada junto quando existir no cadastro de origem.</p>}
           <div className="tabela-rolagem"><table className="tabela compacta">
             <thead><tr><th>Copiar?</th><th>{codigo}</th><th>Destino sem cadastro</th><th>Cadastro de origem</th></tr></thead>
             <tbody>{resultado.map((p, i) => {
               const origem = p.origens[indice(p, i)];
-              const divergentes = tipo === '0190' ? [] : camposDivergentes(p);
+              const divergentes = camposDivergentes(p);
               const rotulo = (f: typeof p.origens[number]) =>
                 periodoLegivel(f.periodo) + ' · ' + cnpjLegivel(f.cnpj) + ' · ' + (participante ? [f.item.NOME, f.item.CNPJ || f.item.CPF].filter(Boolean).join(' · ') : tipo === '0190' ? f.item.DESCR : f.item.DESCR_ITEM + ' · ' + f.item.UNID_INV);
               return <tr key={i}>
