@@ -71,3 +71,21 @@ it('separa receitas cumulativas e não cumulativas de NFC-e por alíquota no reg
   inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '50', ALIQ_PIS: '0,65', ALIQ_COFINS: '3' }));
   expect(calcularReceitas0111(e, true)).toEqual(['100', '0', '0', '50']);
 });
+
+it('exclui remessas e retornos sem receita, inclusive bonificação, doação e brinde', () => {
+  const cfops = ['5901', '6901', '5910', '6910', '5911', '6912', '5905', '6906', '5915', '6916', '5917', '6918', '5920', '6921', '5208', '6208', '5554', '6555', '5663', '6664', '7930'];
+  expect(calcularReceitas0111(escrituracao(cfops), false)).toEqual(['200', '0', '0', '0']);
+});
+
+it('propõe receita zero quando as saídas de NFC-e são exclusivamente sem receita', () => {
+  const raiz = novoRegistro('0000');
+  const e = { raiz, cnpj: '11111111000111', periodo: '202307' } as Escrituracao;
+  const nfce = novoRegistro('C100', { IND_OPER: '1', COD_MOD: '65', COD_SIT: '00' });
+  inserirFilho(raiz, nfce);
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5910', VL_OPR: '100' }));
+  expect(calcularReceitas0111(e, false)).toEqual(['0', '0', '0', '0']);
+});
+
+it.each(['5501', '6922', '6949', '7949'])('mantém pendência de operação com possível receita %s', (cfop) => {
+  expect(() => calcularReceitas0111(escrituracao([cfop]), false)).toThrow(new RegExp(cfop));
+});

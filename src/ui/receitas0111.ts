@@ -20,6 +20,21 @@ const DEVOLUCOES_COMPRA = new Set([
   '5412', '5413', '6412', '6413',
 ]);
 
+// Circulação física, retornos e lançamentos sem receita própria. Operações
+// genéricas ou com possível faturamento permanecem sujeitas à conferência.
+const SEM_RECEITA = new Set([
+  '5205', '5206', '5207', '5208', '5209', '6205', '6206', '6207', '6208', '6209',
+  '7205', '7206', '7207',
+  ...['5', '6'].flatMap((prefixo) => [
+    '414', '415', '451', '452', '453', '454', '455', '503', '504', '505',
+    '554', '555', '657', '663', '664', '665', '666',
+    '901', '902', '903', '904', '905', '906', '907', '908', '909', '910',
+    '911', '912', '913', '914', '915', '916', '917', '918', '919',
+    '920', '921', '924', '925', '931', '934',
+  ].map((sufixo) => prefixo + sufixo)),
+  '5601', '5602', '5605', '5606', '5926', '5927', '7930',
+]);
+
 export type Pendencia0111 = { nota: Registro; motivos: string[] };
 
 export class ErroReceitas0111 extends Error {
@@ -48,8 +63,11 @@ export function calcularReceitas0111(e: Escrituracao, misto: boolean): string[] 
       }
       for (const item of filhos) {
         const cfop = pai === 'C100' ? get(item, 'CFOP') : '';
-        // A baixa de estoque e a devolução de transferência não geram receita.
-        if (cfop === '5927' || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop) || cfop === '5209' || cfop === '6209') continue;
+        // Desconsidera operações sem receita antes de conferir CST e valores.
+        if (SEM_RECEITA.has(cfop) || DEVOLUCOES_COMPRA.has(cfop) || TRANSFERENCIAS.test(cfop)) {
+          itens++;
+          continue;
+        }
         if (pai === 'C100' && !VENDAS.test(cfop)) {
           falha('confira a natureza da receita do CFOP ' + (cfop || 'em branco') + '.');
           continue;

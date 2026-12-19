@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 177;
+export const VERSAO_TOUR = 178;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,7 +147,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Rateio (0111)**, selecione o período e use **Editar valores** ou **Incluir 0111**. O total é automático. **Recalcular 0111** propõe as receitas e exclui transferências, devoluções 5.209 e 6.209 e baixa de estoque 5.927. Confira as notas pendentes e confirme os períodos aptos. Recalcule o Bloco M em Apuração.',
+    texto: 'Em **Rateio (0111)**, use **Editar valores** ou **Incluir 0111**. O total é automático. **Recalcular 0111** propõe as receitas e exclui operações sem receita, como remessas, bonificações, transferências e devoluções. Confira as pendências e confirme os períodos aptos. Recalcule o Bloco M em Apuração.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  178: { resumo: 'Recalcular 0111 desconsidera remessas e demais CFOPs inequivocamente sem receita.', passos: ['rateio'] },
   177: { resumo: 'Análise Unidades copia automaticamente cadastros equivalentes da origem mais antiga e mantém divergências para escolha.', passos: ['cadastros'] },
   176: { resumo: 'Análise Itens e Análise Participantes copiam automaticamente os cadastros equivalentes da origem mais antiga e deixam os divergentes para escolha.', passos: ['cadastros'] },
   175: { resumo: 'A planilha própria de Energia preenche C501 e C505 pendentes do SPED Fiscal e indica pares vazios redundantes na prévia.', passos: ['tipo-linha'] },
