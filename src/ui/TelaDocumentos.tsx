@@ -13,6 +13,7 @@ import { linhasPendentesDeApuracao, registrosPendentesDeApuracao, type RevisaoEr
 import { temPendenciaSpedFiscal, type TipoPendenciaSpedFiscal } from '../core/tributacaoSpedFiscal';
 import { prepararTotaisNotas } from '../core/atualizarTotaisNotas';
 import { AtualizarTotaisNotas } from './AtualizarTotaisNotas';
+import { AnaliseDuplicidadesC175 } from './DialogoDuplicidadesC175';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
 import { get, type Escrituracao, type Registro } from '../core/modelo';
@@ -213,6 +214,8 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
     previa: ReturnType<typeof prepararTotaisNotas>; linhas: typeof filtradas; versao: number;
   }>();
   const [notasAtualizadas, setNotasAtualizadas] = useState(0);
+  const [analiseC175, setAnaliseC175] = useState<number>();
+  const [duplicidadesExcluidas, setDuplicidadesExcluidas] = useState(0);
   const [importarPropria, setImportarPropria] = useState(false);
   const [importarFiscal, setImportarFiscal] = useState(false);
   const [previaExcel, setPreviaExcel] = useState<{ previa?: PreviaExcel; erro?: string; versao?: number } | null>(null);
@@ -318,6 +321,7 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
             setNotasAtualizadas(0);
             setAtualizacaoNotas({ previa: prepararTotaisNotas(filtradas), linhas: filtradas, versao });
           }}>Atualizar</button>}
+        {tipo === 'nfce' && <button onClick={() => { setDuplicidadesExcluidas(0); setAnaliseC175(versao); }}>Análise de duplicidades</button>}
         <button onClick={aoExportarExcel}>
           Exportar Excel ({inteiro(linhas.length)})
         </button>
@@ -340,6 +344,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         aoFechar={() => setAtualizacaoNotas(undefined)}
         aoAplicar={(n) => { setAtualizacaoNotas(undefined); setNotasAtualizadas(n); mudou(); }} />}
       {tipo === 'nota' && notasAtualizadas > 0 && <p className="aviso info" role="status">{notasAtualizadas} nota(s) com PIS e Cofins atualizados.</p>}
+      {tipo === 'nfce' && analiseC175 !== undefined && <AnaliseDuplicidadesC175 escrituracoes={escrituracoes}
+        vigente={analiseC175 === versao} aoFechar={() => setAnaliseC175(undefined)}
+        aoExcluir={(n) => { setAnaliseC175(undefined); setDuplicidadesExcluidas(n); mudou(); }} />}
+      {tipo === 'nfce' && duplicidadesExcluidas > 0 && <p className="aviso info" role="status">{inteiro(duplicidadesExcluidas)} registro(s) C175 excluído(s). A ação pode ser desfeita.</p>}
       {incluir && tipo === 'nfce' && <IncluirNfce escrituracoes={escrituracoes}
         aoFechar={() => setIncluir(false)} aoIncluir={() => { mudou(); setIncluir(false); }} />}
       {incluir && tipo === 'f100' && <IncluirF100 escrituracoes={escrituracoes} versao={versao}
