@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { indices } from '../core/cadastros';
-import { get, inserirFilho, listar, novoRegistro, type Escrituracao } from '../core/modelo';
-import { analisarItens, copiarItensConfirmados, fontesItens } from './analiseItens';
+import { desfazer } from '../core/operacao';
+import { get, inserirFilho, listar, novoRegistro, set, type Escrituracao } from '../core/modelo';
+import { analisarItens, camposDivergentes, copiarCadastrosAutomaticos, copiarItensConfirmados, fontesItens } from './analiseItens';
 
 function montar(periodo: string, estabelecimento: string, descricao?: string) {
   const raiz = novoRegistro('0000');
@@ -83,4 +84,61 @@ it('encontra unidades usadas nos documentos e no 0200 e copia apenas a origem co
   expect(copiarItensConfirmados([{ pendencia, origem: pendencia.origens[1] }])).toBe(1);
   expect(listar(e, '0190').map((r) => [get(r, 'UNID'), get(r, 'DESCR')])).toEqual([['CX', 'Caixa de 24 unidades']]);
   expect(analisarItens([e, filial], fontes, '0190').map((p) => p.codigo)).toEqual(['KG']);
+});
+
+it('copia item equivalente da origem mais antiga, mantendo sem origem e divergentes para análise', () => {
+  const e = montar('202601', '11111111000111');
+  const recente = montar('202512', '11111111000211', 'Produto');
+  const antiga = montar('202410', '11111111000311', 'Produto');
+  set(listar(recente, '0190')[0], 'DESCR', 'KG recente');
+  set(listar(antiga, '0190')[0], 'DESCR', 'KG antigo');
+  set(listar(recente, '0200')[0], 'ALIQ_ICMS', '12,00');
+  set(listar(antiga, '0200')[0], 'ALIQ_ICMS', '12');
+  inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { COD_ITEM: 'SEM' }));
+  inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { COD_ITEM: 'DIVERGE' }));
+  for (const [origem, descricao] of [[recente, 'A'], [antiga, 'B']] as const) {
+    inserirFilho(listar(origem, '0140')[0], novoRegistro('0200', { COD_ITEM: 'DIVERGE', DESCR_ITEM: descricao, UNID_INV: 'KG', TIPO_ITEM: '00' }));
+  }
+  const fontes = [...fontesItens(recente), ...fontesItens(antiga)];
+  const pendencias = analisarItens([e], fontes);
+  const resultado = copiarCadastrosAutomaticos(pendencias);
+  expect(resultado.total).toBe(1);
+  expect(resultado.pendencias.map((p) => p.codigo)).toEqual(['SEM', 'DIVERGE']);
+  expect(camposDivergentes(resultado.pendencias[1])).toContain('DESCR_ITEM');
+  expect(get(listar(e, '0190')[0], 'DESCR')).toBe('KG antigo');
+  expect(get(listar(e, '0200')[0], 'ALIQ_ICMS')).toBe('12');
+  expect(copiarCadastrosAutomaticos(analisarItens([e], fontes)).total).toBe(0);
+  desfazer();
+  expect(listar(e, '0200')).toHaveLength(0);
+});
+
+it('copia automaticamente participantes equivalentes e apresenta divergência inclusive na mesma origem', () => {
+  const e = montar('202601', '11111111000111');
+  const antiga = montar('202410', e.cnpj);
+  const filial = montar('202512', '11111111000211');
+  for (const origem of [antiga, filial]) {
+    const pai = listar(origem, '0140')[0];
+    inserirFilho(pai, novoRegistro('0150', { COD_PART: 'P1', NOME: 'Fornecedor', COD_PAIS: '1058' }));
+    inserirFilho(pai, novoRegistro('0150', { COD_PART: 'P2', NOME: 'Fornecedor 2', COD_PAIS: '1058' }));
+  }
+  inserirFilho(listar(antiga, '0140')[0], novoRegistro('0150', { COD_PART: 'P2', NOME: 'Outro', COD_PAIS: '1058' }));
+  const estab = listar(e, 'C010')[0];
+  inserirFilho(estab, novoRegistro('C100', { COD_PART: 'P1' }));
+  inserirFilho(estab, novoRegistro('C100', { COD_PART: 'P2' }));
+  const resultado = copiarCadastrosAutomaticos(analisarItens([e], [...fontesItens(filial, '0150'), ...fontesItens(antiga, '0150')], '0150'));
+  expect(resultado.total).toBe(1);
+  expect(resultado.pendencias.map((p) => p.codigo)).toEqual(['P2']);
+  expect(resultado.pendencias[0].origens).toHaveLength(3);
+  expect(camposDivergentes(resultado.pendencias[0])).toEqual(['NOME']);
+  expect(listar(e, '0150').map((r) => get(r, 'COD_PART'))).toEqual(['P1']);
+  desfazer();
+});
+
+it('mantém a análise de unidades 0190 dependente de escolha explícita', () => {
+  const e = montar('202601', '11111111000111');
+  const origem = montar('202512', e.cnpj, 'Produto');
+  inserirFilho(listar(e, 'C100')[0], novoRegistro('C170', { UNID: 'KG' }));
+  const resultado = copiarCadastrosAutomaticos(analisarItens([e], fontesItens(origem, '0190'), '0190'));
+  expect(resultado.total).toBe(0);
+  expect(resultado.pendencias.map((p) => p.codigo)).toEqual(['KG']);
 });
