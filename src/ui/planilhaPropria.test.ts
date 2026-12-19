@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { recontar } from '../core/contadores';
 import { aplicarTotaisNotas, prepararTotaisNotas } from '../core/atualizarTotaisNotas';
 import { filtrar, linhasDe } from '../core/linhas';
 import { prepararInclusao } from './inclusaoManual';
@@ -419,4 +420,37 @@ it('converte o formato americano antes do arredondamento e preserva códigos tex
   expect(formatoPlanilha('D100.VL_DOC', '1,116.54')).toBe('1116,54');
   expect(formatoPlanilha('D100.VL_DOC', '1,116.545')).toBe('1116,55');
   expect(formatoPlanilha('C170.COD_ITEM', '1,116.54')).toBe('1,116.54');
+});
+
+it('atualiza PIS e Cofins da NFC-e filtrada pela soma dos C175, com revisão e desfazer', () => {
+  let e = destino();
+  const original = listar(e, 'C100')[0];
+  let nfce = novoRegistro('C100', { COD_MOD: '65', NUM_DOC: '151', VL_DOC: '100', VL_PIS: '9', VL_COFINS: '11' });
+  inserirFilho(original.pai!, nfce);
+  inserirFilho(nfce, novoRegistro('C175', { VL_PIS: '1,65', VL_COFINS: '7,60' }));
+  inserirFilho(nfce, novoRegistro('C175', { VL_PIS: '0,25', VL_COFINS: '0,50' }));
+  inserirFilho(nfce, novoRegistro('C170', { VL_PIS: '99', VL_COFINS: '99' }));
+  let semC175 = novoRegistro('C100', { COD_MOD: '65', NUM_DOC: '152', VL_PIS: '3' });
+  inserirFilho(original.pai!, semC175);
+  inserirFilho(semC175, novoRegistro('C170', { VL_PIS: '1' }));
+  let invalida = novoRegistro('C100', { COD_MOD: '65', NUM_DOC: '153', VL_COFINS: '4' });
+  inserirFilho(original.pai!, invalida);
+  inserirFilho(invalida, novoRegistro('C175', { VL_COFINS: 'inválido' }));
+  // Reabre a fixture como arquivo original para que o teste de desfazer inclua os totalizadores.
+  recontar(e);
+  e = lerSped(new TextEncoder().encode(escreverTexto(e)), 'nfce-teste.txt');
+  [, nfce, semC175, invalida] = listar(e, 'C100');
+  const antes = escreverTexto(e);
+  const filtradas = filtrar(linhasDe(e, 'nota'), [{ coluna: 'C100.COD_MOD', op: 'igual', valor: '65' }]);
+  const previa = prepararTotaisNotas(filtradas);
+  expect(previa).toMatchObject({ semItens: 1, invalidas: 1, total: 3 });
+  expect(previa.notas).toHaveLength(1);
+  expect(previa.notas[0].tributos.map(({ depois }) => depois)).toEqual([190, 810]);
+  expect(escreverTexto(e)).toBe(antes);
+  expect(aplicarTotaisNotas(previa)).toBe(2);
+  expect([get(nfce, 'VL_PIS'), get(nfce, 'VL_COFINS'), get(nfce, 'VL_DOC')]).toEqual(['1,9', '8,1', '100']);
+  expect(get(semC175, 'VL_PIS')).toBe('3');
+  expect(get(invalida, 'VL_COFINS')).toBe('4');
+  desfazer();
+  expect(escreverTexto(e)).toBe(antes);
 });

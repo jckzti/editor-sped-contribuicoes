@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 189;
+export const VERSAO_MANUAL = 190;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -203,7 +203,7 @@ export const SECOES: Secao[] = [
     grupo: 'documentos',
     resumo: 'Tipos de linha, colunas, filtros e operadores, busca, seleção em massa, totais, edição na célula e destaques.',
     blocos: [
-      p('Em **Notas (C100)**, filtre as notas desejadas e clique em **Atualizar**. A revisão compara o PIS e a Cofins do cabeçalho com a soma dos respectivos valores informados nos itens C170. Sem filtros, a revisão considera todas as notas da grade. Notas sem C170 ou com valores inválidos nos itens ficam fora da atualização. A confirmação grava os novos totais no C100 e a ação pode ser desfeita.'),
+      p('Em **Notas (C100)**, filtre as notas desejadas e clique em **Atualizar**. A revisão compara o PIS e a Cofins do cabeçalho com a soma dos respectivos valores informados nos itens C170 ou nos registros C175 para NFC-e de modelo 65. Sem filtros, a revisão considera todas as notas da grade. Notas sem o detalhamento correspondente (C170 ou C175) ou com valores inválidos nesses registros ficam fora da atualização. A confirmação grava os novos totais no C100 e a ação pode ser desfeita.'),
       p(
         'A aba **Documentos** mostra numa grade só as linhas de **todos os meses carregados**. A coluna Período diz de que mês é cada linha.',
       ),
