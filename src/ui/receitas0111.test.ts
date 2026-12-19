@@ -39,3 +39,35 @@ it('mantém a conferência para CFOP de saída sem classificação segura', () =
 it.each(['5209', '6209'])('exclui a devolução de transferência %s e mantém as vendas e os serviços na proposta', (cfop) => {
   expect(calcularReceitas0111(escrituracao([cfop]), false)).toEqual(['200', '0', '0', '0']);
 });
+
+it('soma C175 de NFC-e pelo valor da operação e classifica CST e regime sem contar C170 do modelo 65', () => {
+  const e = escrituracao([]);
+  const nfce = novoRegistro('C100', { IND_OPER: '1', COD_MOD: '65', COD_SIT: '00', NUM_DOC: '71' });
+  inserirFilho(e.raiz, nfce);
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '80,50', ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6' }));
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '06', CST_COFINS: '06', VL_OPR: '20' }));
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '15', ALIQ_PIS: '0,65', ALIQ_COFINS: '3' }));
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '6209', VL_OPR: '1000' }));
+  inserirFilho(nfce, novoRegistro('C170', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_ITEM: '900' }));
+  expect(calcularReceitas0111(e, false)).toEqual(['295,5', '20', '0', '0']);
+});
+
+it('lista pendência de C175 ausente ou com CFOP inválido nas NFC-e e ignora canceladas', () => {
+  const e = escrituracao([]);
+  const nfce = novoRegistro('C100', { IND_OPER: '1', COD_MOD: '65', COD_SIT: '00', NUM_DOC: '71' });
+  inserirFilho(e.raiz, nfce);
+  inserirFilho(e.raiz, novoRegistro('C100', { IND_OPER: '1', COD_MOD: '65', COD_SIT: '02', NUM_DOC: '72' }));
+  expect(() => calcularReceitas0111(e, false)).toThrow(/C100 71: faltam itens C175/);
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5949', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '10' }));
+  expect(() => calcularReceitas0111(e, false)).toThrow(/C100 71.*5949/);
+});
+
+it('separa receitas cumulativas e não cumulativas de NFC-e por alíquota no regime misto', () => {
+  const raiz = novoRegistro('0000');
+  const e = { raiz, cnpj: '11111111000111', periodo: '202307' } as Escrituracao;
+  const nfce = novoRegistro('C100', { IND_OPER: '1', COD_MOD: '65', COD_SIT: '00' });
+  inserirFilho(raiz, nfce);
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '100', ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6' }));
+  inserirFilho(nfce, novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', VL_OPR: '50', ALIQ_PIS: '0,65', ALIQ_COFINS: '3' }));
+  expect(calcularReceitas0111(e, true)).toEqual(['100', '0', '0', '50']);
+});
