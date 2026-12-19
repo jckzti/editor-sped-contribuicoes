@@ -523,7 +523,7 @@ export function App() {
             tipos={TIPOS_DOCUMENTOS}
             ramosDaAba={ramosDaAba}
             tipo={tipoDocumento}
-            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined }); mudarPrefs({ tipoLinha: t }); }}
+            aoTrocarTipo={(t) => { mudarEstadoDocs({ revisarSpedFiscal: undefined, revisarErroApuracao: undefined, localizarNota0111: undefined }); mudarPrefs({ tipoLinha: t }); }}
           />
         ) : aba === 'cadastros' && registroCadastro ? (
           <>
@@ -579,11 +579,11 @@ export function App() {
             aoRecalcular={recalcularOuPedirCriterios}
             mudou={s.mudou}
             aoRevisarErroApuracao={(revisao) => {
-              mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined });
+              mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: revisao, revisarSpedFiscal: undefined, localizarNota0111: undefined });
               mudarPrefs({ aba: 'documentos', tipoLinha: revisao.tipo });
             }}
             aoRevisarSpedFiscal={(tipo) => {
-              mudarEstadoDocs({ filtros: [], busca: '', revisarErroApuracao: undefined, revisarSpedFiscal: tipo });
+              mudarEstadoDocs({ filtros: [], busca: '', revisarErroApuracao: undefined, revisarSpedFiscal: tipo, localizarNota0111: undefined });
               mudarPrefs({ aba: 'documentos', tipoLinha: tipo });
             }}
             pendencias={pendencias}
@@ -609,7 +609,11 @@ export function App() {
             {subabaConfiguracoes === 'regime'
               ? <TelaRegimeApuracao escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} />
               : subabaConfiguracoes === 'rateio'
-                ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} criterioDaEmpresa={(cnpj) => criteriosDe(config, cnpj).receitaBruta0111} />
+                ? <TelaRateio escrituracoes={escrituracoes} versao={s.versao} mudou={s.mudou} criterioDaEmpresa={(cnpj) => criteriosDe(config, cnpj).receitaBruta0111}
+                  aoLocalizarNota={(e, nota) => {
+                    mudarEstadoDocs({ filtros: [], busca: '', ordem: null, revisarErroApuracao: undefined, revisarSpedFiscal: undefined, localizarNota0111: { escrituracaoId: e.id, nota } });
+                    mudarPrefs({ aba: 'documentos', tipoLinha: nota.reg === 'A100' ? 'servico' : nota.filhos.some((r) => r.reg === 'C170') ? 'item' : 'nota' });
+                  }} />
                 : <section data-tour="criterios-formulario">
                 {rotina ? <CriteriosApuracao
                   escrituracoes={escrituracoes}

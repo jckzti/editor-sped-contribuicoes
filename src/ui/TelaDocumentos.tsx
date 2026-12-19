@@ -15,7 +15,7 @@ import { prepararTotaisNotas } from '../core/atualizarTotaisNotas';
 import { AtualizarTotaisNotas } from './AtualizarTotaisNotas';
 import { editarCampos } from '../core/edicao';
 import { coluna, colunas, filtrar, linhasDe, linhasDeTodas, ordenar, somar, valorExibicao, type Coluna, type LinhaQualquer, type TipoLinhaTodos } from '../core/linhas';
-import type { Escrituracao } from '../core/modelo';
+import { get, type Escrituracao, type Registro } from '../core/modelo';
 import { avisosUltimaOperacao } from '../core/operacao';
 import type { Acao, ResultadoRegra } from '../core/regras';
 import { resumirAcoes } from './acoes';
@@ -88,6 +88,7 @@ export interface EstadoDocumentos {
   ordem: { coluna: string; desc: boolean } | null;
   aplicado: AplicadoLote | null;
   revisarErroApuracao?: RevisaoErroApuracao;
+  localizarNota0111?: { escrituracaoId: string; nota: Registro };
   revisarSpedFiscal?: TipoPendenciaSpedFiscal;
 }
 
@@ -138,14 +139,19 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
 
   const revisandoFiscal = estado.revisarSpedFiscal === tipo;
   const revisaoErro = estado.revisarErroApuracao?.tipo === tipo ? estado.revisarErroApuracao : undefined;
+  const nota0111 = !cadastro ? estado.localizarNota0111 : undefined;
   const linhasBase = useMemo(() => {
+    if (nota0111) {
+      const e = escrituracoes.find((a) => a.id === nota0111.escrituracaoId);
+      return e ? linhasDe(e, tipo).filter((l) => l.doc === nota0111.nota) : [];
+    }
     if (revisaoErro) {
       const e = escrituracoes.find((a) => a.id === revisaoErro.escrituracaoId);
       return e ? linhasPendentesDeApuracao(e, tipo, registrosPendentesDeApuracao(e, cfopNatBc, revisaoErro.codigos)) : [];
     }
     const todas = linhasDeTodas(escrituracoes, tipo);
     return revisandoFiscal ? todas.filter((l) => temPendenciaSpedFiscal(l.reg)) : todas;
-  }, [escrituracoes, tipo, versao, revisandoFiscal, revisaoErro, cfopNatBc]);
+  }, [escrituracoes, tipo, versao, revisandoFiscal, revisaoErro, cfopNatBc, nota0111]);
 
   const filtrosMotor = useMemo(() => montarFiltros(filtros), [filtros]);
 
@@ -378,6 +384,10 @@ export function TelaDocumentos({ cfopNatBc, estado, aoMudarEstado, escrituracoes
         <button onClick={() => aoMudarEstado({ revisarSpedFiscal: undefined })}>Mostrar todos os registros</button>
       </div>}
 
+      {nota0111 && <div className="aviso alerta barra-secao envolve" role="status">
+        <span>Nota {get(nota0111.nota, 'NUM_DOC')} · {nota0111.nota.reg} · {linhasBase.length ? 'Registro localizado na revisão do 0111.' : 'Sem itens nesta nota. Importe os itens correspondentes pela planilha própria.'}</span>
+        <button onClick={() => aoMudarEstado({ localizarNota0111: undefined })}>Mostrar todos os registros</button>
+      </div>}
       {revisaoErro && <div className="aviso alerta barra-secao envolve" role="status">
         <span>{linhasBase.length ? 'Somente registros do período ligados ao erro de apuração selecionado.' : 'Sem registros pendentes para esse erro. Volte a Apuração para recalcular.'}</span>
         <button onClick={() => aoMudarEstado({ revisarErroApuracao: undefined })}>Mostrar todos os registros</button>
