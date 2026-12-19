@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { recontar } from '../core/contadores';
 import { lerSped } from '../core/leitor';
-import { get, inserirFilho, listar, novoRegistro } from '../core/modelo';
+import { get, inserirFilho, listar, novoRegistro, set } from '../core/modelo';
 import { escreverTexto } from '../core/escritor';
 import { desfazer } from '../core/operacao';
-import { analisarDuplicidadesC175, excluirDuplicidadesC175, prepararExclusaoDuplicidadesC175 } from './analiseDuplicidadesC175';
+import { analisarDuplicidadesC175, excluirDuplicidadesC175, prepararExclusaoDuplicidadesC175, selecionarOrigemC175 } from './analiseDuplicidadesC175';
 import { AnaliseDuplicidadesC175 } from './DialogoDuplicidadesC175';
 
 const matriz = '12345678000195';
@@ -69,4 +69,28 @@ it('apresenta a comparação, filtros e seleção inicialmente vazia', () => {
     expect(html).toContain(texto);
   }
   expect(html).not.toContain('checked=""');
+});
+
+it('considera apenas valores de operação iguais e seleciona em lote pela origem preservando cada grupo', () => {
+  const e = sessao('01');
+  const [nota] = listar(e, 'C100');
+  const [original, excel, diferente] = nota.filhos;
+  set(original, 'VL_OPR', '65,58');
+  set(excel, 'VL_OPR', '65,580');
+  set(diferente, 'VL_OPR', '15,78');
+  excel.origemInclusao = 'excel';
+  diferente.origemInclusao = 'excel';
+  const grupos = analisarDuplicidadesC175([e]);
+  expect(grupos).toHaveLength(1);
+  expect(grupos[0].linhas.map((l) => l.reg)).toEqual([original, excel]);
+  const lote = selecionarOrigemC175(grupos, new Set(), 'Arquivo Excel');
+  expect([...lote.selecionados]).toEqual([excel]);
+  expect(lote.pulados).toBe(0);
+  expect(() => prepararExclusaoDuplicidadesC175(grupos, new Set([original, excel]))).toThrow(/Mantenha pelo menos um/);
+  original.origemInclusao = 'excel';
+  const todosDaOrigem = selecionarOrigemC175(grupos, new Set(), 'Arquivo Excel');
+  expect(todosDaOrigem.selecionados.size).toBe(0);
+  expect(todosDaOrigem.pulados).toBe(2);
+  set(excel, 'VL_OPR', '20');
+  expect(analisarDuplicidadesC175([e])).toHaveLength(0);
 });

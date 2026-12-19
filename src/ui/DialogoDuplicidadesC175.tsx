@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { valorExibicao } from '../core/linhas';
 import { get, type Escrituracao, type Registro } from '../core/modelo';
-import { analisarDuplicidadesC175, excluirDuplicidadesC175, prepararExclusaoDuplicidadesC175, type GrupoDuplicidadeC175 } from './analiseDuplicidadesC175';
+import { analisarDuplicidadesC175, excluirDuplicidadesC175, prepararExclusaoDuplicidadesC175, selecionarOrigemC175, type GrupoDuplicidadeC175 } from './analiseDuplicidadesC175';
 import { Dialogo } from './Dialogo';
 import { cnpjLegivel, inteiro, numeroLegivel, periodoLegivel } from './formato';
 
@@ -19,6 +19,8 @@ export function AnaliseDuplicidadesC175({ escrituracoes, vigente, aoFechar, aoEx
   const grupos = useMemo(() => analisarDuplicidadesC175(escrituracoes), [escrituracoes]);
   const [periodo, setPeriodo] = useState('');
   const [cnpj, setCnpj] = useState('');
+  const [origem, setOrigem] = useState('');
+  const [avisoSelecao, setAvisoSelecao] = useState('');
   const [selecionados, setSelecionados] = useState<Set<Registro>>(() => new Set());
   const [revisando, setRevisando] = useState(false);
   const [pagina, setPagina] = useState(0);
@@ -28,6 +30,7 @@ export function AnaliseDuplicidadesC175({ escrituracoes, vigente, aoFechar, aoEx
   const visiveis = revisando
     ? grupos.filter((g) => g.linhas.some((l) => selecionados.has(l.reg)))
     : grupos.filter((g) => (!periodo || g.periodo === periodo) && (!cnpj || g.cnpj === cnpj));
+  const origens = [...new Set(visiveis.flatMap((g) => g.linhas.map((l) => valorExibicao(l, 'origemInclusao'))))].sort();
   const paginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
   const atual = Math.min(pagina, paginas - 1);
 
@@ -54,17 +57,29 @@ export function AnaliseDuplicidadesC175({ escrituracoes, vigente, aoFechar, aoEx
     {revisando
       ? <p className="aviso alerta">Confira os registros selecionados abaixo. A confirmação excluirá {inteiro(selecionados.size)} C175. As notas correspondentes serão mantidas.</p>
       : <>
-        <p>Confira as NFC-e com mais de um C175. Uma mesma nota pode ter detalhamentos válidos com combinações fiscais diferentes. Marque somente os registros que deseja excluir.</p>
+        <p>Confira os C175 com o mesmo valor de operação na mesma NFC-e. Compare as combinações fiscais e marque os registros que deseja excluir.</p>
         <div className="barra-secao envolve">
-          <label>Período <select value={periodo} onChange={(ev) => { setPeriodo(ev.target.value); setPagina(0); }}>
+          <label>Período <select value={periodo} onChange={(ev) => { setPeriodo(ev.target.value); setPagina(0); setAvisoSelecao(''); }}>
             <option value="">Todos</option>{periodos.map((p) => <option key={p} value={p}>{periodoLegivel(p)}</option>)}
           </select></label>
-          <label>Estabelecimento <select value={cnpj} onChange={(ev) => { setCnpj(ev.target.value); setPagina(0); }}>
+          <label>Estabelecimento <select value={cnpj} onChange={(ev) => { setCnpj(ev.target.value); setPagina(0); setAvisoSelecao(''); }}>
             <option value="">Todos</option>{estabelecimentos.map((c) => <option key={c} value={c}>{cnpjLegivel(c)}</option>)}
           </select></label>
         </div>
+        <div className="barra-secao envolve">
+          <label>Origem <select value={origem} onChange={(ev) => { setOrigem(ev.target.value); setAvisoSelecao(''); }}>
+            <option value="">Selecione</option>{origens.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select></label>
+          <button disabled={!vigente || !origem || !origens.includes(origem)} onClick={() => {
+            const lote = selecionarOrigemC175(visiveis, selecionados, origem);
+            setSelecionados(lote.selecionados); setErro('');
+            setAvisoSelecao(lote.pulados ? inteiro(lote.pulados) + ' registro(s) não marcado(s) para preservar pelo menos um C175 de cada grupo e nota.' : 'Seleção por origem aplicada a todas as páginas do filtro.');
+          }}>Selecionar por origem</button>
+          <button disabled={!selecionados.size} onClick={() => { setSelecionados(new Set()); setAvisoSelecao(''); setErro(''); }}>Limpar seleção</button>
+        </div>
+        {avisoSelecao && <p role="status">{avisoSelecao}</p>}
       </>}
-    <p role="status"><strong>{inteiro(visiveis.length)} NFC-e · {inteiro(selecionados.size)} registro(s) selecionado(s) para exclusão</strong></p>
+    <p role="status"><strong>{inteiro(visiveis.length)} grupo(s) de possíveis duplicidades · {inteiro(selecionados.size)} registro(s) selecionado(s) para exclusão</strong></p>
     {!vigente && <p className="aviso alerta">Os dados mudaram. Feche e abra a análise novamente.</p>}
     {erro && <p className="aviso erro" role="alert">{erro}</p>}
     {!visiveis.length && <p>Nenhuma possível duplicidade encontrada.</p>}
@@ -92,7 +107,7 @@ function ComparacaoC175({ grupo, selecionados, revisando, aoMarcar }: {
   const linhas = revisando ? grupo.linhas.filter((l) => selecionados.has(l.reg)) : grupo.linhas;
   return <section className="rateio-cartao">
     <h3>Nota {get(grupo.linhas[0].doc, 'NUM_DOC')} · Série {get(grupo.linhas[0].doc, 'SER') || '—'} · {periodoLegivel(grupo.periodo)} · {cnpjLegivel(grupo.cnpj)}</h3>
-    <p className="fraco">Chave {grupo.chave || 'não informada'} · {grupo.mesmaCombinacao ? 'Combinação fiscal repetida' : 'Combinações fiscais diferentes'} · {marcados} a excluir, {grupo.linhas.length - marcados} a manter</p>
+    <p className="fraco">Chave {grupo.chave || 'não informada'} · Valor {numeroLegivel(get(grupo.linhas[0].reg, 'VL_OPR'))} · {grupo.mesmaCombinacao ? 'Combinação fiscal repetida' : 'Combinações fiscais diferentes'} · {marcados} a excluir, {grupo.linhas.length - marcados} a manter</p>
     <div className="tabela-rolagem"><table className="tabela compacta">
       <thead><tr>{!revisando && <th>Excluir</th>}<th>Origem</th>{CAMPOS.map(([campo, rotulo]) => <th key={campo}>{rotulo}</th>)}</tr></thead>
       <tbody>{linhas.map((linha, i) => <tr key={i}>
