@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 170;
+export const VERSAO_TOUR = 171;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  171: { resumo: 'Importar planilha própria de NFC-e identifica o C175 existente mesmo com mudança da combinação fiscal quando a correspondência é única.', passos: ['tipo-linha'] },
   170: { resumo: 'Atualizar em Notas (C100) soma PIS e Cofins dos C175 da NFC-e modelo 65.', passos: ['filtrar'] },
   169: { resumo: 'Recalcular 0111 considera as receitas de NFC-e modelo 65 pelo valor da operação do C175.', passos: ['rateio'] },
   168: { resumo: 'Recalcular 0111 lista todas as notas pendentes por período, com motivo e atalho para localizar a nota.', passos: ['rateio'] },

@@ -38,7 +38,7 @@ export function sugerirMapaNfce(titulos: string[], atual: string[], comC100 = fa
 
 type Nota = ReturnType<typeof notasNfce>[number];
 type Cabecalho = { nota: Nota; nova: boolean; campos: Record<string, string>; linhas: LinhaPrevia[] };
-type GrupoPlanilha = { nota: Nota; existente?: Registro; linhas: LinhaPrevia[]; campos: Record<string, string> };
+type GrupoPlanilha = { nota: Nota; existente?: Registro; linhas: LinhaPrevia[]; campos: Record<string, string>; correspondenciaAlterada?: boolean };
 const CAMPOS_SOMAVEIS: Record<string, number> = {
   VL_OPR: 2, VL_DESC: 2, VL_BC_PIS: 2, VL_BC_COFINS: 2, VL_PIS: 2, VL_COFINS: 2,
   QUANT_BC_PIS: 3, QUANT_BC_COFINS: 3,
@@ -145,8 +145,7 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       gruposLidos.set(grupo, agrupado);
       agrupado.linhas.push(linha);
       if (existentes.length > 1) throw new Error('Mais de um C175 corresponde à combinação informada.');
-      if (acao === 'alterar' && !existente) throw new Error('C175 não localizado para alteração. Confira CFOP, CST e alíquotas.');
-      if (acao === 'incluir' && existente) throw new Error('Já existe um C175 com os mesmos CFOP, CST e alíquotas.');
+
       const tratamento = tratamentos[linha.linha];
       if (tratamento?.codigos?.['0500']) campos.COD_CTA = tratamento.codigos['0500'];
       if (campos.COD_CTA && !indices(nota.e).contas.has(campos.COD_CTA)) {
@@ -166,22 +165,61 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       pendencia(linha, (erro as Error).message);
     }
   }
-  for (const grupos of lidas.values()) for (const { nota, existente, linhas: linhasGrupo, campos } of grupos.values()) {
+  // Reserve primeiro as combinações fiscais já encontradas. Um único detalhe antigo
+  // e um único grupo novo restantes representam uma alteração da mesma NFC-e.
+  // Quando há vários candidatos, não crie registros adicionais por falta de identificação.
+  for (const [documento, grupos] of lidas) {
+    const existentes = [...(porGrupo.get(documento)?.values() ?? [])].flat();
+    const reservados = new Set([...grupos.values()].flatMap((g) => g.existente ? [g.existente] : []));
+    const antigos = existentes.filter((r) => !reservados.has(r));
+    const semCorrespondencia = [...grupos.values()].filter((g) => !g.existente && !g.linhas.some((l) => l.erro || l.acao === 'incluir'));
+    if (antigos.length === 1 && semCorrespondencia.length === 1 && ![...grupos.values()].some((g) => g.linhas.some((l) => l.erro))) {
+      semCorrespondencia[0].existente = antigos[0];
+      semCorrespondencia[0].correspondenciaAlterada = true;
+    } else if (antigos.length && semCorrespondencia.length) {
+      for (const grupo of semCorrespondencia) for (const linha of grupo.linhas) {
+        pendencia(linha, 'Há C175 existentes sem correspondência nesta NFC-e. Confira os CFOP, CST e alíquotas antes de importar para evitar duplicidade.');
+      }
+    }
+  }
+
+  // Confira a chave fiscal efetiva, inclusive os campos vazios preservados de um C175 existente.
+  for (const [documento, grupos] of lidas) {
+    const destinos = new Map<string, GrupoPlanilha[]>();
+    const aptos = [...grupos.values()].filter((g) => !g.linhas.some((l) => l.erro));
+    const existentes = porGrupo.get(documento) ?? new Map<string, Registro[]>();
+    for (const grupo of aptos) {
+      const chave = grupoC175((c) => grupo.campos[c] ?? (grupo.existente ? get(grupo.existente, c) : ''));
+      destinos.set(chave, [...destinos.get(chave) ?? [], grupo]);
+    }
+    for (const [chave, candidatas] of destinos) {
+      if (candidatas.length > 1 || (existentes.get(chave) ?? []).some((r) => r !== candidatas[0].existente)) {
+        for (const grupo of candidatas) for (const linha of grupo.linhas) {
+          pendencia(linha, 'O detalhamento resultaria em C175 com combinação fiscal duplicada na mesma NFC-e.');
+        }
+      }
+    }
+  }
+
+  for (const grupos of lidas.values()) for (const { nota, existente, linhas: linhasGrupo, campos, correspondenciaAlterada } of grupos.values()) {
     const [linha] = linhasGrupo;
     try {
       if (linhasGrupo.some((l) => l.erro)) throw new Error('C175 com outra linha pendente na mesma combinação fiscal.');
+      if (linhasGrupo.some((l) => l.acao === 'alterar') && !existente) throw new Error('C175 não localizado para alteração. Confira CFOP, CST e alíquotas.');
+      if (linhasGrupo.some((l) => l.acao === 'incluir') && existente) throw new Error('Já existe um C175 com os mesmos CFOP, CST e alíquotas.');
       const registro = existente ?? montarC175(campos);
       const diferencas = existente ? Object.fromEntries(Object.entries(campos).filter(([c, v]) => mudouCampo(existente, c, v))) : campos;
       const consolidado = linhasGrupo.length > 1;
       const mudou = !existente || Object.keys(diferencas).length > 0;
       linha.resultado = mudou ? existente ? 'Alterar item' : 'Incluir item' : 'Sem alterações';
-      linha.consolidacaoNfce = consolidado && mudou;
+      linha.consolidacaoNfce = (consolidado || !!correspondenciaAlterada) && mudou;
       linha.dados = Object.entries(campos).map(([c, v]) => 'C175.' + c + '=' + v).join(' · ');
       linha.detalhe = consolidado
         ? 'Linhas ' + linhasGrupo.map((l) => l.linha).join(', ') + ' consolidadas em um C175. ' +
           (mudou ? existente ? 'Substituir os valores informados pelos totais da planilha. ' : 'Incluir o total da planilha. ' : 'Os totais já conferem. ') +
           Object.entries(campos).filter(([c]) => CAMPOS_SOMAVEIS[c] !== undefined).map(([c, v]) => c + '=' + v).join(' · ')
         : mudou ? 'C175 apto.' : 'Campos informados já conferem.';
+      if (correspondenciaAlterada) linha.detalhe = 'Alterar C175 existente da mesma NFC-e (combinação fiscal diferente). ' + linha.detalhe;
       for (const adicional of linhasGrupo.slice(1)) {
         adicional.detalhe = 'Somada ao C175 da linha ' + linha.linha + '.';
       }
