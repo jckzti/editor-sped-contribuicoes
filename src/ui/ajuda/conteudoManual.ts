@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 196;
+export const VERSAO_MANUAL = 197;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -463,7 +463,7 @@ export const SECOES: Secao[] = [
       p('Em **Cadastros → Dados Contabilista (0100)**, escolha a escrituração e edite identificação, endereço e contato do contabilista. Nome, CPF e CRC são obrigatórios no leiaute. **Revisar alterações** compara os valores anteriores e novos. Após confirmar, os dados constam no Registro 0100 do TXT gerado. A gravação pode ser desfeita. A tela sinaliza quando a escrituração não contém um Registro 0100.'),
       p('Em **Cadastros → Dados da Empresa (0000)**, escolha a escrituração e edite os dados de identificação, período e classificação. **Natureza da pessoa jurídica** e **Indicador de atividade** são seletores com os códigos do leiaute. Use **Revisar alterações** para comparar os valores e **Confirmar gravação** para aplicar ao Registro 0000 do TXT gerado. A gravação pode ser desfeita.'),
       p('Na árvore fiscal, **Cadastros** aparece antes de **Documentos**.'),
-      p('Em **Unidades Medida (0190)**, use **Análise Unidades** para localizar códigos usados nos documentos ou como unidade de inventário no 0200 sem cadastro no período e estabelecimento. Confira a descrição e escolha a origem quando houver mais de uma. Confirme a cópia das unidades marcadas.'),
+      p('Em **Unidades Medida (0190)**, use **Análise Unidades** para localizar códigos usados nos documentos ou como unidade de inventário no 0200 sem cadastro no período e estabelecimento. Ao abrir a análise, o editor copia automaticamente a unidade da origem mais antiga disponível quando os cadastros forem equivalentes. Se as descrições divergirem, escolha a origem e confirme a cópia das unidades marcadas. Os códigos sem origem disponível ficam na lista.'),
       p('Em **Participantes (0150)**, use **Análise Participantes** para localizar códigos usados sem cadastro no período e estabelecimento. Ao abrir a análise, o editor copia automaticamente da origem mais antiga quando os dados de todos os cadastros encontrados forem equivalentes. Confira os cadastros divergentes, escolha a origem e confirme a cópia dos participantes marcados. Cadastros sem origem ficam na lista.'),
       p('Em **Produtos e serviços (0200)**, use **Análise Itens** para encontrar códigos usados nos documentos sem cadastro no período e estabelecimento. Ao abrir a análise, o editor copia automaticamente da origem mais antiga disponível quando os cadastros forem equivalentes. Nos casos divergentes, escolha a origem, marque os itens e confirme a cópia. Se faltar a unidade de inventário no destino, ela pode ser copiada do 0190 da origem junto com o item. Os cadastros sem origem ficam indicados para conferência.'),
       p('Em **Plano de Contas (0500)**, clique em **Análise Contas** para procurar códigos informados nos documentos dos períodos abertos. O Editor copia contas encontradas na mesma empresa, inclusive de períodos salvos e fechados, para o estabelecimento em que faltam. Um 0500 sem CNPJ específico vale para toda a escrituração. O **relatório Excel** lista as pendências com período, estabelecimento, código, registros e motivo. Use **Desfazer** para reverter as inclusões.'),

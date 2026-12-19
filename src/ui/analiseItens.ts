@@ -14,7 +14,7 @@ export type CadastroAnalisado = keyof typeof ANALISE_CADASTRO;
 
 export function fontesItens(e: Escrituracao, tipo: CadastroAnalisado = '0200') {
   return [...indices(e).estabs].flatMap(([cnpj, cadastro]) => {
-    const registros = tipo === '0190' ? [...cadastro.unid.values()] : cadastro.r0140 ? filhosDe(cadastro.r0140, tipo) : [];
+    const registros = cadastro.r0140 ? filhosDe(cadastro.r0140, tipo) : [];
     return registros.map((item) => {
       const codigo = get(item, codigoCadastro[tipo]);
       const unidade = tipo === '0200' ? cadastro.unid.get(get(item, 'UNID_INV')) : undefined;
@@ -67,7 +67,7 @@ export function camposDivergentes(pendencia: Pendencia) {
 }
 
 function origemMaisAntiga(pendencia: Pendencia): Fonte | undefined {
-  if (pendencia.tipo === '0190' || pendencia.motivo || !pendencia.origens.length || camposDivergentes(pendencia).length) return;
+  if (pendencia.motivo || !pendencia.origens.length || camposDivergentes(pendencia).length) return;
   const cadastro = indices(pendencia.e).estabs.get(pendencia.cnpj);
   const disponiveis = pendencia.origens.filter((f) => pendencia.tipo !== '0200' || cadastro?.unid.has(f.item.UNID_INV) || !!f.unidade);
   return [...disponiveis].sort((a, b) => periodoIso(a.periodo).localeCompare(periodoIso(b.periodo)) ||
