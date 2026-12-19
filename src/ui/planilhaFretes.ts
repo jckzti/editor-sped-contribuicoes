@@ -4,7 +4,7 @@ import { aplicarPlano } from '../core/edicao';
 import { estabNoBloco } from '../core/importar';
 import { coluna } from '../core/linhas';
 import { filhosDe, get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
-import { inserir } from '../core/mutacao';
+import { inserir, remover } from '../core/mutacao';
 import { executar } from '../core/operacao';
 import { chaveValida, normalizarNumero, periodoIso } from '../core/util';
 import {
@@ -19,7 +19,7 @@ export type FolhaFrete = { tipo: TipoFolhaFrete; nome: string; folha: Folha; map
 type Filho = Exclude<TipoFolhaFrete, 'Principal'>;
 type Campos = Record<string, string>;
 type Alteracao = { reg: 'D100' | Filho; existente?: Registro; campos: Campos; antesDe?: Registro };
-type Grupo = { e: Escrituracao; cnpj: string; frete?: Registro; alteracoes: Alteracao[]; linhas: LinhaPrevia[]; complementoDuplicado?: boolean };
+type Grupo = { e: Escrituracao; cnpj: string; frete?: Registro; alteracoes: Alteracao[]; linhas: LinhaPrevia[]; complementoDuplicado?: boolean; removerPendentes?: Registro[] };
 
 const IDENTIDADE = ['IND_EMIT', 'NUM_DOC', 'COD_MOD', 'SER', 'SUB', 'COD_PART'];
 const SEM_COMPLEMENTOS = new Set(['02', '04', '05']);
@@ -82,14 +82,51 @@ function validarChaveD100(dados: Campos, periodo: string) {
   }
 }
 
+// A importação fiscal cria um D101 e um D105 vazios para preenchimento posterior.
+const complementoFiscalVazio = (r: Registro) => r.origemInclusao === 'sped-fiscal' &&
+  r.campos.slice(1).every((valor) => !valor.trim());
+
 function ordenarComplementos(grupo: Grupo) {
   if (grupo.complementoDuplicado) throw new Error('Há complemento tributário repetido na planilha para este frete.');
   const lados = DADOS_TRIBUTO.map((reg) => {
     const existentes = grupo.frete ? filhosDe(grupo.frete, reg) : [];
     const novos = grupo.alteracoes.filter((a) => a.reg === reg && !a.existente);
-    return { existentes, novos, ordem: existentes.map((r) => get(r, 'IND_NAT_FRT').trim()) };
+    const alteracoes = new Map(grupo.alteracoes.filter((a) => a.reg === reg && a.existente).map((a) => [a.existente!, a.campos]));
+    return { existentes, novos, ordem: existentes.map((r) => alteracoes.get(r)?.IND_NAT_FRT ?? get(r, 'IND_NAT_FRT').trim()) };
   });
-  if (grupo.frete && lados.every(({ novos }) => !novos.length)) return;
+  // Corrige também pares vazios remanescentes de importações antigas quando os
+  // detalhamentos válidos já formam pares completos. Nunca remove dados preenchidos.
+  const naturezasPreenchidas = lados.map(({ ordem, novos }) => [...ordem, ...novos.map((a) => a.campos.IND_NAT_FRT)].filter(Boolean));
+  const [pisPreenchido, cofinsPreenchida] = naturezasPreenchidas.map((ns) => new Set(ns));
+  const paresCompletos = pisPreenchido.size > 0 && pisPreenchido.size === naturezasPreenchidas[0].length &&
+    cofinsPreenchida.size === naturezasPreenchidas[1].length && pisPreenchido.size === cofinsPreenchida.size &&
+    [...pisPreenchido].every((n) => cofinsPreenchida.has(n));
+  if (grupo.frete && paresCompletos && grupo.alteracoes.some((a) => a.reg === 'D101' || a.reg === 'D105')) {
+    const removerPendentes: Registro[] = [];
+    for (const lado of lados) {
+      const manter = lado.existentes.map((r, i) => {
+        if (lado.ordem[i] || !complementoFiscalVazio(r)) return true;
+        removerPendentes.push(r);
+        return false;
+      });
+      lado.existentes = lado.existentes.filter((_, i) => manter[i]);
+      lado.ordem = lado.ordem.filter((_, i) => manter[i]);
+    }
+    if (removerPendentes.length) {
+      grupo.removerPendentes = removerPendentes;
+      const linha = grupo.linhas.find((l) => l.registro === 'D101' || l.registro === 'D105')!;
+      if (linha.resultado === 'Sem alterações') linha.resultado = 'Alterar complemento';
+      linha.detalhe += ' Remover ' + removerPendentes.length + ' complemento(s) vazio(s) redundante(s) do SPED Fiscal.';
+    }
+  }
+  if (grupo.frete && lados.every(({ novos }) => !novos.length)) {
+    const preencheuPendente = grupo.alteracoes.some((a) => a.existente && a.campos.IND_NAT_FRT && complementoFiscalVazio(a.existente));
+    if ((preencheuPendente || grupo.removerPendentes?.length) && lados.every(({ ordem }) => ordem.every(Boolean))) {
+      if (!paresCompletos) throw new Error('Informe D101 e D105 correspondentes por natureza do frete.');
+      if (lados[0].ordem.some((n, i) => n !== lados[1].ordem[i])) throw new Error('Os D101 e D105 já escriturados têm ordens incompatíveis por natureza do frete.');
+    }
+    return;
+  }
 
   const naturezas = lados.map(({ ordem, novos }) => [...ordem, ...novos.map((a) => a.campos.IND_NAT_FRT)]);
   const [pis, cofins] = naturezas.map((ns) => new Set(ns));
@@ -259,6 +296,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
           if (sit === '05') delete dados.CHV_CTE;
         }
         let existente = frete;
+        let preencherPendente = false;
         if (reg !== 'D100') {
           if (reg === 'D111') exigirCampos(reg, dados);
           else if (!dados.IND_NAT_FRT) throw new Error('Informe o indicador da natureza do frete para identificar o complemento.');
@@ -270,6 +308,11 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
           const localizados = frete ? filhosDe(frete, reg).filter((r) => chaveFilho(reg, paraLeitura(r)) === k) : [];
           if (localizados.length > 1) throw new Error('Mais de um complemento corresponde à identificação informada.');
           existente = localizados[0];
+          if (!existente && frete && reg !== 'D111' && acao !== 'incluir') {
+            const reservados = new Set(grupo.alteracoes.map((a) => a.existente));
+            existente = filhosDe(frete, reg).find((r) => complementoFiscalVazio(r) && !reservados.has(r));
+            preencherPendente = !!existente;
+          }
         }
         if (acao === 'alterar' && !existente) throw new Error('Registro não localizado para alteração.');
         if (acao === 'incluir' && existente) throw new Error('O registro já existe.');
@@ -291,7 +334,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
             throw new Error('A raiz do CNPJ do emitente diverge da chave do CT-e.');
           }
           if (!e.raiz.filhos.some((r) => r.reg === 'D001')) throw new Error('A escrituração não tem o Bloco D.');
-        } else if (!existente) exigirCampos(reg, dados);
+        } else if (!existente || preencherPendente) exigirCampos(reg, dados);
         if (dados.CHV_CTE_REF && !chaveValida(dados.CHV_CTE_REF)) throw new Error('Chave do CT-e de referência inválida.');
         const ref = referencias.get(e)!;
         if (dados.COD_INF && !ref.get('0450')?.has(dados.COD_INF)) throw new Error('Cadastre o código da informação complementar no registro 0450.');
@@ -328,7 +371,7 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
         linha.resultado = existente && !Object.keys(mudancas).length ? 'Sem alterações' :
           reg === 'D100' ? existente ? 'Alterar frete' : 'Incluir frete' : existente ? 'Alterar complemento' : 'Incluir complemento';
         linha.dados = Object.entries(dados).map(([c, v]) => reg + '.' + c + '=' + v).join(' · ');
-        linha.detalhe = linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.' : reg + ' apto.';
+        linha.detalhe = preencherPendente ? 'Preencher ' + reg + ' pendente do SPED Fiscal.' : linha.resultado === 'Sem alterações' ? 'Campos informados já conferem.' : reg + ' apto.';
         grupo.linhas.push(linha);
         if (linha.resultado !== 'Sem alterações' || reg !== 'D100') grupo.alteracoes.push({ reg, existente, campos: mudancas });
         grupos.add(grupo);
@@ -361,13 +404,14 @@ export function prepararPlanilhaFretes(folhas: FolhaFrete[], abertas: Escriturac
   return { linhas, pendencias, notasNovas: aptos.filter((g) => !g.frete).length,
     aplicar: (somenteAptas = false) => executar('Importar planilha própria de fretes', () => {
       if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de importar.');
-      for (const { e, cnpj, frete, alteracoes } of aptos) {
+      for (const { e, cnpj, frete, alteracoes, removerPendentes } of aptos) {
         const cabecalho = alteracoes.find((a) => a.reg === 'D100');
         const destino = frete ?? novoRegistro('D100', cabecalho!.campos);
         if (!frete) {
           destino.origemInclusao = 'excel';
           inserir(e, estabNoBloco(e, 'D001', 'D010', cnpj), destino);
         }
+        for (const r of removerPendentes ?? []) remover(e, r);
         for (const { reg, existente, campos, antesDe } of alteracoes) {
           if (existente) aplicarPlano(Object.entries(campos).map(([campo, valor]) => ({ e, r: existente, campo, valor })));
           else if (reg !== 'D100') {

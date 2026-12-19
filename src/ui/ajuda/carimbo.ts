@@ -1,8 +1,8 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v173, manual v193.
+// Revisão: tour v174, manual v194.
 export const CARIMBO = {
-  versaoTour: 173,
-  versaoManual: 193,
+  versaoTour: 174,
+  versaoManual: 194,
   roteiro: '9c6b49ba',
   superficie: [
     "aba:apuracao=Apuração",

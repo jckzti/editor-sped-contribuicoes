@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 173;
+export const VERSAO_TOUR = 174;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  174: { resumo: 'A planilha própria de fretes preenche D101 e D105 pendentes do SPED Fiscal e indica complementos vazios redundantes na prévia.', passos: ['tipo-linha'] },
   173: { resumo: 'Análise de duplicidades C175 considera valores de operação iguais e permite seleção em lote por origem.', passos: ['tipo-linha'] },
   172: { resumo: 'NFC-e (C175) permite analisar possíveis duplicidades, comparar detalhamentos por nota e revisar a exclusão dos registros selecionados.', passos: ['tipo-linha'] },
   171: { resumo: 'Importar planilha própria de NFC-e identifica o C175 existente mesmo com mudança da combinação fiscal quando a correspondência é única.', passos: ['tipo-linha'] },
