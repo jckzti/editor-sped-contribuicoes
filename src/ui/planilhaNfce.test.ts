@@ -111,3 +111,44 @@ it('consolida linhas com a mesma combinação, substitui o total e não duplica 
   expect(get(reg, 'VL_OPR')).toBe('100');
   desfazer();
 });
+
+it.each([false, true])('altera o C175 existente quando CST e alíquotas mudam e a correspondência é única (C100 junto: %s)', (comC100) => {
+  const e = sessao();
+  preparar(e, linha).aplicar();
+  const reg = listar(e, 'C175')[0];
+  const novaTributacao = [...linha.slice(0, 4), '06', '06', '0', '0', '100'];
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulos, novaTributacao]), 'Dados');
+  const folha = lerFolhaPropria(pasta, 'Dados');
+  const previa = prepararPlanilhaNfce(folha, sugerirMapaNfce(folha.titulos, [], comC100), [e], {}, {}, comC100);
+  expect(previa.linhas[0]).toMatchObject({ resultado: 'Alterar item', consolidacaoNfce: true });
+  expect(() => previa.aplicar()).toThrow(/Confirme/);
+  previa.aplicar(false, true);
+  expect(listar(e, 'C175')).toEqual([reg]);
+  expect([get(reg, 'CST_PIS'), get(reg, 'CST_COFINS'), get(reg, 'ALIQ_PIS')]).toEqual(['06', '06', '0']);
+  expect(preparar(e, novaTributacao).linhas[0].resultado).toBe('Sem alterações');
+  desfazer();
+  expect(get(reg, 'CST_PIS')).toBe('01');
+  desfazer();
+});
+
+it('reserva combinações exatas, permite grupos novos e bloqueia correspondências ambíguas', () => {
+  const e = sessao();
+  const outro = [...linha.slice(0, 3), '5405', ...linha.slice(4)];
+  preparar(e, linha, outro).aplicar();
+  const nova = [...linha.slice(0, 4), '06', '06', '0', '0', '100'];
+  const outraNova = [...outro.slice(0, 4), '06', '06', '0', '0', '100'];
+  const ambigua = preparar(e, nova, outraNova);
+  expect(ambigua.pendencias).toBe(2);
+  ambigua.aplicar(true, true);
+  expect(listar(e, 'C175')).toHaveLength(2);
+  const altera = preparar(e, linha, outraNova);
+  expect(altera.linhas.map((l) => l.resultado)).toEqual(['Sem alterações', 'Alterar item']);
+  altera.aplicar(false, true);
+  const terceira = [...linha.slice(0, 3), '5101', ...linha.slice(4)];
+  const inclui = preparar(e, linha, outraNova, terceira);
+  expect(inclui.linhas.map((l) => l.resultado)).toEqual(['Sem alterações', 'Sem alterações', 'Incluir item']);
+  inclui.aplicar();
+  expect(listar(e, 'C175')).toHaveLength(3);
+  desfazer(); desfazer(); desfazer();
+});
