@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 180;
+export const VERSAO_TOUR = 181;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -66,7 +66,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'filtrar',
     titulo: '3. Filtrar',
     texto:
-      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Todos os filtros valem juntos. Alterar o filtro ou a busca limpa as linhas marcadas. Em **Notas (C100)**, use **Atualizar** para revisar os totais de PIS e Cofins das notas do filtro pela soma de C170 ou C175 (NFC-e).',
+      '**+ Filtro** monta condições como "CFOP está na lista 1101, 1102" e "CST PIS igual a 70". Os filtros valem juntos. O rodapé soma as linhas filtradas, inclusive C175. Em **Notas (C100)**, use **Atualizar** para revisar os totais de PIS e Cofins das notas do filtro pela soma de C170 ou C175 (NFC-e).',
     tela: 'documentos',
     ancoras: ['filtros'],
     secaoManual: 'grades',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  181: { resumo: 'O rodapé de NFC-e (C175) soma valores, descontos e bases e valores de PIS e Cofins das linhas filtradas.', passos: ['filtrar'] },
   180: { resumo: 'A apuração por variação usa o último 0111 confirmado e aplica apenas alterações posteriores da receita.', passos: ['rateio', 'criterios'] },
   179: { resumo: 'A conferência dispensa código de participante na NFC-e modelo 65 com C175, inclusive após edição ou importação.', passos: ['conferencia'] },
   178: { resumo: 'Recalcular 0111 desconsidera remessas e demais CFOPs inequivocamente sem receita.', passos: ['rateio'] },
