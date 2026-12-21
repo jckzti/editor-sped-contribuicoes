@@ -101,9 +101,8 @@ export const CRITERIOS: Criterio[] = [
         valor: 'ajustar-pelo-delta',
         rotulo: 'Ajustar o 0111 pela variação da receita editada',
         consequencia:
-          'O 0111 recebe a diferença de receita dos itens de nota (C170) por tipo (tributada, não tributada e exportação) em relação ao ' +
-          'arquivo original; receita que não está nos itens fica como estava. O rateio passa a usar a nova proporção e o recálculo mostra ' +
-          'os valores de antes e depois.',
+          'O 0111 usa o último valor confirmado e recebe somente a variação posterior da receita dos documentos por tipo. ' +
+          'Se ainda não houve confirmação, a referência é o arquivo original. O rateio usa a proporção resultante e o recálculo mostra os valores antes e depois.',
       },
       {
         valor: 'manter',

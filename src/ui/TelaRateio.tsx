@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmarReferencia0111 } from '../core/apuracao';
 import { centavos, deEscala, paraEscala } from '../core/dec';
 import { campoAlterado, get, idx, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { alterar, inserir } from '../core/mutacao';
@@ -63,6 +64,7 @@ export function gravarRateio(e: Escrituracao, registro: Registro, entradas: stri
   const valores = prepararValoresRateio(entradas);
   executar('Alterar receita bruta do rateio (0111)', () => {
     for (const [campo, valor] of Object.entries(valores)) alterar(e, registro, campo, valor);
+    confirmarReferencia0111(e);
   });
 }
 
@@ -77,7 +79,10 @@ export function incluirRateio(e: Escrituracao, entradas: string[]) {
   const pai = paiParaIncluirRateio(e);
   if (!pai) throw new Error('Para incluir o 0111, o período precisa estar sem esse registro e ter um único 0110 com rateio proporcional.');
   const valores = prepararValoresRateio(entradas);
-  executar('Incluir receita bruta do rateio (0111)', () => inserir(e, pai, novoRegistro('0111', valores)));
+  executar('Incluir receita bruta do rateio (0111)', () => {
+    inserir(e, pai, novoRegistro('0111', valores));
+    confirmarReferencia0111(e);
+  });
 }
 
 type Proposta0111 = { e: Escrituracao; registro?: Registro; valores?: Record<string, string>; erro?: string; pendencias?: Pendencia0111[] };
@@ -109,6 +114,7 @@ export function gravarPropostas0111(propostas: Proposta0111[]) {
         if (!pai) throw new Error('A escrituração mudou. Revise a proposta novamente.');
         inserir(e, pai, novoRegistro('0111', valores));
       }
+      confirmarReferencia0111(e);
     }
   });
 }

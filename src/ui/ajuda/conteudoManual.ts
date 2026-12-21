@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 199;
+export const VERSAO_MANUAL = 200;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -793,7 +793,7 @@ export const SECOES: Secao[] = [
         'Se você muda a tributação de saídas, a receita de cada tipo muda. O que fazer com o 0111 é um dos [critérios da apuração](#apuracao-criterios): manter o 0111 como está no arquivo, ou ajustá-lo pela variação da receita editada.',
       ),
       lista(
-        'Ajustando, o editor soma ou subtrai, tipo por tipo, a variação causada pelas edições e avisa ("Receita bruta do 0111 ajustada") com os valores de antes e depois.',
+        'Ajustando, o editor parte do último 0111 confirmado e aplica apenas a variação posterior da receita dos documentos, tipo por tipo. Se ainda não houve confirmação, usa a referência original. A referência e os valores são guardados por período, inclusive ao reabrir e desfazer. Em escrituração antiga sem referência, um 0111 diferente do original e do ajuste calculado é preservado como referência na primeira apuração. O editor avisa ("Receita bruta do 0111 ajustada") com os valores de antes e depois.',
         'Mantendo, se a receita dos documentos mudou, o editor avisa que o rateio está usando a proporção antiga (o 0111 pode ser editado no PVA).',
       ),
     ],

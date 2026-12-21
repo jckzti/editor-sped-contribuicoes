@@ -8,7 +8,7 @@ import { gravarSaldo, prepararCamposSaldo } from '../saldosCredores';
 import { centavos } from '../dec';
 import { escreverTexto } from '../escritor';
 import { filhosDe, get, inserirFilho, listar, novoRegistro, set, type Escrituracao, type Registro } from '../modelo';
-import { aprenderConfig, configPadrao, criteriosExigidos, indiciosCriterios, recalcularApuracao, registrarOriginal, type ConfigApuracao, resumoOriginal } from './index';
+import { aprenderConfig, configPadrao, confirmarReferencia0111, criteriosExigidos, indiciosCriterios, recalcularApuracao, registrarOriginal, type ConfigApuracao, resumoOriginal } from './index';
 import { estadoDe as estadoApuracao, guardarEstado, marcarOriginalIndisponivel } from './estado';
 import { aprenderNatureza, contarParticoes, limparMemoriaNaturezas, particionar } from './natureza';
 import { gruposDoCst, ratearPorGrupos } from './rateio';
@@ -516,6 +516,46 @@ describe('fontes além da amostra e recusa segura', () => {
 });
 
 describe('receita bruta do 0111', () => {
+  it('rateia CST 53 com 0111 confirmado mesmo quando o original tinha receita interna zero', () => {
+    const venda = item('01', '1000', '5102');
+    const e = escrituracao({ rec: ['0', '0', '0'], notas: [nota('0', '1', item('53', '647602,37', '1102')), nota('1', '2', venda)] });
+    const r0111 = listar(e, '0111')[0];
+    set(r0111, 'REC_BRU_NCUM_TRIB_MI', '973282,39');
+    set(r0111, 'REC_BRU_NCUM_NT_MI', '5739827,35');
+    set(r0111, 'REC_BRU_TOTAL', '6713109,74');
+    set(venda, 'VL_ITEM', '1200');
+    confirmarReferencia0111(e);
+    const cfg = { ...cfgP(), receitaBruta0111: 'ajustar-pelo-delta' as const };
+    expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
+    expect(c(r0111, 'REC_BRU_TOTAL')).toBe(671310974);
+    for (const t of [PIS, COFINS]) {
+      const bases = listar(e, t.M100).map((r) => c(r, 'VL_BC_' + t.sfx));
+      expect(bases.length).toBe(2);
+      expect(bases.reduce((a, b) => a + b, 0)).toBe(64760237);
+    }
+    set(venda, 'VL_ITEM', '1700');
+    expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
+    expect(c(r0111, 'REC_BRU_TOTAL')).toBe(671360974);
+    expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
+    expect(c(r0111, 'REC_BRU_TOTAL')).toBe(671360974);
+    const reaberta = structuredClone(e);
+    guardarEstado(reaberta, structuredClone(estadoApuracao(e)!));
+    set(listar(reaberta, 'C170')[1], 'VL_ITEM', '1800');
+    expect(recalcularApuracao([reaberta], cfg)[0].recalculada).toBe(true);
+    expect(c(listar(reaberta, '0111')[0], 'REC_BRU_TOTAL')).toBe(671370974);
+  });
+
+  it('preserva o 0111 já ajustado em escrituração antiga sem referência registrada', () => {
+    const e = escrituracao({ rec: ['0', '0', '0'], notas: [nota('0', '1', item('53', '1000', '1102'))] });
+    const r0111 = listar(e, '0111')[0];
+    set(r0111, 'REC_BRU_NCUM_TRIB_MI', '1000');
+    set(r0111, 'REC_BRU_NCUM_NT_MI', '2000');
+    set(r0111, 'REC_BRU_TOTAL', '3000');
+    const cfg = { ...cfgP(), receitaBruta0111: 'ajustar-pelo-delta' as const };
+    expect(recalcularApuracao([e], cfg)[0].recalculada).toBe(true);
+    expect(c(r0111, 'REC_BRU_TOTAL')).toBe(300000);
+    expect(e.referencia0111?.valores).toEqual([100000, 200000, 0, 0, 300000]);
+  });
   it('"manter" não mexe (e avisa que ficou desatualizado); "ajustar-pelo-delta" soma a variação, avisa e é idempotente', () => {
     const venda = item('01', '1000', '5102');
     const exp = item('08', '200', '7101');

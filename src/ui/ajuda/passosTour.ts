@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 179;
+export const VERSAO_TOUR = 180;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -147,7 +147,7 @@ export const PASSOS_TOUR: PassoTour[] = [
   {
     id: 'rateio',
     titulo: 'Revisar a receita do rateio',
-    texto: 'Em **Rateio (0111)**, use **Editar valores** ou **Incluir 0111**. O total é automático. **Recalcular 0111** propõe as receitas e exclui operações sem receita, como remessas, bonificações, transferências e devoluções. Confira as pendências e confirme os períodos aptos. Recalcule o Bloco M em Apuração.',
+    texto: 'Em **Rateio (0111)**, use **Editar valores** ou **Incluir 0111**. O total é automático. **Recalcular 0111** propõe as receitas e exclui operações sem receita, como remessas, bonificações, transferências e devoluções. Confirme os períodos aptos. A apuração por variação usa o último 0111 confirmado.',
     tela: 'configuracoes',
     ancoras: ['rateio-0111'],
     secaoManual: 'apuracao-0111',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  180: { resumo: 'A apuração por variação usa o último 0111 confirmado e aplica apenas alterações posteriores da receita.', passos: ['rateio', 'criterios'] },
   179: { resumo: 'A conferência dispensa código de participante na NFC-e modelo 65 com C175, inclusive após edição ou importação.', passos: ['conferencia'] },
   178: { resumo: 'Recalcular 0111 desconsidera remessas e demais CFOPs inequivocamente sem receita.', passos: ['rateio'] },
   177: { resumo: 'Análise Unidades copia automaticamente cadastros equivalentes da origem mais antiga e mantém divergências para escolha.', passos: ['cadastros'] },

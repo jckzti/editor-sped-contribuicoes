@@ -29,9 +29,11 @@ it('grava o total e as parcelas apenas no período escolhido e permite desfazer'
   expect(get(registro, 'REC_BRU_NCUM_TRIB_MI')).toBe('100,01');
   expect(get(listar(janeiro, '0111')[0], 'REC_BRU_TOTAL')).toBe('155');
   expect(fevereiro.alterada).toBe(true);
+  expect(fevereiro.referencia0111?.valores).toEqual([10001, 2002, 500, 3000, 15503]);
   desfazer();
   expect(get(registro, 'REC_BRU_TOTAL')).toBe('155');
   expect(get(registro, 'REC_BRU_NCUM_TRIB_MI')).toBe('100');
+  expect(fevereiro.referencia0111).toBeUndefined();
 });
 
 it('abre o primeiro período com 0111 e mostra a edição e o resumo em vez da grade detalhada', () => {
@@ -117,6 +119,7 @@ it('propõe receitas tributadas e cumulativas e grava somente 0111 após confirm
   gravarPropostas0111([proposta]);
   expect(listar(e, '0111')).toHaveLength(1);
   expect(m.campos).toEqual(anterior);
+  expect(e.referencia0111?.valores).toEqual([12525, 0, 0, 5005, 17530]);
   desfazer();
   expect(listar(e, '0111')).toHaveLength(0);
 });

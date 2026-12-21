@@ -9,6 +9,7 @@
  */
 import cfopCredito from '../cfopCredito.json';
 import { centavos } from '../dec';
+import { registrarAcao } from '../mutacao';
 import { filhosDe, get, listar, type Aviso, type Escrituracao } from '../modelo';
 import { apurarTributo, type ContextoMes } from './apurar';
 import type { ConfigApuracao, PendenciaNaturezaReceita, RegraEstorno, ResultadoApuracao, ResumoApuracao } from './contrato';
@@ -404,15 +405,51 @@ function periodoLegivel(aaaamm: string): string {
   return `${aaaamm.slice(4, 6)}/${aaaamm.slice(0, 4)}`;
 }
 
+type Referencia0111 = NonNullable<Escrituracao['referencia0111']>;
+
+function valores0111(e: Escrituracao): Referencia0111['valores'] | undefined {
+  const r = listar(e, '0111')[0];
+  return r ? [cent(r, 'REC_BRU_NCUM_TRIB_MI'), cent(r, 'REC_BRU_NCUM_NT_MI'), cent(r, 'REC_BRU_NCUM_EXP'), cent(r, 'REC_BRU_CUM'), cent(r, 'REC_BRU_TOTAL')] : undefined;
+}
+
+/** Guarda a referência confirmada junto da edição, inclusive ao desfazer e refazer. */
+export function confirmarReferencia0111(e: Escrituracao): void {
+  const valores = valores0111(e);
+  if (!valores) return;
+  const antes = e.referencia0111;
+  const receitas = receitaPorTipo(e, estadoDe(e)?.tributos.pis.aliquotasDiferenciadas ?? aliquotasDiferenciadas(e, PIS));
+  const depois = { valores, receitas };
+  registrarAcao(e, () => { e.referencia0111 = depois; }, () => {
+    if (antes) e.referencia0111 = antes;
+    else delete e.referencia0111;
+  });
+}
+
+function aplicarDelta0111(ref: Referencia0111, atual: Referencia0111['receitas']): Referencia0111['valores'] {
+  const o = ref.valores;
+  const d = [atual.trib - ref.receitas.trib, atual.nt - ref.receitas.nt, atual.exp - ref.receitas.exp, atual.cum - ref.receitas.cum];
+  return [o[0] + d[0], o[1] + d[1], o[2] + d[2], o[3] + d[3], o[4] + d.reduce((s, v) => s + v, 0)];
+}
+
 /** Valores do 0111 (TRIB, NT, EXP, CUM, TOTAL) que o recálculo vai gravar, e avisos sobre ele. */
-function planejar0111(e: Escrituracao, config: ConfigApuracao, estado: EstadoApuracao): { novos: EstadoApuracao['original0111']; avisos: Aviso[] } {
-  const r0111 = listar(e, '0111')[0];
+function planejar0111(e: Escrituracao, config: ConfigApuracao, estado: EstadoApuracao): { novos: EstadoApuracao['original0111']; avisos: Aviso[]; referencia?: Referencia0111 } {
+  const gravado = valores0111(e);
   const avisos: Aviso[] = [];
-  if (!r0111 || !estado.original0111) return { novos: null, avisos };
-  const o = estado.original0111;
+  if (!gravado) return { novos: null, avisos };
   const atual = receitaPorTipo(e, estado.tributos.pis.aliquotasDiferenciadas);
-  const d = [atual.trib - estado.receitaOriginal.trib, atual.nt - estado.receitaOriginal.nt, atual.exp - estado.receitaOriginal.exp, atual.cum - estado.receitaOriginal.cum];
-  const ajustado: NonNullable<EstadoApuracao['original0111']> = [o[0] + d[0], o[1] + d[1], o[2] + d[2], o[3] + d[3], o[4] + d.reduce((s, v) => s + v, 0)];
+  const original = estado.original0111 && { valores: estado.original0111, receitas: estado.receitaOriginal };
+  let referencia = e.referencia0111 ?? original ?? { valores: gravado, receitas: atual };
+  // Escriturações antigas não guardavam a confirmação. Se o 0111 gravado diverge
+  // tanto do original quanto do ajuste calculado, preserve-o como referência.
+  const ajusteOriginal = original && aplicarDelta0111(original, atual);
+  if (!e.referencia0111 && original && ajusteOriginal &&
+      gravado.some((v, i) => v !== original.valores[i]) &&
+      gravado.some((v, i) => v !== ajusteOriginal[i])) {
+    referencia = { valores: gravado, receitas: atual };
+  }
+  const o = referencia.valores;
+  const ajustado = aplicarDelta0111(referencia, atual);
+  const d = ajustado.slice(0, 4).map((v, i) => v - o[i]);
   const nomes = ['tributada no mercado interno', 'não tributada no mercado interno', 'de exportação', 'cumulativa'];
   const grupos = [0, 1, 2, 3];
   if (config.receitaBruta0111 === 'ajustar-pelo-delta') {
@@ -427,10 +464,10 @@ function planejar0111(e: Escrituracao, config: ConfigApuracao, estado: EstadoApu
           `; total R$ ${reais(o[4])} → R$ ${reais(ajustado[4])}. Confira se a receita bruta do mês é essa.`,
       });
     }
-    return { novos: ajustado, avisos };
+    return { novos: ajustado, avisos, referencia };
   }
   // "manter": avisa se a receita por tipo mudou e o 0111 continua com a proporção antiga
-  const noArquivo = [cent(r0111, 'REC_BRU_NCUM_TRIB_MI'), cent(r0111, 'REC_BRU_NCUM_NT_MI'), cent(r0111, 'REC_BRU_NCUM_EXP'), cent(r0111, 'REC_BRU_CUM')];
+  const noArquivo = gravado;
   const mudouReceita = d.some((x) => x !== 0);
   const acompanhou = grupos.every((i) => noArquivo[i] === ajustado[i]);
   if (mudouReceita && !acompanhou) {
@@ -446,7 +483,7 @@ function planejar0111(e: Escrituracao, config: ConfigApuracao, estado: EstadoApu
         `. Use a opção "ajustar pela variação da receita editada" ou corrija o 0111.`,
     });
   }
-  return { novos: null, avisos };
+  return { novos: null, avisos, referencia };
 }
 
 /**
@@ -573,7 +610,7 @@ function recalcularUma(
 
   // 0111: receita bruta (base do rateio) — planejado antes, gravado só se o mês for recalculado
   const r0111 = listar(e, '0111')[0];
-  const plano0111 = erros.length ? { novos: null, avisos: [] } : planejar0111(e, config, estado);
+  const plano0111 = erros.length ? { novos: null, avisos: [], referencia: undefined } : planejar0111(e, config, estado);
   const rec: Receitas0111 = plano0111.novos
     ? { 1: plano0111.novos[0], 2: plano0111.novos[1], 3: plano0111.novos[2] }
     : r0111
@@ -608,6 +645,7 @@ function recalcularUma(
     };
   }
 
+  if (!e.referencia0111 && plano0111.referencia) e.referencia0111 = plano0111.referencia;
   if (r0111 && plano0111.novos) {
     setCent(r0111, 'REC_BRU_NCUM_TRIB_MI', plano0111.novos[0]);
     setCent(r0111, 'REC_BRU_NCUM_NT_MI', plano0111.novos[1]);
