@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 200;
+export const VERSAO_MANUAL = 201;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -261,7 +261,7 @@ export const SECOES: Secao[] = [
       ),
       sub('Totais'),
       p(
-        'A linha fixa no rodapé soma as colunas de valor das linhas filtradas; a primeira coluna mostra a quantidade de linhas. Com linhas selecionadas, o painel de baixo mostra a base e o valor de PIS e COFINS da seleção (acima de 100 mil linhas selecionadas esses totais não são somados, para não travar a tela).',
+        'A linha fixa no rodapé soma as colunas de valor das linhas filtradas, incluindo valor da operação, desconto, bases e valores de PIS e Cofins das NFC-e (C175); a primeira coluna mostra a quantidade de linhas. Com linhas selecionadas, o painel de baixo mostra a base e o valor de PIS e COFINS da seleção (acima de 100 mil linhas selecionadas esses totais não são somados, para não travar a tela).',
       ),
       sub('Editar na célula'),
       lista(

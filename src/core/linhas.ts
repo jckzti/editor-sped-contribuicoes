@@ -783,7 +783,7 @@ export function ordenar<L extends LinhaQualquer>(linhas: L[], criterios: Ordenac
 export interface Totais {
   linhas: number;
   /**
-   * Valor do item (C170/A170.VL_ITEM, D101/C501.VL_ITEM, F100.VL_OPER; nota: VL_MERC;
+   * Valor do item (C170/A170.VL_ITEM, C175.VL_OPR, D101/C501.VL_ITEM, F100.VL_OPER; nota: VL_MERC;
    * F120: encargo de depreciação; F130: valor de aquisição). Cadastros só contam linhas.
    */
   valorItem: number;
@@ -803,6 +803,10 @@ export function totaisVazios(): Totais {
 const IC170 = {
   item: idx('C170', 'VL_ITEM'), desc: idx('C170', 'VL_DESC'),
   bp: idx('C170', 'VL_BC_PIS'), vp: idx('C170', 'VL_PIS'), bc: idx('C170', 'VL_BC_COFINS'), vc: idx('C170', 'VL_COFINS'),
+};
+const IC175 = {
+  item: idx('C175', 'VL_OPR'), desc: idx('C175', 'VL_DESC'),
+  bp: idx('C175', 'VL_BC_PIS'), vp: idx('C175', 'VL_PIS'), bc: idx('C175', 'VL_BC_COFINS'), vc: idx('C175', 'VL_COFINS'),
 };
 const IF100 = { item: idx('F100', 'VL_OPER'), bp: idx('F100', 'VL_BC_PIS'), vp: idx('F100', 'VL_PIS'), bc: idx('F100', 'VL_BC_COFINS'), vc: idx('F100', 'VL_COFINS') };
 const IPAR = {
@@ -828,13 +832,16 @@ export function somar(linhas: Iterable<LinhaQualquer>): Totais {
     const c = l.reg.campos;
     switch (l.tipo) {
       case 'item':
-        t.valorItem += centavosRapido(c[IC170.item]);
-        t.desconto += centavosRapido(c[IC170.desc]);
-        t.basePis += centavosRapido(c[IC170.bp]);
-        t.valorPis += centavosRapido(c[IC170.vp]);
-        t.baseCofins += centavosRapido(c[IC170.bc]);
-        t.valorCofins += centavosRapido(c[IC170.vc]);
+      case 'nfce': {
+        const ix = l.tipo === 'nfce' ? IC175 : IC170;
+        t.valorItem += centavosRapido(c[ix.item]);
+        t.desconto += centavosRapido(c[ix.desc]);
+        t.basePis += centavosRapido(c[ix.bp]);
+        t.valorPis += centavosRapido(c[ix.vp]);
+        t.baseCofins += centavosRapido(c[ix.bc]);
+        t.valorCofins += centavosRapido(c[ix.vc]);
         break;
+      }
       case 'nota':
         t.valorItem += centavosRapido(c[IC100.merc]);
         t.desconto += centavosRapido(c[IC100.desc]);

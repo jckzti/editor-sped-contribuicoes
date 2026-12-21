@@ -129,6 +129,7 @@ export function totalDaColuna(colunaId: string, t: Totais, primeiraColunaId: str
   const campo = colunaId.includes('.') ? colunaId.slice(colunaId.indexOf('.') + 1) : colunaId;
   switch (campo) {
     case 'VL_ITEM':
+    case 'VL_OPR':
     case 'VL_OPER':
     case 'VL_MERC':
     case 'VL_OPER_DEP':
