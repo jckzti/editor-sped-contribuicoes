@@ -1,9 +1,9 @@
 // Gerado por `ATUALIZAR_CARIMBO=1 npx vitest run src/ui/ajuda/documentacao.test.ts`. Não edite à mão.
-// Revisão: tour v181, manual v201.
+// Revisão: tour v182, manual v202.
 export const CARIMBO = {
-  versaoTour: 181,
-  versaoManual: 201,
-  roteiro: '3e99c500',
+  versaoTour: 182,
+  versaoManual: 202,
+  roteiro: '3472c74e',
   superficie: [
     "aba:apuracao=Apuração",
     "aba:cadastros=Cadastros",
@@ -142,6 +142,7 @@ export const CARIMBO = {
     "opcao:ImportarPlanilhaPropria.tsx:c175=Somente C175",
     "opcao:ImportarPlanilhaPropria.tsx:completo=C100 + C175 na mesma linha",
     "opcao:ImportarPlanilhaPropria.tsx:corrigir=Corrigir todos",
+    "opcao:ImportarPlanilhaPropria.tsx:excluir=Excluir C175 em lote",
     "opcao:IncluirRegistro.tsx:entrada=Entrada",
     "opcao:IncluirRegistro.tsx:itens=Itens em nota existente",
     "opcao:IncluirRegistro.tsx:nota=Nota fiscal com itens",
