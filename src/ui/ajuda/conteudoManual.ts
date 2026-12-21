@@ -21,7 +21,7 @@ import type { ModoBaseForm } from '../acoes';
 import { CRITERIOS, type IdCriterio } from '../../core/apuracao';
 
 /** Sobe a cada revisão do manual (o carimbo de `carimbo.ts` guarda a última revisada). */
-export const VERSAO_MANUAL = 198;
+export const VERSAO_MANUAL = 199;
 
 export type Bloco =
   | { tipo: 'p'; texto: string }
@@ -883,7 +883,7 @@ export const SECOES: Secao[] = [
         'Com até 12 meses carregados a verificação roda sozinha; acima disso, clique em **Verificar os N meses**.',
         'Cada mês tem um cartão: clique em "detalhar". As ocorrências vêm agrupadas em Erros, Alertas e Informações, e por tipo de problema (até 50 exemplos por tipo).',
         'Em todos os registros: participante, item, unidade, natureza da operação e conta sem cadastro; número fora do formato do SPED; CST de crédito em nota de saída e CST de receita em nota de entrada; CST de crédito (50 a 66) ou de receita tributada (01/02) com base zero em operação com valor, ou com base preenchida e alíquota zero; CFOP que não combina com entrada/saída; CFOP de crédito sem base de crédito configurada.',
-        'Só nos registros incluídos ou editados (o que veio do arquivo já passou pelo PVA): campo obrigatório vazio; valor de PIS/COFINS diferente de base × alíquota; chave de documento eletrônico inválida; e as datas, como o Guia exige: a data do documento ou a de entrada/saída precisa estar no período (nenhuma das duas é erro; só a de entrada depois do fim do período é alerta), nota de entrada sem data de entrada é erro e data de entrada antes da emissão é erro.',
+        'Só nos registros incluídos ou editados (o que veio do arquivo já passou pelo PVA): campo obrigatório vazio (o COD_PART pode ficar vazio na NFC-e modelo 65 com C175, qualquer que seja a origem); valor de PIS/COFINS diferente de base × alíquota; chave de documento eletrônico inválida; e as datas, como o Guia exige: a data do documento ou a de entrada/saída precisa estar no período (nenhuma das duas é erro; só a de entrada depois do fim do período é alerta), nota de entrada sem data de entrada é erro e data de entrada antes da emissão é erro.',
         'Os [critérios da apuração](#apuracao-criterios) usados aparecem no alto, em "Critérios da apuração usados neste trabalho".',
         '"Perfil do arquivo" lista os avisos da leitura (versão de leiaute, retificadora, regime, assinatura descartada).',
       ),

@@ -170,6 +170,7 @@ export function validar(e: Escrituracao, opcoes: { cfopNatBc?: Record<string, st
       const isento = r.reg === 'C100' && SIT_SEM_DADOS.has(g('COD_SIT'));
       if (!isento) {
         def.campos.forEach((c, i) => {
+          if (c.nome === 'COD_PART' && r.reg === 'C100' && g('COD_MOD') === '65' && r.filhos.some((filho) => filho.reg === 'C175')) return;
           if (c.obrig === 'S' && !(r.campos[i] ?? '')) aviso('erro', 'OBRIGATORIO', `${r.reg}: campo obrigatório ${c.nome} (${c.descricao}) vazio.`, r);
         });
       }

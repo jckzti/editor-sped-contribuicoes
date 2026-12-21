@@ -30,7 +30,7 @@ export interface PassoTour {
 }
 
 /** Versão do roteiro. Suba sempre que um passo mudar, entrar ou sair. */
-export const VERSAO_TOUR = 178;
+export const VERSAO_TOUR = 179;
 
 export const PASSOS_TOUR: PassoTour[] = [
   {
@@ -180,7 +180,7 @@ export const PASSOS_TOUR: PassoTour[] = [
     id: 'conferencia',
     titulo: '11. Conferir',
     texto:
-      'Na aba **Conferência**, use os controles no alto para verificar os meses e baixar o arquivo. A tela mostra ocorrências de cadastro, CST, valores e datas, além das mudanças que você pode reverter ou restaurar.',
+      'Na aba **Conferência**, use os controles no alto para verificar os meses e baixar o arquivo. A tela mostra ocorrências de cadastro, CST, valores e datas, e mudanças que você pode reverter ou restaurar. NFC-e modelo 65 com C175 pode ficar sem código de participante.',
     tela: 'conferencia',
     ancoras: ['conferencia-acoes'],
     secaoManual: 'conferencia',
@@ -210,6 +210,7 @@ export const PASSOS_TOUR: PassoTour[] = [
  * mostra só estes passos. Obrigatório para toda versão > 1 (o teste confere).
  */
 export const NOVIDADES: Record<number, { resumo: string; passos: string[] }> = {
+  179: { resumo: 'A conferência dispensa código de participante na NFC-e modelo 65 com C175, inclusive após edição ou importação.', passos: ['conferencia'] },
   178: { resumo: 'Recalcular 0111 desconsidera remessas e demais CFOPs inequivocamente sem receita.', passos: ['rateio'] },
   177: { resumo: 'Análise Unidades copia automaticamente cadastros equivalentes da origem mais antiga e mantém divergências para escolha.', passos: ['cadastros'] },
   176: { resumo: 'Análise Itens e Análise Participantes copiam automaticamente os cadastros equivalentes da origem mais antiga e deixam os divergentes para escolha.', passos: ['cadastros'] },
