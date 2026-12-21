@@ -107,6 +107,11 @@ export interface Aviso {
 }
 
 export interface Escrituracao {
+  /** Valores do 0111 de referência e receitas dos documentos na mesma data, em centavos. */
+  referencia0111?: {
+    valores: [number, number, number, number, number];
+    receitas: { trib: number; nt: number; exp: number; cum: number };
+  };
   /** Marca legada de edição de saldo sem identificação de cada registro. */
   saldoCredorManual?: boolean;
   /** Identificação de saldos incluídos, editados ou excluídos manualmente. */
