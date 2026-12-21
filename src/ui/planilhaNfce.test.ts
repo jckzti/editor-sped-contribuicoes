@@ -1,10 +1,10 @@
 import * as XLSX from 'xlsx';
 import { expect, it } from 'vitest';
 import { lerSped } from '../core/leitor';
-import { get, listar } from '../core/modelo';
+import { get, listar, novoRegistro, inserirFilho, set } from '../core/modelo';
 import { desfazer } from '../core/operacao';
 import { dvChave } from '../core/util';
-import { prepararPlanilhaNfce, sugerirMapaNfce } from './planilhaNfce';
+import { prepararExclusaoPlanilhaNfce, prepararPlanilhaNfce, sugerirMapaExclusaoNfce, sugerirMapaNfce } from './planilhaNfce';
 import { lerFolhaPropria } from './planilhaPropria';
 
 const cnpj = '12345678000195';
@@ -151,4 +151,56 @@ it('reserva combinações exatas, permite grupos novos e bloqueia correspondênc
   inclui.aplicar();
   expect(listar(e, 'C175')).toHaveLength(3);
   desfazer(); desfazer(); desfazer();
+});
+
+function exclusao(e: ReturnType<typeof sessao>, ...dados: (string | number)[][]) {
+  const titulosExclusao = ['CNPJ estabelecimento', 'Período', 'Chave da NFC-e', 'CFOP', 'CST PIS', 'CST Cofins', 'Alíquota PIS', 'Alíquota Cofins', 'Valor operação'];
+  const pasta = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(pasta, XLSX.utils.aoa_to_sheet([titulosExclusao, ...dados]), 'Excluir');
+  const folha = lerFolhaPropria(pasta, 'Excluir');
+  return prepararExclusaoPlanilhaNfce(folha, sugerirMapaExclusaoNfce(folha.titulos, []), [e]);
+}
+
+it('exclui exatamente o C175 indicado somente após confirmação e permite desfazer', () => {
+  const e = sessao();
+  const [nota] = listar(e, 'C100');
+  const [a, b] = [100, 50].map((v) => novoRegistro('C175', { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6', VL_OPR: String(v) }));
+  inserirFilho(nota, a); inserirFilho(nota, b);
+  const camposNota = nota.campos.slice();
+  const previa = exclusao(e, linha, linha, [...linha.slice(0, 8), '999']);
+  expect(previa.linhas.map((l) => l.resultado)).toEqual(['Excluir C175', 'Pendência', 'Pendência']);
+  expect(() => previa.aplicar(true)).toThrow(/Confirme/);
+  expect(nota.filhos).toEqual([a, b]);
+  previa.aplicar(true, true);
+  expect(nota.filhos).toEqual([b]);
+  expect(nota.campos).toEqual(camposNota);
+  desfazer();
+  expect(nota.filhos).toEqual([a, b]);
+});
+
+it('recusa correspondência ambígua, chave numérica e alterações depois da revisão', () => {
+  const e = sessao();
+  const [nota] = listar(e, 'C100');
+  const valores = { CFOP: '5102', CST_PIS: '01', CST_COFINS: '01', ALIQ_PIS: '1,65', ALIQ_COFINS: '7,6', VL_OPR: '100' };
+  const a = novoRegistro('C175', valores);
+  inserirFilho(nota, a);
+  const previa = exclusao(e, linha);
+  expect(previa.pendencias).toBe(0);
+  set(a, 'VL_OPR', '101');
+  expect(() => previa.aplicar(true, true)).toThrow(/mudou/);
+  set(a, 'VL_OPR', '100');
+  inserirFilho(nota, novoRegistro('C175', valores));
+  expect(exclusao(e, linha).linhas[0].detalhe).toMatch(/Mais de um/);
+  expect(exclusao(e, [cnpj, '2025-01', Number(chave), ...linha.slice(3)]).pendencias).toBe(1);
+  expect(nota.filhos).toHaveLength(2);
+});
+it('mapeia alíquotas vazias como zero para localizar C175 sem débito', () => {
+  const e = sessao();
+  const [nota] = listar(e, 'C100');
+  inserirFilho(nota, novoRegistro('C175', { CFOP: '5102', CST_PIS: '06', CST_COFINS: '06', ALIQ_PIS: '0,00', VL_OPR: '100' }));
+  const previa = exclusao(e, [cnpj, '2025-01', chave, '5102', '06', '06', '', '', '100']);
+  expect(previa.linhas[0].resultado).toBe('Excluir C175');
+  previa.aplicar(false, true);
+  expect(nota.filhos).toEqual([]);
+  desfazer();
 });

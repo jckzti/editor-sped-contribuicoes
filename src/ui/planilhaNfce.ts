@@ -3,7 +3,7 @@ import { deEscala, paraEscala } from '../core/dec';
 import { aplicarPlano } from '../core/edicao';
 import { coluna } from '../core/linhas';
 import { estabNoBloco } from '../core/importar';
-import { inserir } from '../core/mutacao';
+import { inserir, remover } from '../core/mutacao';
 import { filhosDe, get, leiaute, listar, novoRegistro, type Escrituracao, type Registro } from '../core/modelo';
 import { executar } from '../core/operacao';
 import { chaveValida, periodoIso } from '../core/util';
@@ -297,4 +297,95 @@ export function prepararPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escr
       }
     }),
   };
+}
+
+const CAMPOS_CHAVE_EXCLUSAO = ['CFOP', 'CST_PIS', 'CST_COFINS', 'ALIQ_PIS', 'ALIQ_COFINS', 'VL_OPR'] as const;
+const MAPA_CHAVE_EXCLUSAO = ['cnpj', 'periodo', CHAVE, ...CAMPOS_CHAVE_EXCLUSAO.map((campo) => 'C175.' + campo)];
+
+export const CAMPOS_EXCLUSAO_NFCE = CAMPOS_PLANILHA_NFCE.filter(({ id }) => id !== 'acao');
+
+export function sugerirMapaExclusaoNfce(titulos: string[], atual: string[]) {
+  return sugerirMapaPorCampos(titulos, atual, CAMPOS_EXCLUSAO_NFCE, {
+    cnpj: ['CNPJ', 'CNPJ estabelecimento', 'Estabelecimento'], periodo: ['Período', 'Competência'],
+    [CHAVE]: ['Chave da NFC-e', 'Chave NFC-e', 'Chave de acesso', 'CHV_NFE'],
+    'C175.VL_OPR': ['Valor operação', 'Valor da operação', 'VL_OPR'],
+    'C175.VL_DESC': ['Desconto'],
+    'C175.VL_BC_PIS': ['Base PIS', 'Base de cálculo PIS'],
+    'C175.VL_BC_COFINS': ['Base Cofins', 'Base de cálculo Cofins'],
+    'C175.VL_PIS': ['Valor PIS'],
+    'C175.VL_COFINS': ['Valor Cofins'],
+    'C175.COD_CTA': ['Conta contábil'],
+    'C175.ALIQ_PIS': ['Alíquota PIS', 'ALIQ_PIS'],
+    'C175.ALIQ_COFINS': ['Alíquota Cofins', 'ALIQ_COFINS'],
+  }, { C175: 'i' });
+}
+
+/** Exclusão por correspondência exata, sem a aproximação usada nas alterações. */
+export function prepararExclusaoPlanilhaNfce(folha: Folha, mapa: string[], abertas: Escrituracao[]) {
+  const selecionados = mapa.filter(Boolean);
+  if (selecionados.some((id) => !CAMPOS_EXCLUSAO_NFCE.some((c) => c.id === id)) || new Set(selecionados).size !== selecionados.length) {
+    throw new Error('Use cada campo do editor uma única vez no mapeamento.');
+  }
+  const pos = new Map(mapa.map((id, i) => [id, i]));
+  if (!MAPA_CHAVE_EXCLUSAO.every((id) => pos.has(id))) {
+    throw new Error('Mapeie CNPJ, período, chave da NFC-e, CFOP, CST e alíquota de PIS e Cofins e valor da operação.');
+  }
+  const notas = new Map<string, Nota[]>();
+  for (const nota of notasNfce(abertas)) {
+    const id = chaveNota(nota.cnpj, nota.periodo, nota.chave);
+    notas.set(id, [...notas.get(id) ?? [], nota]);
+  }
+  const linhas: LinhaPrevia[] = [];
+  const exclusoes: { nota: Nota; reg: Registro; campos: string[]; corresponde: (r: Registro) => boolean }[] = [];
+  const reservados = new Set<Registro>();
+  const raizes = new Set(abertas.map((e) => e.cnpj.slice(0, 8)));
+  for (const origem of folha.linhas) {
+    const ler = (id: string) => origem.campos[pos.get(id) ?? -1] ?? '';
+    const cnpj = formatoPlanilha('cnpj', ler('cnpj'));
+    const periodo = formatoPlanilha('periodo', origem.datas.get(pos.get('periodo')!) ?? ler('periodo'));
+    const chaveAcesso = formatoPlanilha(CHAVE, ler(CHAVE)).replace(/^'/, '');
+    if (/^\d{14}$/.test(cnpj) && !raizes.has(cnpj.slice(0, 8))) throw new Error('CNPJ-raiz de outra empresa na linha ' + origem.linha + '.');
+    const linha: LinhaPrevia = { cnpj, periodo, chaveAcesso, linha: origem.linha, registro: 'C175', nota: '', item: '', acao: 'automatico', resultado: 'Pendência', detalhe: '', naoIgnoravel: true };
+    linhas.push(linha);
+    try {
+      if (origem.numeros.has(pos.get(CHAVE)!)) throw new Error('Informe a chave de acesso como texto no Excel.');
+      if (!chaveValida(chaveAcesso) || chaveAcesso.slice(20, 22) !== '65') throw new Error('Informe uma chave de acesso válida de NFC-e, modelo 65.');
+      const candidatas = notas.get(chaveNota(cnpj, periodo, chaveAcesso)) ?? [];
+      if (candidatas.length !== 1) throw new Error('Informe uma única NFC-e existente neste estabelecimento e período.');
+      const [nota] = candidatas;
+      linha.nota = get(nota.nota, 'NUM_DOC');
+      const campos = lerCampos(origem, mapa, 'C175');
+      campos.ALIQ_PIS ??= '0';
+      campos.ALIQ_COFINS ??= '0';
+      if (!CAMPOS_CHAVE_EXCLUSAO.every((campo) => Object.hasOwn(campos, campo))) throw new Error('Preencha CFOP, CST de PIS e Cofins e valor da operação.');
+      linha.item = campos.CFOP;
+      const corresponde = (r: Registro) => Object.entries(campos).every(([campo, valor]) => {
+        if (['CFOP', 'CST_PIS', 'CST_COFINS', 'COD_CTA', 'INFO_COMPL'].includes(campo)) return get(r, campo) === valor;
+        const escala = leiaute.registros.C175.campos.find((c) => c.nome === campo)?.dec ?? 0;
+        return paraEscala(get(r, campo), escala) === paraEscala(valor, escala);
+      });
+      const correspondentes = filhosDe(nota.nota, 'C175').filter(corresponde);
+      if (correspondentes.length !== 1) throw new Error(correspondentes.length ? 'Mais de um C175 corresponde aos dados. Informe outros campos para identificar um único registro.' : 'Nenhum C175 corresponde exatamente aos dados informados.');
+      const [reg] = correspondentes;
+      if (reservados.has(reg)) throw new Error('Este C175 já foi indicado em outra linha da planilha.');
+      reservados.add(reg);
+      linha.resultado = 'Excluir C175';
+      linha.dados = CAMPOS_C175.map((campo) => campo + '=' + get(reg, campo)).join(' · ');
+      linha.detalhe = periodo + ' · ' + cnpj + ' · Chave ' + chaveAcesso + ' · Excluir C175 existente: ' + ['CFOP', 'CST_PIS', 'ALIQ_PIS', 'CST_COFINS', 'ALIQ_COFINS', 'VL_OPR', 'VL_PIS', 'VL_COFINS'].map((campo) => campo + '=' + get(reg, campo)).join(' · ');
+      exclusoes.push({ nota, reg, campos: [...reg.campos], corresponde });
+    } catch (erro) {
+      pendencia(linha, (erro as Error).message);
+    }
+  }
+  const pendencias = linhas.filter((l) => l.erro).length;
+  return { linhas, pendencias, notasNovas: 0, aplicar: (somenteAptas = false, confirmado = false) => {
+    if (!confirmado) throw new Error('Confirme as exclusões na prévia.');
+    if (pendencias && !somenteAptas) throw new Error('Resolva as pendências antes de excluir.');
+    if (exclusoes.some(({ nota, reg, campos, corresponde }) => filhosDe(nota.nota, 'C175').filter(corresponde).length !== 1 || reg.pai !== nota.nota || !nota.nota.filhos.includes(reg) || reg.campos.length !== campos.length || reg.campos.some((v, i) => v !== campos[i]) || !listar(nota.e, 'C100').includes(nota.nota))) {
+      throw new Error('A escrituração mudou. Gere uma nova prévia antes de excluir.');
+    }
+    executar('Excluir C175 por planilha própria', () => {
+      for (const { nota, reg } of exclusoes) remover(nota.e, reg);
+    });
+  } };
 }
